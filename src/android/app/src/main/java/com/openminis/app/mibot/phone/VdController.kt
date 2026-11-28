@@ -51,6 +51,9 @@ object VdController {
     private val _screens = MutableStateFlow<Map<Int, VdScreen>>(emptyMap())
     val screens: StateFlow<Map<Int, VdScreen>> = _screens.asStateFlow()
 
+    private var nextDisplayId = 100 // 虚拟屏 displayId 从 100 开始
+    private const val MAX_SCREENS = 5
+
     /** 新建一块虚拟屏（上限MAX_SCREENS） */
     suspend fun createScreen(context: Context): Int = poolLock.withLock {
         val id = nextDisplayId++
