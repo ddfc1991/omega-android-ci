@@ -74,8 +74,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import com.openminis.app.backup.BackupRecoveryScanner
-import com.openminis.app.backup.BackupFormat
-import androidx.compose.material.icons
+import com.openminis.app.backup.BackupManifest
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -1033,7 +1032,6 @@ private fun RestoreTab(
                 RestorePackageRow(
                     packageName = pkg.file.nameWithoutExtension,
                     deviceName = pkg.deviceName ?: "Unknown",
-                    categories = pkg.categories,
                     sizeMb = pkg.sizeMb,
                     onClick = { vm.loadPackageFromFile(pkg.file) },
                 )
@@ -1939,7 +1937,7 @@ private fun categoryTint(cat: BackupCategory): Color = when (cat) {
 @Composable
 private fun categoryCountLabel(
     cat: BackupCategory,
-    stat: com.openminis.app.backup.BackupFormat.CategoryStat,
+    stat: BackupManifest.CategoryStat,
 ): String = when {
     cat == BackupCategory.CHATS && stat.messages != null ->
         stringResource(
@@ -2153,11 +2151,10 @@ private fun reportNoticeColor(): Color =
 private fun RestorePackageRow(
     packageName: String,
     deviceName: String,
-    categories: Map<String, BackupFormat.CategoryStat>,
     sizeMb: Long,
     onClick: () -> Unit,
 ) {
-    val icon = icons.Filled.CloudQueue
+    val icon = Icons.Filled.CloudQueue
     val text = "$packageName · $deviceName · ${sizeMb} MB"
     Row(
         modifier = Modifier
