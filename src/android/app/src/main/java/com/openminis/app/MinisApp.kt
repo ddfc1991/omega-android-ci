@@ -617,6 +617,9 @@ class MinisApp : Application(), ImageLoaderFactory {
                 if (due) com.openminis.app.mibot.growth.GrowthStore.distill(this@MinisApp)
             }
         }.onFailure { Log.w("MinisApp", "growth distill failed: ${it.message}") }
+        // [fork/proactive-engine] Idempotent: creates the "Mibot 助手" session
+        // and arms the built-in reflection interval task on first launch only.
+        com.openminis.app.mibot.proactive.ProactiveEngine.bootstrap(this)
         webAppShortcutRepository = WebAppShortcutRepository(database.webAppShortcutDao())
 
         // T-android-safemode-lateinit-crash: every repository the UI layer

@@ -126,6 +126,15 @@ object ScheduledAgentRunner {
             toolStatus = "Scheduled: ${task.label.ifBlank { "task" }}",
         )
 
+        // [fork/proactive-engine] The built-in reflection task never goes
+        // through dispatch: its output is a machine verdict (speak/silent),
+        // not a chat turn. The engine runs it in a hidden child session and
+        // only delivers to the assistant chat when the verdict says speak.
+        if (task.id == com.openminis.app.mibot.proactive.ProactiveEngine.REFLECT_TASK_ID) {
+            com.openminis.app.mibot.proactive.ProactiveEngine.onReflectTaskFired(app)
+            return com.openminis.app.mibot.proactive.ProactiveEngine.ASSISTANT_SESSION_ID
+        }
+
         // [T-new-limits] A child-of-current run counts against its parent's
         // sub agent cap (AgentJobRegistry.MAX_CONCURRENT_CHILD_JOBS_PER_PARENT)
         // like any delegation. It used to register without checking, so a fire
