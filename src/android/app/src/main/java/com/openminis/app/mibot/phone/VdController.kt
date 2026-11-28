@@ -51,6 +51,23 @@ object VdController {
     private val _screens = MutableStateFlow<Map<Int, VdScreen>>(emptyMap())
     val screens: StateFlow<Map<Int, VdScreen>> = _screens.asStateFlow()
 
+    /** 新建一块虚拟屏（上限MAX_SCREENS） */
+    suspend fun createScreen(context: Context): Int = poolLock.withLock {
+        val id = nextDisplayId++
+        val screen = VdScreen(context, id)
+        _screens.value = _screens.value.plus(id to screen)
+        if (_state.value.displayId == -1) selectScreen(id) // 第一块屏自动激活
+        id
+    }
+
+    /** 切换到指定屏，后续输入操作作用于该屏 */
+    suspend fun selectScreen(displayId: Int) = poolLock.withLock {
+        val screen = _screens.value[displayId]
+        if (screen == null) throw IllegalArgumentException("screen $displayId not found")
+        _state.value = _state.value.copy(displayId = displayId, width = screen.width, height = screen.height)
+        // 通知现有显示更新（如果需要）
+    }
+
     data class State(
         val mode: Mode = Mode.NONE,
         val displayId: Int = -1,
