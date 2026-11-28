@@ -54,6 +54,19 @@ object VdController {
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state.asStateFlow()
 
+    // [fork/vd-pool] Screen pool: multiple hidden displays, one ACTIVE target.
+    // `_state`/`display` below keep meaning "the active screen" so the existing
+    // single-screen UI and all input methods stay untouched; the pool owns
+    // every live display. Input isolation is already inherent: tap/swipe/type/
+    // screenshot all route by State.displayId.
+    private val _screens = MutableStateFlow<Map<Int, State>>(emptyMap())
+    /** All live HELPER-mode virtual screens (displayId → state), for UI listing. */
+    val screens: StateFlow<Map<Int, State>> = _screens.asStateFlow()
+    private val displays = mutableMapOf<Int, AgentDisplay>()
+    private val poolLock = Any()
+    /** Pool cap: each screen owns a full-resolution ImageReader buffer. */
+    const val MAX_SCREENS = 5
+
     private val _log = MutableStateFlow<List<String>>(emptyList())
     val log: StateFlow<List<String>> = _log.asStateFlow()
 
@@ -76,10 +89,23 @@ object VdController {
 
     /** Creates the agent display. Falls back to main-screen accessibility control after asking. */
     suspend fun create(context: Context, width: Int = 0, height: Int = 0): Result<State> = withContext(Dispatchers.Default) {
-        val app = context.applicationContext
-        val phone = MibotPhone.get(app)
         val current = _state.value
         if (current.mode != Mode.NONE) return@withContext Result.success(current)
+        createDisplayInternal(context, width, height)
+    }
+
+    /** [fork/vd-pool] Always create a NEW pooled screen (cap MAX_SCREENS) and make it active. */
+    suspend fun createScreen(context: Context, width: Int = 0, height: Int = 0): Result<State> {
+        if (synchronized(poolLock) { displays.size } >= MAX_SCREENS) {
+            return Result.failure(IllegalStateException("screen pool full (max $MAX_SCREENS)"))
+        }
+        return createDisplayInternal(context, width, height)
+    }
+
+    /** [fork/vd-pool] Shared creation core: helper launch, AgentDisplay, pool registration, activation. */
+    private suspend fun createDisplayInternal(context: Context, width: Int, height: Int): Result<State> = withContext(Dispatchers.Default) {
+        val app = context.applicationContext
+        val phone = MibotPhone.get(app)
         var shell = phone.hub.shell.value
         if (shell == null && phone.supported) {
             // Wake the watchdog (paired) or try Shizuku when it is ready.
@@ -98,11 +124,11 @@ object VdController {
             val dmgr = app.getSystemService(DisplayManager::class.java)
             return@withContext runCatching {
                 val d = AgentDisplay(shell, w, h, dpi, dmgr)
-                display = d
-                _framesFlow.value = d.frames
+                synchronized(poolLock) { displays[d.displayId] = d }
                 val s = State(Mode.HELPER, d.displayId, d.width, d.height)
-                _state.value = s
-                log("vd_create: display ${d.displayId} ${w}x$h@$dpi (${phone.hub.source})")
+                _screens.value = _screens.value + (d.displayId to s)
+                activateDisplay(d, s)
+                log("vd_create: display ${d.displayId} ${w}x$h@$dpi (${phone.hub.source}) [pool=${synchronized(poolLock) { displays.size }}]")
                 // S2: which display the ROM actually gave us (trusted or untrusted fallback, keep-awake, fullscreen).
                 runCatching { shell.displayInfo(d.displayId) }.getOrNull()?.takeIf { !it.isEmpty }?.let { i ->
                     log("vd_create: trusted=${i.getBoolean("trusted")} ownFocus=${i.getBoolean("ownFocus")} awake=${i.getBoolean("awake")} " +
@@ -137,15 +163,57 @@ object VdController {
         Result.success(s)
     }
 
+    /** [fork/vd-pool] Point every input method (tap/swipe/type/screenshot/preview) at this display. */
+    private fun activateDisplay(d: AgentDisplay, s: State) {
+        display = d
+        _framesFlow.value = d.frames
+        _state.value = s
+    }
+
+    /** [fork/vd-pool] Switch the active input target to another pooled screen. */
+    fun selectScreen(displayId: Int): Boolean {
+        val d = synchronized(poolLock) { displays[displayId] } ?: return false
+        val s = _screens.value[displayId] ?: return false
+        activateDisplay(d, s)
+        log("vd_select: display $displayId")
+        return true
+    }
+
+    /** [fork/vd-pool] Close one pooled screen; re-activates a remaining one if it was active. */
+    fun closeScreen(context: Context, displayId: Int) {
+        val app = context.applicationContext
+        val d = synchronized(poolLock) { displays.remove(displayId) } ?: return
+        runCatching { d.release() }
+        _screens.value = _screens.value - displayId
+        log("vd_close: display $displayId [pool=${synchronized(poolLock) { displays.size }}]")
+        if (_state.value.displayId == displayId) {
+            val next = synchronized(poolLock) { displays.entries.firstOrNull() }
+            if (next != null) {
+                activateDisplay(next.value, _screens.value.getValue(next.key))
+            } else {
+                display = null
+                _framesFlow.value = emptyFrames
+                _state.value = State()
+                a11yConfirmed = false
+                VdOverlay.hide(app)
+                VdForegroundService.stop(app)
+            }
+        }
+    }
+
     fun close(context: Context) {
         val app = context.applicationContext
+        // [fork/vd-pool] Close every pooled screen, then the legacy single reference.
+        synchronized(poolLock) { displays.values.toList() }.forEach { runCatching { it.release() } }
+        synchronized(poolLock) { displays.clear() }
+        _screens.value = emptyMap()
         display?.let { runCatching { it.release() } }
         display = null
         _framesFlow.value = emptyFrames
         val was = _state.value.mode
         _state.value = State()
         a11yConfirmed = false
-        if (was != Mode.NONE) log("vd_close")
+        if (was != Mode.NONE) log("vd_close (all)")
         VdOverlay.hide(app)
         VdForegroundService.stop(app)
     }
@@ -182,6 +250,23 @@ object VdController {
     fun current(): State = if (_state.value.mode == Mode.NONE) _state.value else requireActive()
 
     // ------------------------------------------------------------ actions
+
+    /** [fork/vd-pool] Launch an app on a specific pooled screen without switching the active target. */
+    suspend fun launchOn(context: Context, displayId: Int, packageName: String): String = withContext(Dispatchers.IO) {
+        val app = context.applicationContext
+        if (packageName == app.packageName) return@withContext "refused: Mibot itself"
+        if (synchronized(poolLock) { displays[displayId] } == null) return@withContext "no screen $displayId"
+        val r = helper(app)?.startApp(displayId, packageName) ?: return@withContext "helper not connected"
+        val msg = when (r) {
+            ShellService.START_OK -> "started $packageName on display $displayId"
+            ShellService.START_IN_USE_ON_MAIN -> "not started: $packageName is open on the user's screen (never taken over)"
+            ShellService.START_NOT_FOUND -> "no launcher activity for $packageName (not installed?)"
+            ShellService.START_IN_USE_BY_OTHER -> "already on another agent display"
+            else -> "start failed ($r)"
+        }
+        log("launchOn: $msg")
+        msg
+    }
 
     suspend fun launch(context: Context, packageName: String): String = withContext(Dispatchers.IO) {
         val s = requireActive()
@@ -224,6 +309,27 @@ object VdController {
     /** Scale of the last screenshot (image = display × scale), so image points can be mapped back. */
     @Volatile var lastShotScale: Float = 1f
         private set
+
+    /**
+     * [fork/vd-pool] JPEG of one specific pooled screen by displayId — used to
+     * verify two screens really run side by side without touching the active
+     * selection. Falls back to the active screen when the id is not pooled.
+     */
+    suspend fun screenshotOf(context: Context, displayId: Int, maxSide: Int = 1280): ByteArray? = withContext(Dispatchers.Default) {
+        val d = synchronized(poolLock) { displays[displayId] } ?: return@withContext screenshot(context, maxSide)
+        var b = d.latestFrameBitmap()
+        var tries = 0
+        while (b == null && tries++ < 10) { kotlinx.coroutines.delay(150); b = d.latestFrameBitmap() }
+        b ?: return@withContext null
+        val scale = ShotScale.scale(b.width, b.height, maxSide)
+        val (sw, sh) = ShotScale.size(b.width, b.height, scale)
+        val scaled = if (scale < 1f) Bitmap.createScaledBitmap(b, sw, sh, true) else b
+        val out = ByteArrayOutputStream()
+        scaled.compress(Bitmap.CompressFormat.JPEG, 80, out)
+        if (scaled !== b) scaled.recycle()
+        b.recycle()
+        out.toByteArray()
+    }
 
     /** JPEG of the agent display (or the main screen in A11Y mode), long side ≤ [maxSide]. */
     suspend fun screenshot(context: Context, maxSide: Int = 1280): ByteArray? = withContext(Dispatchers.Default) {
