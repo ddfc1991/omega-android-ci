@@ -142,6 +142,11 @@ object VdController {
         display?.let { runCatching { it.release() } }
         display = null
         _framesFlow.value = emptyFrames
+        // [fork/mibot-multiscreen] Closing the primary also tears down any pool
+        // screens — they belong to the same helper and would otherwise orphan
+        // their displays when the helper disconnects.
+        VdScreenPool.closeAll()
+        VdScreenPool.notePrimary(-1)
         val was = _state.value.mode
         _state.value = State()
         a11yConfirmed = false

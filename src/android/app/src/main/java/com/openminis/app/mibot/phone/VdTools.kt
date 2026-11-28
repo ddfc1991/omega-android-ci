@@ -23,7 +23,16 @@ object VdTools {
     const val KEY = "vd_key"
     const val UI_DUMP = "vd_ui_dump"
     const val CLOSE = "vd_close"
-    val NAMES = setOf(CREATE, LAUNCH, SCREENSHOT, TAP, SWIPE, TYPE, KEY, UI_DUMP, CLOSE)
+    // [fork/mibot-multiscreen] Additive pool tools — separate from the
+    // primary single-display set, targeting VdScreenPool screens.
+    const val SCREEN_CREATE = "vd_screen_create"
+    const val SCREEN_LIST = "vd_screen_list"
+    const val SCREEN_SELECT = "vd_screen_select"
+    const val SCREEN_LAUNCH = "vd_screen_launch"
+    const val SCREEN_SCREENSHOT = "vd_screen_screenshot"
+    const val SCREEN_CLOSE = "vd_screen_close"
+    val NAMES = setOf(CREATE, LAUNCH, SCREENSHOT, TAP, SWIPE, TYPE, KEY, UI_DUMP, CLOSE,
+        SCREEN_CREATE, SCREEN_LIST, SCREEN_SELECT, SCREEN_LAUNCH, SCREEN_SCREENSHOT, SCREEN_CLOSE)
 
     private val title = "tool_title" to AgentToolParam("string", "A concise 5-10 word summary shown to the user. Use the user's language.")
 
@@ -56,6 +65,19 @@ object VdTools {
             mapOf("key" to AgentToolParam("string", "Key name, e.g. BACK.")), listOf("key")),
         def(UI_DUMP, "Read the hidden display's UI tree (text, ids, [centerX,centerY] of clickable/editable nodes). Needs Mibot's accessibility service; otherwise use vd_screenshot."),
         def(CLOSE, "Close the hidden display and stop background control. Call when the task is done."),
+        def(SCREEN_CREATE, "Create an ADDITIONAL hidden display (a 'pool screen') separate from the primary vd_create display. You can have several running at once for parallel tasks. Each has its own id, shown in the result; target it with vd_screen_launch/vd_screen_screenshot/vd_screen_close by id. Requires vd_create to have been called once so the helper is connected."),
+        def(SCREEN_LIST, "List the additional hidden displays (pool screens): their ids, sizes, current app, and which is active."),
+        def(SCREEN_SELECT, "Make a pool screen the active pool target (affects which id is used if you omit display_id in vd_screen_launch/vd_screen_screenshot).",
+            mapOf("display_id" to AgentToolParam("integer", "Pool screen id from vd_screen_list.")), listOf("display_id")),
+        def(SCREEN_LAUNCH, "Launch an app on a pool screen (by package name). Specify display_id (from vd_screen_list); defaults to the active pool screen.",
+            mapOf(
+                "package" to AgentToolParam("string", "Android package name."),
+                "display_id" to AgentToolParam("integer", "Optional pool screen id; default = active."),
+            ), listOf("package")),
+        def(SCREEN_SCREENSHOT, "Capture one pool screen as an image to see what is on it. Specify display_id; defaults to the active pool screen.",
+            mapOf("display_id" to AgentToolParam("integer", "Optional pool screen id; default = active."))),
+        def(SCREEN_CLOSE, "Close a pool screen, freeing it. Specify display_id; defaults to the active pool screen. Does NOT affect the primary vd_create display.",
+            mapOf("display_id" to AgentToolParam("integer", "Optional pool screen id; default = active."))),
     )
 
     suspend fun execute(ctx: Context, name: String, argsJson: String): ToolExecutionResult {
@@ -110,6 +132,37 @@ object VdTools {
                     VdController.close(ctx)
                     ToolExecutionResult("closed", true)
                 }
+                SCREEN_CREATE -> {
+                    val msg = VdScreenPool.create(ctx)
+                    ToolExecutionResult(msg, msg.startsWith("screen"))
+                }
+                SCREEN_LIST -> ToolExecutionResult(VdScreenPool.list(ctx), true)
+                SCREEN_SELECT -> {
+                    val id = a.optInt("display_id", -1)
+                    val msg = VdScreenPool.select(id)
+                    ToolExecutionResult(msg, msg.startsWith("selected"))
+                }
+                SCREEN_LAUNCH -> {
+                    val pkg = a.optString("package").trim()
+                    if (pkg.isEmpty()) return ToolExecutionResult("package is required", false)
+                    val id = resolvePoolId(a)
+                    if (id == -1) return ToolExecutionResult("no active pool screen — call vd_screen_create first, or pass display_id", false)
+                    val msg = VdScreenPool.launch(ctx, id, pkg)
+                    ToolExecutionResult(msg, msg.startsWith("started"))
+                }
+                SCREEN_SCREENSHOT -> {
+                    val id = resolvePoolId(a)
+                    if (id == -1) return ToolExecutionResult("no active pool screen — call vd_screen_create first, or pass display_id", false)
+                    val bytes = VdScreenPool.screenshot(id)
+                        ?: return ToolExecutionResult("no frame yet on pool screen $id (just created, or capture unavailable)", false)
+                    val f = File(ctx.cacheDir, "vd/screen_${id}_${System.currentTimeMillis()}.jpg").apply { parentFile?.mkdirs(); writeBytes(bytes) }
+                    ToolExecutionResult("screenshot of pool screen $id", true, imageData = bytes, imageMimeType = "image/jpeg", imageFilePath = f.absolutePath)
+                }
+                SCREEN_CLOSE -> {
+                    val id = resolvePoolId(a)
+                    val msg = if (id == -1) "no active pool screen to close" else VdScreenPool.close(id)
+                    ToolExecutionResult(msg, msg.startsWith("closed") || msg.startsWith("no active"))
+                }
                 else -> ToolExecutionResult("unknown tool $name", false)
             }
         } catch (e: IllegalStateException) {
@@ -118,5 +171,12 @@ object VdTools {
             VdController.log("$name error: ${t.javaClass.simpleName}: ${t.message}")
             ToolExecutionResult("$name failed: ${t.javaClass.simpleName}: ${t.message}", false)
         }
+    }
+
+    /** Resolve the target pool display id: explicit display_id, else the active pool screen, else -1. */
+    private fun resolvePoolId(a: JSONObject): Int {
+        val explicit = a.optInt("display_id", -1)
+        if (explicit != -1) return explicit
+        return VdScreenPool.activeId.value
     }
 }
