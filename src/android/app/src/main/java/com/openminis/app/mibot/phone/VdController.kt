@@ -71,6 +71,28 @@ object VdController {
         // 通知现有显示更新（如果需要）
     }
 
+    /** 关闭指定屏，释放资源 */
+    suspend fun closeScreen(displayId: Int) = poolLock.withLock {
+        val screen = _screens.value[displayId]
+        if (screen == null) return@withLock
+        screen.release()
+        _screens.value = _screens.value.minus(displayId)
+        // 如果关闭的是当前活动屏，自动切到下一块
+        if (_state.value.displayId == displayId && _screens.value.isNotEmpty()) {
+            val nextId = _screens.value.keys.first()
+            selectScreen(nextId)
+        } else if (_screens.value.isEmpty()) {
+            _state.value = _state.value.copy(displayId = -1, width = 0, height = 0)
+        }
+    }
+
+    /** 截取指定屏的画面（不影响当前选中屏） */
+    suspend fun screenshotOf(displayId: Int, maxSide: Int = 1280): ByteArray? = poolLock.withLock {
+        val screen = _screens.value[displayId]
+        if (screen == null) return null
+        screen.screenshot(maxSide)
+    }
+
     data class State(
         val mode: Mode = Mode.NONE,
         val displayId: Int = -1,
@@ -208,6 +230,44 @@ object VdController {
 
     /** Current state with the live display size (for tools that report it). */
     fun current(): State = if (_state.value.mode == Mode.NONE) _state.value else requireActive()
+
+    /** 关闭指定屏，释放资源 */
+    suspend fun closeScreen(displayId: Int) = poolLock.withLock {
+        val screen = _screens.value[displayId]
+        if (screen == null) return@withLock
+        screen.release()
+        _screens.value = _screens.value.minus(displayId)
+        if (_state.value.displayId == displayId && _screens.value.isNotEmpty()) {
+            val nextId = _screens.value.keys.first()
+            selectScreen(nextId)
+        } else if (_screens.value.isEmpty()) {
+            _state.value = _state.value.copy(displayId = -1, width = 0, height = 0)
+        }
+    }
+
+    /** 截取指定屏的画面（不影响当前选中屏） */
+    suspend fun screenshotOf(displayId: Int, maxSide: Int = 1280): ByteArray? = poolLock.withLock {
+        val screen = _screens.value[displayId]
+        if (screen == null) return null
+        screen.screenshot(maxSide)
+    }
+
+    /** 在指定屏启动app，不用先切换 */
+    suspend fun launchOn(displayId: Int, packageName: String): String = withContext(Dispatchers.IO) {
+        val screen = _screens.value[displayId]
+        if (screen == null) return@withContext "screen $displayId not found"
+        val helper = getHelper(screen.appContext) ?: return@withContext "helper not connected"
+        val r = helper.startApp(displayId, packageName)
+        when (r) {
+            ShellService.START_OK -> packageName
+            ShellService.START_IN_USE_ON_MAIN -> "screen $displayId is in use by main display"
+            ShellService.START_NOT_FOUND -> "app $packageName not found"
+            else -> "unknown error $r"
+        }
+    }
+
+    /** 获取当前活动屏的VdScreen（供外部调用） */
+    fun activeScreen(): VdScreen? = _screens.value[_state.value.displayId]
 
     // ------------------------------------------------------------ actions
 
