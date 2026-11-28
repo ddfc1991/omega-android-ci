@@ -74,6 +74,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import com.openminis.app.backup.BackupRecoveryScanner
+import com.openminis.app.backup.BackupFormat.CategoryStat
+import androidx.compose.material.icons.Filled.CloudQueue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -1019,9 +1021,9 @@ private fun RestoreTab(
     ) { uri -> if (uri != null) vm.loadPackage(uri) }
 
     // [fork/backup-discovery] Show locally found backup packages
-    val scanner = remember { BackupRecoveryScanner(context) }
-    val found by scanner.foundPackages.collectAsState()
-    LaunchedEffect(Unit) { scanner.scan() }
+    val scanner = remember { BackupRecoveryScanner }
+    var found by remember { mutableStateOf<List<BackupRecoveryScanner.FoundBackup>>(emptyList()) }
+    LaunchedEffect(Unit) { found = scanner.scan(context) }
     if (found.isNotEmpty()) {
         SettingsSection(
             header = stringResource(R.string.backup_found_local_packages),
@@ -1029,9 +1031,9 @@ private fun RestoreTab(
         ) {
             found.forEach { pkg ->
                 RestorePackageRow(
-                    packageName = pkg.name,
-                    deviceName = pkg.manifest.deviceName,
-                    categories = pkg.manifest.categories,
+                    packageName = pkg.file.nameWithoutExtension,
+                    deviceName = pkg.deviceName ?: "Unknown",
+                    categories = pkg.categories,
                     sizeMb = pkg.sizeMb,
                     onClick = { vm.loadPackageFromFile(pkg.file) },
                 )
