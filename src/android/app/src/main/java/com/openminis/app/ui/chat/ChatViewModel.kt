@@ -14143,6 +14143,25 @@ class ChatViewModel(
         assistantId: String,
         currentText: String,
     ): ToolExecutionResult {
+        val result = executeToolDispatch(name, argsJson, toolId, toolBlocks, assistantId, currentText)
+        // [fork/growth] Every tool result passes through here exactly once.
+        // The hook only observes; it can never change what the model sees.
+        runCatching {
+            com.openminis.app.mibot.growth.GrowthCapture.onToolResult(
+                context, sessionId, name, argsJson, result,
+            )
+        }
+        return result
+    }
+
+    private suspend fun executeToolDispatch(
+        name: String,
+        argsJson: String,
+        toolId: String,
+        toolBlocks: MutableList<AssistantBlock>,
+        assistantId: String,
+        currentText: String,
+    ): ToolExecutionResult {
         when (name) {
             com.openminis.app.mibot.agent.MibotTools.VAULT_TOOL ->
                 return com.openminis.app.mibot.agent.MibotTools.executeVault(context, argsJson)
@@ -16565,6 +16584,14 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
             // extends the cache-friendly prefix without breaking it; sits right
             // after `base` so it overrides any softer SOUL.md wording above.
             append(com.openminis.app.mibot.proactive.ForgePersona.SECTION)
+            // [fork/growth] Rules distilled from this device's own past
+            // sessions. Content-hash versioned by GrowthStore, so the prefix
+            // stays byte-stable between distill passes (prompt caching).
+            val growthBlock = com.openminis.app.mibot.growth.GrowthInjector.l0Block(context)
+            if (growthBlock.isNotEmpty()) {
+                append("\n\n")
+                append(growthBlock)
+            }
             if (skillFragment != null) {
                 append("\n\n")
                 append(skillFragment)

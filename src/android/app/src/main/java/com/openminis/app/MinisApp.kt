@@ -605,6 +605,18 @@ class MinisApp : Application(), ImageLoaderFactory {
         )
         mcpRepository = MCPRepository(this)
         memoryRepository = MemoryRepository(java.io.File(filesDir, "minis-global/memory"))
+        // [fork/growth] Event log + distilled rules live next to memory.
+        // Init is idempotent and cheap; the distill pass runs off-main and is
+        // skipped entirely when growth is switched off or nothing changed.
+        com.openminis.app.mibot.growth.GrowthStore.init(this)
+        runCatching {
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                val due = System.currentTimeMillis() -
+                    com.openminis.app.mibot.growth.GrowthStore.lastDistillAt(this@MinisApp) >
+                    6L * 3600_000L
+                if (due) com.openminis.app.mibot.growth.GrowthStore.distill(this@MinisApp)
+            }
+        }.onFailure { Log.w("MinisApp", "growth distill failed: ${it.message}") }
         webAppShortcutRepository = WebAppShortcutRepository(database.webAppShortcutDao())
 
         // T-android-safemode-lateinit-crash: every repository the UI layer
