@@ -30,6 +30,7 @@ class VaultOffloadHandler(private val context: Context) : NativeOffloadHandler {
                 "status" -> status(argv.drop(1))
                 "checkin" -> checkin(argv.drop(1))
                 "use" -> use(argv.drop(1), request)
+                "add" -> add(argv.drop(1))
                 "site" -> site(argv.drop(1), request)
                 else -> NativeOffloadResult(2, "vault: unknown command '${argv[0]}'\n$HELP")
             }
@@ -149,6 +150,63 @@ class VaultOffloadHandler(private val context: Context) : NativeOffloadHandler {
         return runCatching { host.readText() }.getOrNull()
     }
 
+    /**
+     * [fork/mibot-autoregister] `vault add` — the recording primitive for the
+     * auto-register pipeline. A script (sandbox Playwright, a browser_use run,
+     * or the CLI) that just registered an account on some site pushes the
+     * credential here and it lands in the vault encrypted (Keystore AES-GCM)
+     * with permission=ASK by default — the AI never auto-uses a freshly
+     * registered account without the user's nod.
+     *
+     *   vault add <site> <username> --secret <password> [--kind password|api_key|oauth|cookie]
+     *             [--category X] [--service <svcId>] [--notes "..."]
+     *             [--permission auto|ask|disabled]
+     *
+     * The secret comes via an env var or a guest file, NEVER as an argument
+     * (it would show up in the audit / process list). --secret-file reads a
+     * path under the sandbox (e.g. /var/minis/workspace/out.txt) so a pipeline
+     * can write the password to a temp file and hand over the path.
+     */
+    private fun add(args: List<String>): NativeOffloadResult {
+        fun fail(msg: String) = NativeOffloadResult(2, "vault add: $msg\n")
+        if (args.isEmpty()) return fail("usage: vault add <site> <username> --secret <val> [--kind password] [--category X] [--permission ask]")
+        val site = args[0]
+        val username = args.getOrNull(1) ?: return fail("username is required")
+        val opt = { n: String -> opt(args, n) }
+
+        var secret = opt("--secret")
+        val secretFile = opt("--secret-file")
+        if (secret == null && secretFile != null) {
+            val cwd = ""
+            secret = readGuestFile(secretFile, cwd)
+        }
+        if (secret == null) return fail("a secret is required (--secret <val> or --secret-file <path>)")
+
+        val kind = opt("--kind") ?: "password"
+        val category = opt("--category") ?: "其他"
+        val service = opt("--service")
+        val notes = opt("--notes") ?: ""
+        val permission = when (opt("--permission") ?: "ask") {
+            "auto" -> VaultPermission.AUTO
+            "disabled" -> VaultPermission.DISABLED
+            else -> VaultPermission.ASK
+        }
+
+        val entry = VaultEntry(
+            id = VaultStore.newId(),
+            site = site,
+            username = username,
+            category = category,
+            permission = permission,
+            serviceId = service,
+            kind = kind,
+            notes = notes,
+        )
+        VaultStore.upsert(context, entry, secret)
+        VaultStore.log(context, entry, "cli", "vault add", "ok")
+        return NativeOffloadResult(0, "added ${entry.site} · ${entry.username} (id=${entry.id}, kind=$kind, permission=${permission.name.lowercase()})\n")
+    }
+
     private fun shellQuote(s: String): String =
         if (s.matches(Regex("[A-Za-z0-9_@%+=:,./-]+"))) s else "'" + s.replace("'", "'\"'\"'") + "'"
 
@@ -166,6 +224,9 @@ class VaultOffloadHandler(private val context: Context) : NativeOffloadHandler {
               vault use <id> [--purpose TEXT] -- <cmd...>
                                                    run cmd with VAULT_USERNAME / VAULT_SECRET env vars;
                                                    permission-checked, audited, secret scrubbed from output
+              vault add <site> <username> --secret <val>
+                                                   record a newly-registered account (kind/category/service
+                                                   optional; permission defaults to ask)
               vault site ls | vault site add <manifest.json|'{json}'>
                                                    list / add status+checkin site manifests
 
