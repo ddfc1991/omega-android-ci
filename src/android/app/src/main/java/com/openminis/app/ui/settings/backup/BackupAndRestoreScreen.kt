@@ -2154,7 +2154,7 @@ private fun RestorePackageRow(
     sizeMb: Long,
     onClick: () -> Unit,
 ) {
-    val icon = Icons.Filled.CloudQueue
+    val icon = Icons.Outlined.CloudUpload
     val text = "$packageName · $deviceName · ${sizeMb} MB"
     Row(
         modifier = Modifier

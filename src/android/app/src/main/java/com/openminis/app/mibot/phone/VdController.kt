@@ -40,58 +40,8 @@ import java.util.Locale
  * Ask-mode: taps/typing that look like payments, logins, passwords or
  * verification codes need the user's OK first (see [askIfSensitive]).
  */
-import kotlinx.coroutines.sync.ReentrantLock
-import kotlinx.coroutines.sync.withLock
-
 object VdController {
     enum class Mode { NONE, HELPER, A11Y }
-
-    // [fork/vd-pool] 池化状态
-    private val poolLock = ReentrantLock()
-    private val _screens = MutableStateFlow<Map<Int, VdScreen>>(emptyMap())
-    val screens: StateFlow<Map<Int, VdScreen>> = _screens.asStateFlow()
-
-    private var nextDisplayId = 100 // 虚拟屏 displayId 从 100 开始
-    private const val MAX_SCREENS = 5
-
-    /** 新建一块虚拟屏（上限MAX_SCREENS） */
-    suspend fun createScreen(context: Context): Int = poolLock.withLock {
-        val id = nextDisplayId++
-        val screen = VdScreen(context, id)
-        _screens.value = _screens.value.plus(id to screen)
-        if (_state.value.displayId == -1) selectScreen(id) // 第一块屏自动激活
-        id
-    }
-
-    /** 切换到指定屏，后续输入操作作用于该屏 */
-    suspend fun selectScreen(displayId: Int) = poolLock.withLock {
-        val screen = _screens.value[displayId]
-        if (screen == null) throw IllegalArgumentException("screen $displayId not found")
-        _state.value = _state.value.copy(displayId = displayId, width = screen.width, height = screen.height)
-        // 通知现有显示更新（如果需要）
-    }
-
-    /** 关闭指定屏，释放资源 */
-    suspend fun closeScreen(displayId: Int) = poolLock.withLock {
-        val screen = _screens.value[displayId]
-        if (screen == null) return@withLock
-        screen.release()
-        _screens.value = _screens.value.minus(displayId)
-        // 如果关闭的是当前活动屏，自动切到下一块
-        if (_state.value.displayId == displayId && _screens.value.isNotEmpty()) {
-            val nextId = _screens.value.keys.first()
-            selectScreen(nextId)
-        } else if (_screens.value.isEmpty()) {
-            _state.value = _state.value.copy(displayId = -1, width = 0, height = 0)
-        }
-    }
-
-    /** 截取指定屏的画面（不影响当前选中屏） */
-    suspend fun screenshotOf(displayId: Int, maxSide: Int = 1280): ByteArray? = poolLock.withLock {
-        val screen = _screens.value[displayId]
-        if (screen == null) return null
-        screen.screenshot(maxSide)
-    }
 
     data class State(
         val mode: Mode = Mode.NONE,
@@ -230,44 +180,6 @@ object VdController {
 
     /** Current state with the live display size (for tools that report it). */
     fun current(): State = if (_state.value.mode == Mode.NONE) _state.value else requireActive()
-
-    /** 关闭指定屏，释放资源 */
-    suspend fun closeScreen(displayId: Int) = poolLock.withLock {
-        val screen = _screens.value[displayId]
-        if (screen == null) return@withLock
-        screen.release()
-        _screens.value = _screens.value.minus(displayId)
-        if (_state.value.displayId == displayId && _screens.value.isNotEmpty()) {
-            val nextId = _screens.value.keys.first()
-            selectScreen(nextId)
-        } else if (_screens.value.isEmpty()) {
-            _state.value = _state.value.copy(displayId = -1, width = 0, height = 0)
-        }
-    }
-
-    /** 截取指定屏的画面（不影响当前选中屏） */
-    suspend fun screenshotOf(displayId: Int, maxSide: Int = 1280): ByteArray? = poolLock.withLock {
-        val screen = _screens.value[displayId]
-        if (screen == null) return null
-        screen.screenshot(maxSide)
-    }
-
-    /** 在指定屏启动app，不用先切换 */
-    suspend fun launchOn(displayId: Int, packageName: String): String = withContext(Dispatchers.IO) {
-        val screen = _screens.value[displayId]
-        if (screen == null) return@withContext "screen $displayId not found"
-        val helper = getHelper(screen.appContext) ?: return@withContext "helper not connected"
-        val r = helper.startApp(displayId, packageName)
-        when (r) {
-            ShellService.START_OK -> packageName
-            ShellService.START_IN_USE_ON_MAIN -> "screen $displayId is in use by main display"
-            ShellService.START_NOT_FOUND -> "app $packageName not found"
-            else -> "unknown error $r"
-        }
-    }
-
-    /** 获取当前活动屏的VdScreen（供外部调用） */
-    fun activeScreen(): VdScreen? = _screens.value[_state.value.displayId]
 
     // ------------------------------------------------------------ actions
 
