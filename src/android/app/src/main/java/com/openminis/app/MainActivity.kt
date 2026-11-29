@@ -167,11 +167,13 @@ class MainActivity : ComponentActivity() {
             if (com.omegabot.core.ProactiveEngine.enabled(this)) com.omegabot.core.OmegaProactiveService.start(this)
         }
         applyPromptWindowFlags(intent)
+        applyCiExtras(intent)
         // [omegabot 1.0.3] Sandbox watchdog (auto-reconnect a dropped shell),
         // the live activity feed behind the 正在做什么 panel, and the prompt
         // escalator that brings verification dialogs to the front.
         runCatching {
             val minisApp = application as? MinisApp
+            com.omegabot.core.SandboxDoctor.prewarm(this)
             com.omegabot.core.SandboxDoctor.startWatchdog(this) {
                 (minisApp?.isAppForeground() == true) || SessionActivityTracker.processingSessions.value.isNotEmpty()
             }
@@ -690,6 +692,8 @@ class MainActivity : ComponentActivity() {
 
                 // [omegabot 1.0.3] 正在做什么 live panel (home + chat).
                 com.omegabot.ui.OmegaActivityPanelHost(navController)
+                // [omegabot 1.0.3] First-run sandbox install progress (取消 / 重试).
+                com.omegabot.ui.OmegaSandboxInstallBanner()
 
                 // [omegabot 1.0.3] Every verification prompt is hosted HERE, after
                 // the NavHost, so it renders above whatever screen is showing
@@ -843,9 +847,21 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** [omegabot 1.0.3] Debug-only CI extras: pin the nav style, show the activity panel demo. */
+    private fun applyCiExtras(intent: Intent?) {
+        if (!BuildConfig.DEBUG || intent == null) return
+        intent.getStringExtra("ci_nav_style")?.let {
+            com.omegabot.ui.OmegaPrefs.init(this)
+            com.omegabot.ui.OmegaNavPrefs.init(this)
+            com.omegabot.ui.OmegaNavPrefs.set(this, com.omegabot.ui.OmegaNavStyle.byId(it))
+        }
+        if (intent.hasExtra("ci_activity_demo")) com.omegabot.core.OmegaActivityFeed.setDemo(intent.getBooleanExtra("ci_activity_demo", false))
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         applyPromptWindowFlags(intent)
+        applyCiExtras(intent)
         // T51: warm-start share — ShareReceiverActivity re-launches with
         // FLAG_ACTIVITY_CLEAR_TOP, which delivers the new intent here when
         // MainActivity is already alive. Process the buffered share before

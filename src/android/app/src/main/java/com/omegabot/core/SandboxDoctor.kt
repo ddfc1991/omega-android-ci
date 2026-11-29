@@ -127,6 +127,26 @@ object SandboxDoctor {
         }
     }
 
+    /**
+     * First run: install the rootfs in the background shortly after launch so
+     * the user sees the progress banner (and the first command does not wait
+     * on it). No-op when already installed or an install is running.
+     */
+    fun prewarm(ctx: Context, delayMs: Long = 6_000) {
+        val app = ctx.applicationContext
+        scope.launch {
+            delay(delayMs)
+            val mgr = RootfsManager.getInstance(app)
+            if (mgr.isInstalled) return@launch
+            val st = mgr.installState.value
+            if (st !is com.openminis.app.sandbox.RootfsInstallState.Idle) return@launch
+            lock.withLock {
+                runCatching { mgr.installIfNeeded() }
+                    .onFailure { OmegaDiagLog.log("sandbox", "first-run install failed: ${it.message}") }
+            }
+        }
+    }
+
     /** Background health loop. Safe to call more than once. */
     fun startWatchdog(ctx: Context, shouldRun: () -> Boolean) {
         if (watchdog?.isActive == true) return

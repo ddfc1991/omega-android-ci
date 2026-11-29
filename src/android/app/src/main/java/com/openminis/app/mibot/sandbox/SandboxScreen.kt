@@ -115,14 +115,10 @@ fun SandboxScreen(
                 fontSize = com.openminis.app.mibot.design.MibotType.Body, color = MaterialTheme.colorScheme.onSurface,
             )
             Text(mgr.rootfsDir.absolutePath, fontSize = com.openminis.app.mibot.design.MibotType.Caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            (state as? RootfsInstallState.Failed)?.let {
-                Spacer(Modifier.size(6.dp))
-                Text(it.error, fontSize = com.openminis.app.mibot.design.MibotType.Secondary, color = MaterialTheme.colorScheme.error)
-            }
-            (state as? RootfsInstallState.Downloading)?.let {
-                Spacer(Modifier.size(6.dp))
-                Text(t("正在从 ${it.source} 下载系统镜像（断点续传，校验 sha256）", "Downloading from ${it.source} (resumable, sha256 checked)"),
-                    fontSize = com.openminis.app.mibot.design.MibotType.Secondary, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // [omegabot 1.0.3] Live install progress (step, %, 取消 / 重试).
+            if (state !is RootfsInstallState.Installed && state !is RootfsInstallState.Idle) {
+                Spacer(Modifier.size(10.dp))
+                com.omegabot.ui.SandboxInstallProgress(state)
             }
         }
 

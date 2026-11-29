@@ -31,6 +31,7 @@ object RootfsDownloader {
     const val ALPINE_RELEASE = "3.21.3"
     private const val FILE = "alpine-minirootfs-$ALPINE_RELEASE-aarch64.tar.gz"
     private const val ATTEMPTS = 3
+    const val CANCELLED = "已取消安装"
 
     val MIRRORS = listOf(
         "https://mirrors.tuna.tsinghua.edu.cn/alpine",
@@ -47,7 +48,7 @@ object RootfsDownloader {
      * Returns a verified archive, downloading it when needed.
      * [progress] receives (0..1 or -1 when the size is unknown, mirror host).
      */
-    fun download(ctx: Context, progress: (Float, String) -> Unit): File {
+    fun download(ctx: Context, isCancelled: () -> Boolean = { false }, progress: (Float, String) -> Unit): File {
         val target = cacheFile(ctx)
         target.parentFile?.mkdirs()
         val expected = fetchSha256()
@@ -63,8 +64,9 @@ object RootfsDownloader {
         for (mirror in MIRRORS) {
             val host = runCatching { URL(mirror).host }.getOrDefault(mirror)
             for (attempt in 1..ATTEMPTS) {
+                if (isCancelled()) throw IOException(CANCELLED)
                 try {
-                    fetch(url(mirror), part) { f -> progress(f, host) }
+                    fetch(url(mirror), part, isCancelled) { f -> progress(f, host) }
                     if (expected != null) {
                         val got = sha256(part)
                         if (!got.equals(expected, ignoreCase = true)) {
@@ -78,6 +80,7 @@ object RootfsDownloader {
                 } catch (e: Exception) {
                     Log.w(TAG, "$host attempt $attempt failed: ${e.message}")
                     errors += "$host#$attempt: ${e.javaClass.simpleName} ${e.message.orEmpty()}".take(160)
+                    if (e.message == CANCELLED) throw e
                     if (e is IOException && e.message?.contains("校验失败") == true) break
                     Thread.sleep(800L * attempt)
                 }
@@ -96,7 +99,7 @@ object RootfsDownloader {
         return c
     }
 
-    private fun fetch(url: String, part: File, progress: (Float) -> Unit) {
+    private fun fetch(url: String, part: File, isCancelled: () -> Boolean, progress: (Float) -> Unit) {
         var from = if (part.isFile) part.length() else 0L
         val c = open(url, from)
         try {
@@ -115,6 +118,7 @@ object RootfsDownloader {
                     var done = from
                     var lastPct = -1
                     while (true) {
+                        if (isCancelled()) throw IOException(CANCELLED)
                         val n = input.read(buf)
                         if (n < 0) break
                         raf.write(buf, 0, n)

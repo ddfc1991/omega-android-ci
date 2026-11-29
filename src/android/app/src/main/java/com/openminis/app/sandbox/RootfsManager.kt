@@ -64,6 +64,12 @@ class RootfsManager private constructor(private val context: Context) {
     )
     val installState: StateFlow<RootfsInstallState> = _installState.asStateFlow()
 
+    /** [omegabot 1.0.3] Set by 取消 in the install banner / 沙箱 page; checked while downloading and extracting. */
+    @Volatile var cancelRequested: Boolean = false
+        private set
+
+    fun cancelInstall() { cancelRequested = true }
+
     /**
      * Install Alpine rootfs from assets if not already present.
      * Extracts alpine-minirootfs.tar.gz using manual POSIX tar parsing.
@@ -77,6 +83,7 @@ class RootfsManager private constructor(private val context: Context) {
             return@withContext
         }
 
+        cancelRequested = false
         try {
             _installState.value = RootfsInstallState.Preparing
             Log.i(TAG, "Installing Alpine rootfs...")
@@ -98,7 +105,7 @@ class RootfsManager private constructor(private val context: Context) {
             }
 
             if (assetName == null) {
-                val archive = RootfsDownloader.download(context) { frac, host ->
+                val archive = RootfsDownloader.download(context, { cancelRequested }) { frac, host ->
                     _installState.value = RootfsInstallState.Downloading(frac, host)
                 }
                 _installState.value = RootfsInstallState.Extracting(0f)
@@ -176,7 +183,9 @@ class RootfsManager private constructor(private val context: Context) {
             Log.e(TAG, "Rootfs installation failed", t)
             // A half-extracted tree must not look installed next time.
             runCatching { archFile.delete() }
-            _installState.value = RootfsInstallState.Failed(friendlyError(t))
+            _installState.value = RootfsInstallState.Failed(
+                if (t.message == RootfsDownloader.CANCELLED) "已取消安装。点“重试”继续（已下载的部分会断点续传）" else friendlyError(t),
+            )
             runCatching { com.omegabot.diag.OmegaDiagLog.init(context); com.omegabot.diag.OmegaDiagLog.log("sandbox", "rootfs install failed: ${t.javaClass.simpleName}: ${t.message}") }
             throw t
         }
@@ -657,11 +666,12 @@ class RootfsManager private constructor(private val context: Context) {
      * the asset stream (not the gzip stream) so progress is monotonic against
      * a size we can cheaply know up front.
      */
-    private class ProgressInputStream(
+    private inner class ProgressInputStream(
         inner: InputStream,
         private val total: Long,
         private val onProgress: (Float) -> Unit,
     ) : FilterInputStream(inner) {
+        private fun cancelCheck(): Boolean = cancelRequested
         private var read: Long = 0
         private var lastReportedPercent: Int = -1
 
@@ -684,6 +694,7 @@ class RootfsManager private constructor(private val context: Context) {
         }
 
         private fun publish() {
+            if (cancelCheck()) throw java.io.IOException(RootfsDownloader.CANCELLED)
             if (total <= 0) return
             val pct = ((read * 100) / total).toInt().coerceIn(0, 99)
             if (pct != lastReportedPercent) {
