@@ -56,7 +56,10 @@ object GlassPrefs {
             if (!loaded) {
                 val p = prefs(context)
                 state.value = GlassSettings(
-                    enabled = p.getBoolean(K_ENABLED, true),
+                    // [omegabot 1.0.3] The Omega design system is always on: the
+                    // old "off = stock layout" switch mixed two UIs (teal stock
+                    // screens next to Omega ones). A stored `false` is ignored.
+                    enabled = true,
                     mode = runCatching { BackdropMode.valueOf(p.getString(K_MODE, null) ?: "") }
                         .getOrDefault(BackdropMode.AMBIENT),
                     photoPath = p.getString(K_PHOTO, null)?.takeIf { java.io.File(it).exists() },
@@ -76,7 +79,7 @@ object GlassPrefs {
 
     fun update(context: Context, transform: (GlassSettings) -> GlassSettings) {
         flow(context)
-        val next = transform(state.value)
+        val next = transform(state.value).copy(enabled = true)
         state.value = next
         prefs(context).edit()
             .putBoolean(K_ENABLED, next.enabled)

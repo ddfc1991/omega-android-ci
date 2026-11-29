@@ -146,12 +146,13 @@ fun minisFabColor(): Color = LocalChatPalette.current.fabAccent
 
 // App-wide shape system — larger corners for a modern, friendly feel
 // DropdownMenu uses extraSmall, Dialog uses extraLarge, BottomSheet uses extraLarge
+// [omegabot 1.0.3] Same radii as the Omega tokens (com.omegabot.ui.OmegaRadius).
 private val MinisShapes = Shapes(
-    extraSmall = RoundedCornerShape(12.dp),   // DropdownMenu, Tooltip, OutlinedTextField default
-    small = RoundedCornerShape(12.dp),        // Chip, TextField
-    medium = RoundedCornerShape(20.dp),       // Card, Snackbar
-    large = RoundedCornerShape(24.dp),        // NavigationDrawer
-    extraLarge = RoundedCornerShape(28.dp),   // Dialog, BottomSheet
+    extraSmall = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),  // DropdownMenu, Tooltip, OutlinedTextField default
+    small = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),       // Chip, TextField
+    medium = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card),       // Card, Snackbar
+    large = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Large),       // NavigationDrawer
+    extraLarge = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Sheet),  // Dialog, BottomSheet
 )
 
 @Composable
@@ -169,6 +170,11 @@ fun MinisTheme(
     val omegaSkin by com.omegabot.ui.OmegaPrefs.skin.collectAsState()
     val reduceMotion = androidx.compose.runtime.remember(omegaCtx) { com.omegabot.ui.OmegaPrefs.reduceMotion(omegaCtx) }
     val effectiveDark = if (mibot) omegaSkin.dark else darkTheme
+    // [omegabot 1.0.3] One surface colour app-wide: frosted Mibot cards follow the skin.
+    if (mibot) {
+        com.openminis.app.ui.glass.FrostTokens.skinDarkBase = if (omegaSkin.dark) omegaSkin.surface else null
+        com.openminis.app.ui.glass.FrostTokens.skinLightBase = if (!omegaSkin.dark) omegaSkin.surface else null
+    }
     val colorScheme = when {
         mibot -> com.omegabot.ui.animatedScheme(com.omegabot.ui.omegaColorScheme(omegaSkin), reduceMotion)
         darkTheme -> DarkColorScheme

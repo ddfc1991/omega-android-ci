@@ -109,12 +109,13 @@ object MibotSpace {
     val ButtonMin: Dp = 38.dp
 }
 
+/** [omegabot 1.0.3] Aliases of the one radius scale in [com.omegabot.ui.OmegaRadius]. */
 object MibotRadius {
-    val Card: Dp = 18.dp
-    val Row: Dp = 12.dp
-    val Chip: Dp = 10.dp
-    val CardShape = RoundedCornerShape(18.dp)
-    val RowShape = RoundedCornerShape(12.dp)
+    val Card: Dp = com.omegabot.ui.OmegaRadius.Card
+    val Row: Dp = com.omegabot.ui.OmegaRadius.Small
+    val Chip: Dp = com.omegabot.ui.OmegaRadius.Chip
+    val CardShape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card)
+    val RowShape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)
     val Pill = RoundedCornerShape(50)
 }
 
@@ -153,8 +154,7 @@ object MibotTokens {
 
     @Composable
     @ReadOnlyComposable
-    fun hairline(): Color =
-        if (LocalMibotDark.current) Color.White.copy(alpha = 0.09f) else Color(0xFF1B1D22).copy(alpha = 0.08f)
+    fun hairline(): Color = com.omegabot.ui.LocalOmegaSkin.current.edge.copy(alpha = 0.6f)
 
     /**
      * [fork/frost] Flat card fill for places that can't blur (row strips,
@@ -183,15 +183,15 @@ object MibotTokens {
 
     @Composable
     @ReadOnlyComposable
-    fun okColor(): Color = if (LocalMibotDark.current) com.openminis.app.ui.theme.MibotPalette.SuccessDark else com.openminis.app.ui.theme.MibotPalette.SuccessLight
+    fun okColor(): Color = com.omegabot.ui.LocalOmegaSkin.current.ok
 
     @Composable
     @ReadOnlyComposable
-    fun warnColor(): Color = if (LocalMibotDark.current) com.openminis.app.ui.theme.MibotPalette.WarnDark else com.openminis.app.ui.theme.MibotPalette.WarnLight
+    fun warnColor(): Color = com.omegabot.ui.LocalOmegaSkin.current.warn
 
     @Composable
     @ReadOnlyComposable
-    fun errColor(): Color = if (LocalMibotDark.current) com.openminis.app.ui.theme.MibotPalette.ErrorDark else com.openminis.app.ui.theme.MibotPalette.ErrorLight
+    fun errColor(): Color = com.omegabot.ui.LocalOmegaSkin.current.bad
 
     /** [fork/mibot-v5] Secondary (tonal glass) button / chip fill. */
     @Composable
@@ -237,41 +237,13 @@ fun MibotScaffold(
     }
 }
 
-/** Centered title with a round frosted back button (reference style). */
+/**
+ * [omegabot 1.0.3] Same bar as every Omega page (round back button, centred
+ * 18sp title, trailing actions): delegates to [com.omegabot.ui.OmegaBar].
+ */
 @Composable
 fun MibotTopBar(title: String, onBack: (() -> Unit)?, actions: @Composable RowScope.() -> Unit = {}) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .height(MibotSpace.TopBar)
-            .padding(horizontal = MibotSpace.M),
-    ) {
-        if (onBack != null) {
-            Box(
-                Modifier
-                    .align(Alignment.CenterStart)
-                    .size(MibotIcon.TopButton)
-                    .frosted(CircleShape, FrostLevel.Bar, elevation = 2.dp)
-                    .clickable(onClick = onBack)
-                    .semantics { contentDescription = "Back" },
-                contentAlignment = Alignment.Center,
-            ) {
-                Glyph(LineIcons.ArrowLeft, size = MibotIcon.Dense, tint = MaterialTheme.colorScheme.onSurface)
-            }
-        }
-        Text(
-            title,
-            modifier = Modifier.align(Alignment.Center).padding(horizontal = 52.dp),
-            fontSize = MibotType.Title,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-        )
-        Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically, content = actions)
-    }
+    com.omegabot.ui.OmegaBar(title = title, onBack = onBack, actions = actions)
 }
 
 /** Large left-aligned page title for top-level tabs. */
@@ -282,7 +254,8 @@ fun MibotPageTitle(title: String, subtitle: String? = null) {
             .windowInsetsPadding(WindowInsets.statusBars)
             .padding(start = MibotSpace.XL, end = MibotSpace.XL, top = MibotSpace.L, bottom = MibotSpace.S),
     ) {
-        Text(title, fontSize = MibotType.PageHeader, fontWeight = MibotType.Semi, color = MaterialTheme.colorScheme.onBackground)
+        // [omegabot 1.0.3] Same large title as the Omega tab roots.
+        Text(title, style = com.omegabot.ui.OmegaType.Hero, color = MaterialTheme.colorScheme.onBackground)
         if (subtitle != null) {
             Spacer(Modifier.height(MibotSpace.XS))
             Text(subtitle, fontSize = MibotType.Secondary, lineHeight = MibotType.SecondaryLine, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -776,7 +776,7 @@ private fun ImageGalleryDialog(
             ) {
                 Icon(
                     androidx.compose.material.icons.Icons.Default.Close,
-                    contentDescription = "Close",
+                    contentDescription = "关闭",
                     tint = Color.White,
                 )
             }

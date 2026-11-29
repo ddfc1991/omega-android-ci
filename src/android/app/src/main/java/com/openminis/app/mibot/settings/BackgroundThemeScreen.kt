@@ -200,12 +200,6 @@ fun BackgroundThemeScreen(onBack: () -> Unit, onMoreAppearance: () -> Unit) {
 
         MibotSectionHeader(t("界面", "Interface"))
         MibotCard {
-            MibotRow(
-                t("Omega 界面", "Omega interface"),
-                t("统一设计、共享背景、底部标签栏。关闭则恢复原版布局", "Unified design, shared backdrop, bottom tabs. Off restores the stock layout"),
-                chevron = false, showDivider = true,
-                trailing = { Switch(checked = settings.enabled, onCheckedChange = { on -> GlassPrefs.update(ctx) { it.copy(enabled = on) } }) },
-            )
             MibotRow(t("字体、语言与显示", "Fonts, language & display"), null, onClick = onMoreAppearance)
         }
         Box(Modifier.height(16.dp))

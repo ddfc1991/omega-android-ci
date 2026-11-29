@@ -494,7 +494,7 @@ private fun FullscreenVideoContent(file: File, onDismiss: () -> Unit) {
             ) {
                 CircleControlButton(
                     icon = Icons.Default.Close,
-                    contentDescription = "Close",
+                    contentDescription = "关闭",
                     onClick = {
                         try { videoView?.pause() } catch (_: Throwable) {}
                         onDismiss()

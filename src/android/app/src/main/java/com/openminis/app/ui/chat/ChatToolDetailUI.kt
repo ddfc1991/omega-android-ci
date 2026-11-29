@@ -328,7 +328,7 @@ internal fun ToolDetailSheet(
                 ) {
                     Icon(
                         Icons.Default.Close,
-                        contentDescription = "Close",
+                        contentDescription = "关闭",
                         tint = ChatColors.primaryText,
                         modifier = Modifier.size(16.dp),
                     )

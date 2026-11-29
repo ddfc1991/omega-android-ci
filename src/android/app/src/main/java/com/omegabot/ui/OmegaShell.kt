@@ -85,6 +85,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -167,6 +168,22 @@ fun OmegaShell(nav: NavController) {
     LaunchedEffect(Unit) {
         OmegaShellState.requested.collect { req -> if (req != null) { tab = req; OmegaShellState.consume() } }
     }
+    // [omegabot 1.0.3] User-selectable bottom navigation (外观 › 导航栏).
+    androidx.compose.runtime.remember(ctx) { OmegaNavPrefs.init(ctx); OmegaPosts.init(ctx); 0 }
+    val navStyle by OmegaNavPrefs.style.collectAsState()
+    val badges by OmegaNavBadges.counts.collectAsState()
+    var postOpen by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = postOpen) { postOpen = false }
+    // Badge counts live outside the selected tab: switching pages keeps them.
+    val sugsForBadge by ProactiveEngine.suggestions.collectAsState()
+    val plansForBadge by OmegaPlanner.plans.collectAsState()
+    val runsForBadge by remember { TaskRunQueue.get(ctx) }.runs.collectAsState()
+    LaunchedEffect(sugsForBadge) { OmegaNavBadges.set(0, sugsForBadge.count { it.status == "new" }) }
+    LaunchedEffect(plansForBadge, runsForBadge) {
+        val waiting = plansForBadge.sumOf { p -> p.steps.count { it.status == StepStatus.WAITING || it.status == StepStatus.FAILED } }
+        val runs = runsForBadge.count { it.state == TaskRunState.HELD || it.state == TaskRunState.FAILED }
+        OmegaNavBadges.set(3, waiting + runs)
+    }
     Box(Modifier.fillMaxSize()) {
         OmegaBackdrop()
         AnimatedContent(
@@ -178,17 +195,39 @@ fun OmegaShell(nav: NavController) {
                     (slideOutHorizontally(spring(stiffness = Spring.StiffnessMedium)) { -it / 6 * dir } + fadeOut(tween(140)) + scaleOut(targetScale = 0.98f))
             },
             label = "tab",
-            modifier = Modifier.fillMaxSize(),
+            // + panel open: blur the page behind it (RenderEffect, API 31+; no-op below).
+            modifier = Modifier.fillMaxSize().then(if (postOpen) Modifier.blur(26.dp) else Modifier),
         ) { t ->
             when (t) {
                 0 -> HomeTab(nav)
                 1 -> SessionsTab(nav)
                 2 -> OmegaDisplaysTab(nav)
                 3 -> TasksTab(nav)
-                else -> MoreTab(nav)
+                else -> MoreTab(nav, navStyle) { tab = it }
             }
         }
-        OmegaTabBar(tabs, tab, { tab = it }, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 10.dp))
+        OmegaPostPanel(
+            visible = postOpen,
+            onDismiss = { postOpen = false },
+            onPost = { text ->
+                OmegaPosts.post(ctx, text)
+                postOpen = false
+                tab = 0
+                OmegaToast.show("已发布", OmegaToastData.Tone.OK)
+            },
+        )
+        OmegaNavBar(
+            style = navStyle, items = tabs, selected = tab, onSelect = { postOpen = false; tab = it }, badges = badges,
+            postOpen = postOpen, onPostOpen = { postOpen = it },
+            onExtra = { ex ->
+                when (ex) {
+                    OmegaNavExtra.SETTINGS -> tab = 4
+                    OmegaNavExtra.RECORDS -> nav.navigate(com.openminis.app.ui.glass.GlassRoutes.FEED)
+                    OmegaNavExtra.FAVORITES -> nav.navigate(com.openminis.app.ui.glass.GlassRoutes.IDEAS)
+                }
+            },
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 10.dp),
+        )
     }
 }
 
@@ -308,6 +347,24 @@ private fun HomeTab(nav: NavController) {
         }
         AnimatedVisibility(planMode, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
             Text("计划模式", style = OmegaType.Caption, color = s.accent, modifier = Modifier.padding(start = 40.dp, top = 8.dp))
+        }
+        // [omegabot 1.0.3] Text posted from the floating-capsule + panel.
+        val posted by OmegaPosts.last.collectAsState()
+        posted?.let { text ->
+            Spacer(Modifier.height(20.dp))
+            GlassCard(Modifier.padding(horizontal = 20.dp).fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("刚发布", style = OmegaType.Section, color = s.ink2)
+                    Spacer(Modifier.height(6.dp))
+                    Text(text, style = OmegaType.Body, color = s.ink, maxLines = 6, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        QuietChip("开新会话", accent = true) { OmegaPosts.clear(ctx); com.openminis.app.mibot.feed.openChatWithDraft(nav, text) }
+                        QuietChip("做成计划") { OmegaPosts.clear(ctx); nav.navigate(OmegaRoutes.plan(goal = text)) }
+                        QuietChip("清除") { OmegaPosts.clear(ctx) }
+                    }
+                }
+            }
         }
     }
 
@@ -656,7 +713,7 @@ fun StatusDot(st: StepStatus) {
 private data class MoreItem(val title: String, val sub: String?, val route: String)
 
 @Composable
-private fun MoreTab(nav: NavController) {
+private fun MoreTab(nav: NavController, navStyle: OmegaNavStyle = OmegaNavStyle.GLASS, onTab: (Int) -> Unit = {}) {
     val groups = listOf(
         "Omega" to listOf(
             MoreItem("伙伴", "子智能体，可被主 AI 调用", Routes.SUB_AGENTS),
@@ -692,6 +749,11 @@ private fun MoreTab(nav: NavController) {
     )
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
         item { OmegaTabHeader("更多") }
+        // The floating-capsule bar has no 多屏 slot: reach it from here.
+        if (navStyle == OmegaNavStyle.FLOATING_CAPSULE) {
+            item(key = "hnav") { SectionLabel("导航", Modifier.padding(horizontal = 20.dp)) }
+            item(key = "gnav") { OmegaRowGroup(listOf(OmegaRowSpec("多屏", "并行操作多个应用的虚拟屏") { onTab(2) })) }
+        }
         groups.forEach { (g, items) ->
             item(key = "h$g") { SectionLabel(g, Modifier.padding(horizontal = 20.dp)) }
             item(key = "g$g") { OmegaRowGroup(items.map { OmegaRowSpec(it.title, it.sub) { nav.navigate(it.route) } }) }

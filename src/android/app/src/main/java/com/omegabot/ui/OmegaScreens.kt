@@ -82,12 +82,29 @@ import java.util.Locale
  */
 @Composable
 fun OmegaTopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null) {
+    OmegaBar(title, onBack, modifier) { if (trailing != null) trailing() }
+}
+
+/**
+ * [omegabot 1.0.3] THE top bar of every pushed page in the app — Omega pages,
+ * Mibot pages (MibotTopBar) and settings pages (SettingsScaffold) all draw
+ * this: round glass back button, centred 18sp bold title, trailing actions.
+ */
+@Composable
+fun OmegaBar(
+    title: String,
+    onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
+) {
     val s = LocalOmegaSkin.current
     Box(modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp).height(48.dp)) {
-        GlassCircleButton(Icons.AutoMirrored.Outlined.ArrowBack, "返回", modifier = Modifier.align(Alignment.CenterStart), onClick = onBack)
+        if (onBack != null) {
+            GlassCircleButton(Icons.AutoMirrored.Outlined.ArrowBack, "返回", modifier = Modifier.align(Alignment.CenterStart), onClick = onBack)
+        }
         Text(title, style = OmegaType.Row.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold), color = s.ink,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp))
-        if (trailing != null) Box(Modifier.align(Alignment.CenterEnd)) { trailing() }
+        Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp), content = actions)
     }
 }
 
@@ -159,6 +176,40 @@ fun OmegaAppearanceScreen(onBack: () -> Unit, onMore: () -> Unit) {
                 Spacer(Modifier.width(4.dp))
                 Box(Modifier.size(14.dp).clip(CircleShape).background(sk.ink2))
                 if (sel) { Spacer(Modifier.width(8.dp)); Text("使用中", style = OmegaType.Mono, color = sk.accent) }
+            }
+        }
+        // [omegabot 1.0.3] 导航栏样式 (persisted; applied to the home shell at once).
+        item(key = "navh") { SectionLabel("导航栏", Modifier.padding(horizontal = 16.dp)) }
+        item(key = "navlist") {
+            androidx.compose.runtime.remember(ctx) { OmegaNavPrefs.init(ctx); 0 }
+            val curNav by OmegaNavPrefs.style.collectAsState()
+            Column {
+                OmegaNavStyle.entries.forEach { st ->
+                    val sel = st == curNav
+                    Column(
+                        Modifier.padding(horizontal = 16.dp, vertical = 5.dp).fillMaxWidth()
+                            .clip(RoundedCornerShape(OmegaRadius.Card))
+                            .background(if (s.dark) s.surface else androidx.compose.ui.graphics.Color.White)
+                            .border(if (sel) 2.dp else 0.8.dp, if (sel) s.accent else s.edge, RoundedCornerShape(OmegaRadius.Card))
+                            .padding(12.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(st.title, style = OmegaType.Row, color = s.ink)
+                                Text(st.desc, style = OmegaType.Caption, color = s.ink2)
+                            }
+                            if (sel) Text("使用中", style = OmegaType.Mono, color = s.accent)
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Box(Modifier.fillMaxWidth()) {
+                            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(OmegaRadius.Small)).background(androidx.compose.ui.graphics.Color(0xFF9BA3AF).copy(alpha = 0.18f))) {
+                                OmegaNavStylePreview(st)
+                            }
+                            // Tap anywhere on the card (the preview's own buttons are inert here).
+                            Box(Modifier.matchParentSize().pressable { OmegaNavPrefs.set(ctx, st); OmegaToast.show("已切换为「${st.title}」导航栏", OmegaToastData.Tone.OK) })
+                        }
+                    }
+                }
             }
         }
         item { Text("背景照片与更多外观 ›", style = OmegaType.Caption, color = s.accent, modifier = Modifier.padding(20.dp).pressable(onClick = onMore)) }

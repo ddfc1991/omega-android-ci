@@ -10,6 +10,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -137,6 +138,19 @@ object OmegaPrefs {
     fun reduceMotion(ctx: Context): Boolean = runCatching {
         Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }.getOrDefault(false)
+}
+
+/**
+ * [omegabot 1.0.3] The one corner-radius scale. Omega components, the Mibot
+ * design tokens (MibotRadius) and the Material shapes (MinisTheme) all read it.
+ */
+object OmegaRadius {
+    val Chip: androidx.compose.ui.unit.Dp = 10.dp
+    val Small: androidx.compose.ui.unit.Dp = 14.dp
+    val Card: androidx.compose.ui.unit.Dp = 20.dp
+    val Large: androidx.compose.ui.unit.Dp = 24.dp
+    val Sheet: androidx.compose.ui.unit.Dp = 28.dp
+    val Bar: androidx.compose.ui.unit.Dp = 30.dp
 }
 
 val LocalOmegaSkin = staticCompositionLocalOf { OmegaSkins.Mono }

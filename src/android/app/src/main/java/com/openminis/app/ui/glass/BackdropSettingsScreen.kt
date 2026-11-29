@@ -106,14 +106,6 @@ fun BackdropSettingsScreen(onBack: () -> Unit) {
             }
             Spacer(Modifier.height(8.dp))
             val itemColors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background)
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.glass_enable)) },
-                supportingContent = { Text(stringResource(R.string.glass_enable_desc)) },
-                trailingContent = {
-                    Switch(checked = settings.enabled, onCheckedChange = { on -> GlassPrefs.update(context) { it.copy(enabled = on) } })
-                },
-                colors = itemColors,
-            )
             Text(
                 stringResource(R.string.glass_section_style),
                 style = MaterialTheme.typography.titleSmall,

@@ -30,8 +30,12 @@ internal suspend fun requestScreenShare(service: ScreenAccessibility, store: App
         }
         window = service.overlays().open(OverlayPlacement(Gravity.CENTER), onOutside = { finish(0) }) {
             MikaTheme {
-                Surface { Column(Modifier.widthIn(max = 340.dp).padding(20.dp)) {
-                    Text(stringResource(R.string.appaccess_share_title, label))
+                Surface(
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(com.omegabot.ui.OmegaRadius.Sheet),
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shadowElevation = 12.dp,
+                ) { Column(Modifier.widthIn(max = 340.dp).padding(20.dp)) {
+                    Text(stringResource(R.string.appaccess_share_title, label), style = com.omegabot.ui.OmegaType.Row)
                     Text(stringResource(R.string.appaccess_share_body))
                     TextButton({ finish(1) }) { Text(stringResource(R.string.appaccess_share_allow)) }
                     TextButton({ finish(2) }) { Text(stringResource(R.string.appaccess_share_unblock)) }

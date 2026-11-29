@@ -75,7 +75,15 @@ object FrostTokens {
     private val DarkBase = Color(0xFF16181D)
     private val LightBase = Color(0xFFFBFAF8)
 
-    fun base(dark: Boolean): Color = if (dark) DarkBase else LightBase
+    /**
+     * [omegabot 1.0.3] The active Omega skin's surface colours, published by
+     * MinisTheme, so every frosted card / bar / sheet uses the same surface as
+     * the Omega shell instead of a separate graphite / porcelain palette.
+     */
+    @Volatile var skinDarkBase: Color? = null
+    @Volatile var skinLightBase: Color? = null
+
+    fun base(dark: Boolean): Color = if (dark) (skinDarkBase ?: DarkBase) else (skinLightBase ?: LightBase)
 
     /** Scrim alpha over the blurred backdrop. */
     fun scrimAlpha(dark: Boolean, level: FrostLevel, photo: Boolean = false): Float {
