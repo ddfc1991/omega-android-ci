@@ -2,9 +2,9 @@
 # smoke-test it on an x86_64 emulator (API 30 + 31), uploading screenshots.
 #
 # Differences from the mibot workflow on main:
-#  - no native-deps build (proot / Alpine rootfs / rclone.aar): the OmegaBot
-#    tree carries the prebuilt jniLibs it needs and stubs rclone
-#    (com.openminis.rclone.gomobile), so Go / NDK / gomobile are not needed;
+#  - builds proot (NDK r28) + downloads the Alpine rootfs (cached), as the
+#    sandbox cannot start without them; rclone stays stubbed
+#    (com.openminis.rclone.gomobile), so Go / gomobile are not needed;
 #  - builds :app:assembleGithubDebug only (no :mibot-life module in this tree);
 #  - drops the host-only `android.aapt2FromMavenOverride` from gradle.properties;
 #  - smoke script .github/ci/smoke-omega.sh checks the Omega shell, the phone
@@ -41,11 +41,50 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Install SDK packages (platform 36, build-tools 35)
+      - name: Install SDK packages (NDK r28, platform 36, build-tools 35)
         run: |
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" --install "platforms;android-36" "build-tools;35.0.0" > /dev/null
+          "$SDKM" --install "ndk;28.2.13676358" "platforms;android-36" "build-tools;35.0.0" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+
+      # [omegabot 1.0.3] The sandbox needs libproot.so (jniLibs) and the Alpine
+      # minirootfs asset. 1.0.2 shipped neither (this step had been dropped),
+      # so every sandbox install failed on device. Built from source + cached.
+      - name: Fetch proot source
+        run: |
+          rm -rf deps/proot
+          git clone --depth 1 https://github.com/OpenMinis/proot.git deps/proot
+          echo "PROOT_SHA=$(git -C deps/proot rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - name: Restore sandbox payload (proot + rootfs)
+        id: scache
+        uses: actions/cache@v4
+        with:
+          path: |
+            src/android/app/src/main/assets/proot-aarch64
+            src/android/app/src/main/assets/alpine-minirootfs.tar.gz
+            src/android/app/src/main/jniLibs/arm64-v8a/libproot.so
+            src/android/app/src/main/jniLibs/arm64-v8a/libproot-loader.so
+            src/android/app/src/main/jniLibs/arm64-v8a/libproot-loader32.so
+          key: sandbox-r28-${{ env.PROOT_SHA }}-${{ hashFiles('deps/build_proot.sh', 'scripts/prepare_android_sandbox.sh') }}
+
+      - name: Build proot + download Alpine rootfs
+        if: steps.scache.outputs.cache-hit != 'true'
+        run: |
+          ./deps/build_proot.sh
+          for i in 1 2 3; do ./scripts/prepare_android_sandbox.sh && break; echo "retry $i"; sleep 10; done
+
+      - name: Verify sandbox payload
+        run: |
+          A=src/android/app/src/main
+          ls -la $A/jniLibs/arm64-v8a $A/assets
+          test -s $A/jniLibs/arm64-v8a/libproot.so
+          test -s $A/jniLibs/arm64-v8a/libproot-loader.so
+          test -s $A/assets/alpine-minirootfs.tar.gz
+          gzip -t $A/assets/alpine-minirootfs.tar.gz
+          file $A/jniLibs/arm64-v8a/libproot.so | grep -q aarch64
 
       - name: Prepare tree for CI
         working-directory: src/android
@@ -104,6 +143,9 @@ jobs:
           cp "$(find src/android/app/build/outputs/apk -name '*.apk' | head -n1)" out/omega-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs out/omega-debug.apk | tee out/signing.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging out/omega-debug.apk | grep -E "^package|application-label|native-code" | tee out/badging.txt
+          { unzip -l out/omega-debug.apk | grep -E "libproot|alpine-minirootfs" || true; } | tee out/sandbox-payload.txt
+          grep -q "lib/arm64-v8a/libproot.so" out/sandbox-payload.txt || { echo "::error::APK lacks libproot.so"; exit 1; }
+          grep -q "assets/alpine-minirootfs.tar.gz" out/sandbox-payload.txt || { echo "::error::APK lacks the Alpine rootfs"; exit 1; }
           ls -la out
 
       - name: Verify signer is the fixed key (not CN=Android Debug)

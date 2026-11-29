@@ -28,6 +28,13 @@ object PRootKernel {
     var isBooted: Boolean = false
         private set
 
+    /**
+     * [omegabot 1.0.3] Forget the boot so the next command (or the sandbox
+     * doctor) runs [boot] again: re-checks rootfs + proot, re-applies the
+     * default-mount overlay, DNS and loader paths. Used by auto-repair.
+     */
+    fun markNeedsReboot() { isBooted = false }
+
     /** Path to native library directory (for LD_LIBRARY_PATH). */
     var nativeLibDir: String = ""
         private set
