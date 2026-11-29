@@ -68,8 +68,24 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Signing keystore (fixed OmegaBot/Mibot Fork key)
+        env:
+          KS: ${{ secrets.MIBOT_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS" ]; then
+            echo "::error::MIBOT_KEYSTORE_B64 secret is missing; refusing to sign with a random runner debug key"; exit 1
+          fi
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/mibot.p12"
+          test -s "$RUNNER_TEMP/mibot.p12"
+          echo "MIBOT_KEYSTORE_FILE=$RUNNER_TEMP/mibot.p12" >> "$GITHUB_ENV"
+          echo "fixed signing key: yes ($(stat -c%s "$RUNNER_TEMP/mibot.p12") bytes)"
+
       - name: assembleGithubDebug
         working-directory: src/android
+        env:
+          MIBOT_KEYSTORE_PASSWORD: ${{ secrets.MIBOT_KEYSTORE_PASSWORD }}
+          MIBOT_KEY_ALIAS: ${{ secrets.MIBOT_KEY_ALIAS }}
+          MIBOT_KEY_PASSWORD: ${{ secrets.MIBOT_KEY_PASSWORD }}
         run: |
           set +e
           ./gradlew --no-daemon :app:assembleGithubDebug -Dorg.gradle.jvmargs="-Xmx5g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" 2>&1 | tee /tmp/build.log
@@ -86,9 +102,21 @@ jobs:
         run: |
           mkdir -p out
           cp "$(find src/android/app/build/outputs/apk -name '*.apk' | head -n1)" out/omega-debug.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs out/omega-debug.apk | tee out/signing.txt || true
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs out/omega-debug.apk | tee out/signing.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging out/omega-debug.apk | grep -E "^package|application-label|native-code" | tee out/badging.txt
           ls -la out
+
+      - name: Verify signer is the fixed key (not CN=Android Debug)
+        run: |
+          if grep -q "CN=Android Debug" out/signing.txt; then
+            echo "::error::APK signed with the runner's random debug key (CN=Android Debug)"; exit 1
+          fi
+          grep -q "Signer #1 certificate DN" out/signing.txt || { echo "::error::no signer found"; exit 1; }
+          sha=$(grep -m1 "certificate SHA-256 digest" out/signing.txt | awk '{print $NF}')
+          dn=$(grep -m1 "certificate DN" out/signing.txt | cut -d: -f2-)
+          echo "Signer:$dn  SHA-256: $sha"
+          echo "### Signer" >> "$GITHUB_STEP_SUMMARY"
+          echo "$dn — SHA-256 \`$sha\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload build log (on failure)
         if: failure()
