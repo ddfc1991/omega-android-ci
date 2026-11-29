@@ -190,7 +190,7 @@ fun PhoneControlCard(nav: NavController?, modifier: Modifier = Modifier) {
 private fun FixChip(text: String, onClick: () -> Unit) {
     val s = LocalOmegaSkin.current
     Text(text, style = OmegaType.Caption.copy(fontWeight = FontWeight.Bold), color = s.onAccent,
-        modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(s.accentBrush).pressable(onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp))
+        modifier = Modifier.clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)).background(s.accentBrush).pressable(onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp))
 }
 
 // ───────────────────────── phone helper launcher ─────────────────────────
@@ -361,7 +361,7 @@ fun OmegaOnboardingScreen(nav: NavController) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 step.actions.forEachIndexed { ai, (label, run) ->
                                     Text(label, style = OmegaType.Caption.copy(fontWeight = FontWeight.Bold), color = if (ai == 0) s.onAccent else s.ink,
-                                        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (ai == 0) s.accentBrush else androidx.compose.ui.graphics.SolidColor(s.glass))
+                                        modifier = Modifier.clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)).background(if (ai == 0) s.accentBrush else androidx.compose.ui.graphics.SolidColor(s.glass))
                                             .pressable { run() }.padding(horizontal = 14.dp, vertical = 9.dp))
                                 }
                             }
@@ -435,8 +435,8 @@ fun OmegaSettingsScreen(a: MibotSettingsActions, onBack: () -> Unit, onControl: 
         ),
         "诊断与关于" to listOf(
             OmegaRowSpec("诊断", "日志、测试与上报", onClick = a.diagnostics),
-            OmegaRowSpec("诊断日志", "导出手机助手等启动记录", onClick = {
-                if (!com.omegabot.diag.OmegaDiagLog.export(ctx)) OmegaToast.show("导出失败", OmegaToastData.Tone.BAD)
+            OmegaRowSpec("诊断日志", "一键导出 zip：崩溃、日志、logcat 与沙箱体检", onClick = {
+                if (com.omegabot.diag.OmegaDiagLog.export(ctx)) OmegaToast.show("正在打包诊断日志…") else OmegaToast.show("导出失败", OmegaToastData.Tone.BAD)
             }),
             OmegaRowSpec("反馈问题", onClick = a.reportBug),
             OmegaRowSpec("关于 Omega", "版本、更新与开源许可", onClick = a.about),

@@ -737,6 +737,7 @@ class MinisApp : Application(), ImageLoaderFactory, WebOwner, MikaHost, com.mibo
         // [omegabot 1.0.3] Process-level: live activity feed (正在做什么 panel)
         // and the escalator that brings pending verification prompts to the
         // front even when no Activity is showing.
+        runCatching { com.omegabot.diag.OmegaDiagLog.installCrashHandler(this) }
         runCatching { com.omegabot.core.OmegaActivityFeed.start() }
         runCatching { com.omegabot.core.OmegaPromptEscalator.start(this) }
 
