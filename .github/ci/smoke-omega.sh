@@ -139,8 +139,17 @@ if tap desc "设置"; then
   shot 07-settings 3
   if scroll_find "权限" 07b-settings-scroll; then
     adb exec-out screencap -p > "$OUT/07b-settings-scrolled.png"
-    if tap text "权限"; then shot 08-permissions 4; else bad "settings row 权限 not tappable"; fi
-    has 07b-settings-scroll "诊断日志" || scroll_find "诊断日志" 07c-settings-diag || bad "settings has no 诊断日志 entry"
+    # 诊断日志 sits below 权限: look for it while still on the settings page
+    # (run 46258811905 looked only after tapping 权限, i.e. on the permissions screen).
+    if has 07b-settings-scroll "诊断日志" || scroll_find "诊断日志" 07c-settings-diag; then
+      note "PASS settings has a 诊断日志 entry"
+      adb exec-out screencap -p > "$OUT/07c-settings-diag.png"
+    else bad "settings has no 诊断日志 entry"; fi
+    # scroll back up until 权限 is on screen again, then open it
+    for i in 1 2 3 4 5 6; do dump 07d-settings-up; has 07d-settings-up '"权限"' && break; adb shell input swipe 540 900 540 1700 350; sleep 1; done
+    if tap text "权限"; then shot 08-permissions 4
+      has 08-permissions "手机控制" || bad "权限 screen does not show 手机控制"
+    else bad "settings row 权限 not tappable"; fi
   else bad "settings row 权限 not found"; fi
 else bad "settings gear not found on 伙伴"; fi
 adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2
