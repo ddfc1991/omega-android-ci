@@ -191,6 +191,7 @@ fun OmegaAppearanceScreen(onBack: () -> Unit, onMore: () -> Unit) {
                             .clip(RoundedCornerShape(OmegaRadius.Card))
                             .background(if (s.dark) s.surface else androidx.compose.ui.graphics.Color.White)
                             .border(if (sel) 2.dp else 0.8.dp, if (sel) s.accent else s.edge, RoundedCornerShape(OmegaRadius.Card))
+                            .pressable { OmegaNavPrefs.set(ctx, st); OmegaToast.show("已切换为「${st.title}」导航栏", OmegaToastData.Tone.OK) }
                             .padding(12.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {

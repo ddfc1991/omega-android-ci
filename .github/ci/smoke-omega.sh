@@ -9,6 +9,7 @@
 #  - the phone-helper step (Shizuku is not on the emulator) shows a failure
 #    reason and a 重试 button within 20 s instead of spinning on 启动中…;
 #  - screenshots of the 5 bottom tabs, onboarding, settings, 权限 and a new chat;
+#  - best effort: 外观 › 导航栏 picker, home with the 极简深色 bar;
 #  - no window dump contains "Mibot" (OCR of the PNGs runs in a later workflow step);
 #  - the app process never dies and logcat has no FATAL EXCEPTION for it.
 # Best effort (reported, never fails): on API >= 31 the "start from a computer"
@@ -162,6 +163,25 @@ if tap bottom "会话" && tap desc "新会话"; then
   else note "WARN composer placeholder not found in dump (checked for Mibot anyway)"; fi
   adb shell input keyevent KEYCODE_BACK; sleep 2
 else note "WARN could not open a new chat"; fi
+
+# 6b) [1.0.3] 外观 › 导航栏 picker: switch to 极简深色, screenshot the home, switch back.
+#     Best effort (WARN only): the picker sits low in a long list.
+if tap bottom "更多" && sleep 2 && tap text "外观与皮肤"; then
+  sleep 2
+  if scroll_find "极简深色" 10-appearance-nav; then
+    adb exec-out screencap -p > "$OUT/10-appearance-nav.png"; note "PASS 外观 shows the 导航栏 picker"
+    if tap text "极简深色"; then
+      sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 3
+      adb exec-out screencap -p > "$OUT/11-nav-minimal-dark.png"; dump 11-nav-minimal-dark
+      alive || bad "app died after switching the nav style"
+      if tap bottom "更多" && sleep 2 && tap text "外观与皮肤" && sleep 2 && scroll_find "玻璃胶囊" 12-appearance-back; then
+        tap text "玻璃胶囊" >/dev/null; sleep 1; note "INFO nav style switched back to 玻璃胶囊"
+      else note "WARN could not switch the nav style back"; fi
+      adb shell input keyevent KEYCODE_BACK; sleep 2
+    else note "WARN 极简深色 not tappable"; fi
+  else note "WARN 导航栏 picker not found in 外观"; adb shell input keyevent KEYCODE_BACK; sleep 2; fi
+else note "WARN could not open 外观与皮肤"; fi
+front || { launch; sleep 8; tap text "跳过" >/dev/null 2>&1; }
 
 # 7) Best effort: start the helper from "a computer" (adb shell, uid 2000) on API >= 31.
 if [ "${SDK:-0}" -ge 31 ]; then
