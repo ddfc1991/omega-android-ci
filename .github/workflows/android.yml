@@ -145,7 +145,8 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging out/omega-debug.apk | grep -E "^package|application-label|native-code" | tee out/badging.txt
           { unzip -l out/omega-debug.apk | grep -E "libproot|alpine-minirootfs" || true; } | tee out/sandbox-payload.txt
           grep -q "lib/arm64-v8a/libproot.so" out/sandbox-payload.txt || { echo "::error::APK lacks libproot.so"; exit 1; }
-          grep -q "assets/alpine-minirootfs.tar.gz" out/sandbox-payload.txt || { echo "::error::APK lacks the Alpine rootfs"; exit 1; }
+          # AAPT may store it decompressed as .tar; RootfsManager reads either name.
+          grep -qE "assets/alpine-minirootfs[.]tar([.]gz)?$" out/sandbox-payload.txt || { echo "::error::APK lacks the Alpine rootfs"; exit 1; }
           ls -la out
 
       - name: Verify signer is the fixed key (not CN=Android Debug)
