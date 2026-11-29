@@ -210,6 +210,8 @@ object DeepLinkHandler {
                 DeepLinkAction.OpenSettingsScreen(Routes.LOGS)
             }
             "appearance" -> DeepLinkAction.OpenSettingsScreen(Routes.APPEARANCE)
+            // [omegabot 1.0.3] Omega 外观 (skins + 导航栏), for CI screenshots and links.
+            "omega-appearance", "skins", "nav-style" -> DeepLinkAction.OpenSettingsScreen(com.omegabot.ui.OmegaRoutes.APPEARANCE)
             "background" -> DeepLinkAction.OpenSettingsScreen(Routes.BACKGROUND)
             // [fork/glass-ui] Backdrop & Glass settings.
             "backdrop", "glass" -> DeepLinkAction.OpenSettingsScreen(com.openminis.app.ui.glass.GlassRoutes.BACKDROP)

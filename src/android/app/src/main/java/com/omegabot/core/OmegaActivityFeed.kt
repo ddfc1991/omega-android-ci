@@ -67,4 +67,21 @@ object OmegaActivityFeed {
     }
 
     fun clear() { _steps.value = emptyList() }
+
+    private val _demo = MutableStateFlow(false)
+    /** Debug/CI only: the panel shows a sample run so it can be screenshotted. */
+    val demo: StateFlow<Boolean> = _demo.asStateFlow()
+
+    fun setDemo(on: Boolean) {
+        _demo.value = on
+        if (on) {
+            val now = System.currentTimeMillis()
+            _steps.value = listOf(
+                Step(++seq, null, "web_search", "搜索 杭州 明天 天气", now - 42_000, now - 37_000, State.OK),
+                Step(++seq, null, "browser_use", "打开 天气网 页面", now - 36_000, now - 20_000, State.OK),
+                Step(++seq, null, "file_write", null, now - 19_000, now - 18_000, State.FAILED),
+                Step(++seq, null, "shell_execute", "python3 summarize.py", now - 12_000),
+            )
+        }
+    }
 }

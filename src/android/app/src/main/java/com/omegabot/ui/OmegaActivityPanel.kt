@@ -102,8 +102,10 @@ fun OmegaActivityPanelHost(nav: NavHostController) {
     val plans by OmegaPlanner.plans.collectAsState()
     val plan = plans.firstOrNull { it.state == PlanState.RUNNING }
 
-    val active = processing.isNotEmpty() || toolRunning || thinking || plan != null
+    val demo by OmegaActivityFeed.demo.collectAsState()
+    val active = processing.isNotEmpty() || toolRunning || thinking || plan != null || demo
     var expanded by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(demo) { if (demo) expanded = true }
     var startedAt by remember { mutableLongStateOf(0L) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(active) {
@@ -127,9 +129,10 @@ fun OmegaActivityPanelHost(nav: NavHostController) {
         runningStep != null -> runningStep.title
         processing.isNotEmpty() -> "回复中…"
         plan != null -> "等待下一步"
+        demo -> "执行命令 · python3 summarize.py"
         else -> "空闲"
     }
-    val task = plan?.goal ?: tasks.lastOrNull { it.sessionId == sessionId || it.sessionId in processing }?.title?.takeIf { it.isNotBlank() } ?: "当前任务"
+    val task = (if (demo) "整理明天的天气并写成简报" else null) ?: plan?.goal ?: tasks.lastOrNull { it.sessionId == sessionId || it.sessionId in processing }?.title?.takeIf { it.isNotBlank() } ?: "当前任务"
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         AnimatedVisibility(

@@ -241,6 +241,15 @@ jobs:
           cat screens/results.txt >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "no results.txt" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Upload style gallery
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: style-gallery-api${{ matrix.api }}
+          path: screens/g-*.png
+          retention-days: 14
+          if-no-files-found: warn
+
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4

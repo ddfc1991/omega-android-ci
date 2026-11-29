@@ -197,5 +197,33 @@ if [ "${SDK:-0}" -ge 31 ]; then
   else note "INFO usb-start.sh not written on this image; helper e2e skipped"; fi
 else note "INFO API $SDK < 31: built-in helper is Android 12+ only; e2e skipped"; fi
 
+# 8) [1.0.3] Screenshot gallery for comparing styles (best effort, never fails by
+#    itself; the crash / Mibot checks above still apply): home with each of the
+#    6 nav styles, 外观 (skins + 导航栏), settings, sandbox, AI 网关 (servers),
+#    the 正在做什么 panel (debug demo) and a chat.
+gal() { sleep "${2:-3}"; alive || { bad "app died before gallery shot $1"; return 1; }; adb exec-out screencap -p > "$OUT/g-$1.png"; dump "g-$1"; note "GALLERY g-$1.png"; }
+deeplink() { adb shell am start -W -a android.intent.action.VIEW -d "$1" "$PKG" > /dev/null 2>&1 || note "WARN deep link $1 failed"; }
+home() { for k in 1 2 3; do adb shell input keyevent KEYCODE_BACK; sleep 1; done; front || launch; sleep 2; tap bottom "伙伴" >/dev/null 2>&1 || true; }
+home
+for st in glass minimal_dark floating_capsule grouped_capsule sliding_line gradient_expand; do
+  launch --es ci_nav_style "$st"; sleep 2
+  tap bottom "伙伴" >/dev/null 2>&1 || true
+  gal "home-nav-$st" 2
+  tap bottom "会话" >/dev/null 2>&1 && gal "sessions-nav-$st" 2
+done
+launch --es ci_nav_style glass; sleep 2
+deeplink "minis://settings/omega-appearance"; gal appearance 3
+if scroll_find "极简深色" g-appearance-scroll; then gal appearance-navbars 1; else note "WARN 导航栏 picker not found"; fi
+for k in 1 2 3; do adb shell input swipe 540 1700 540 700 300; sleep 1; done; gal appearance-navbars-2 1
+home
+deeplink "minis://settings"; gal settings 3
+deeplink "minis://settings/sandbox"; gal sandbox 5
+deeplink "minis://settings/gateway"; gal servers-gateway 4
+home
+launch --ez ci_activity_demo true; gal activity-panel-home 3
+if tap bottom "会话" && tap desc "新会话"; then gal chat 4; gal activity-panel-chat 0; adb shell input keyevent KEYCODE_BACK; sleep 2; fi
+launch --ez ci_activity_demo false; sleep 1
+note "INFO gallery: $(ls "$OUT"/g-*.png 2>/dev/null | wc -l) screenshots"
+
 alive || bad "app died during the smoke test"
 exit $fail
