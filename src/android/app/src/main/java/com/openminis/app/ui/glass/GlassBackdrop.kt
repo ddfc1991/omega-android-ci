@@ -116,7 +116,8 @@ fun MibotBackdrop(modifier: Modifier = Modifier) {
     val settings by remember(context) { GlassPrefs.flow(context) }.collectAsState()
     val dark = com.openminis.app.ui.theme.LocalMibotDark.current
     Box(modifier.fillMaxSize()) {
-        GlassBackdrop(settings = settings)
+        // [omegabot] Omega skin canvas unless the user picked a photo backdrop.
+        if (settings.mode != BackdropMode.PHOTO) com.omegabot.ui.OmegaBackdrop() else GlassBackdrop(settings = settings)
         if (settings.mode == BackdropMode.PHOTO && settings.photoPath != null) {
             val veil = if (dark) androidx.compose.ui.graphics.Color.Black.copy(alpha = settings.dim.coerceIn(0.15f, 0.9f))
             else androidx.compose.ui.graphics.Color.White.copy(alpha = (settings.dim * 0.85f).coerceIn(0.15f, 0.85f))

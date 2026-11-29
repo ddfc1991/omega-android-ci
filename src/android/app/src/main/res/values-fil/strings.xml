@@ -893,7 +893,7 @@
     <string name="storage_section_sessions">Mga Session</string>
     <string name="storage_no_sessions">Walang session</string>
     <string name="storage_section_minis_files">Mga Omega File</string>
-    <string name="storage_no_minis_files">Walang Omega file</string>
+    <string name="storage_no_minis_files">Walang minis file</string>
     <string name="storage_section_media">Mga Media File</string>
     <string name="storage_no_media_files">Walang media file</string>
     <string name="storage_clear_session_footer">Inaalis ang lahat ng file na nagawa ng session na ito. Mananatili ang usapan mismo.</string>
@@ -1637,11 +1637,10 @@
     <string name="system_permissions_a11y_restricted_working">Pinapayagan…</string>
     <string name="system_permissions_a11y_restricted_failed">Nabigo — gamitin ang mga manu-manong hakbang sa ibaba</string>
     <string name="a11y_service_label">Accessibility ng Omega</string>
-    <string name="notice_listener_label">Omega Notices</string>
     <string name="a11y_service_description">Pinapayagan ang Omega na basahin ang istruktura ng UI sa screen, mag-tap at gumawa ng galaw, at tumanggap ng mga event ng system para sa mga Agent na tumatawag ng android-a11y-cli.</string>
     <string name="a11y_service_summary">Backend ng automation sa antas ng UI para sa Omega</string>
     <string name="back">Bumalik</string>
-    <string name="sessionlist_welcome_title">Omega</string>
+    <string name="sessionlist_welcome_title">Maligayang pagdating sa Omega</string>
     <string name="sessionlist_welcome_subtitle">Halos handa na ang unang On-Device Agent mo.</string>
     <string name="sessionlist_welcome_step1_title">Magdagdag ng Provider</string>
     <string name="sessionlist_welcome_step1_subtitle">Magtakda ng API key o mag-sign in gamit ang OAuth</string>

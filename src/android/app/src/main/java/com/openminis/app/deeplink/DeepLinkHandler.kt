@@ -176,10 +176,10 @@ object DeepLinkHandler {
                 else DeepLinkAction.OpenSettingsScreen("destiny_spec")
             "servers" -> DeepLinkAction.OpenSettingsScreen("destiny_servers")
             // [destiny/v7-full] The design-spec home + direct screen routes.
-            "home" -> DeepLinkAction.OpenSettingsScreen("destiny_v7_home")
+            "home" -> DeepLinkAction.OpenSettingsScreen("omega_home")
             "v7-screen", "screen" ->
                 if (arg != null) DeepLinkAction.OpenSettingsScreen("destiny_v7_screen/$arg")
-                else DeepLinkAction.OpenSettingsScreen("destiny_v7_home")
+                else DeepLinkAction.OpenSettingsScreen("omega_home")
             // [fork/mibot-v2] Add-provider preset picker (CI screenshots, agent links).
             "add-provider", "add_provider" -> DeepLinkAction.OpenSettingsScreen(Routes.ADD_PROVIDER)
             "providers" ->
@@ -244,7 +244,8 @@ object DeepLinkHandler {
             }
             "capabilities", "automation" -> DeepLinkAction.OpenSettingsScreen(com.openminis.app.mibot.settings.CapRoutes.PAGE)
             "sandbox" -> DeepLinkAction.OpenSettingsScreen(com.openminis.app.mibot.sandbox.SandboxRoutes.SANDBOX)
-            "virtual-display", "vd", "background-control" -> DeepLinkAction.OpenSettingsScreen(com.openminis.app.mibot.phone.VdRoutes.PAGE)
+            // [fork/mibot-merge] "virtual-display"/"vd"/"background-control" deep links
+            // retired with the mibot/phone stack; fall through to diagnostics.
             "diagnostics" -> DeepLinkAction.OpenSettingsScreen(com.openminis.app.mibot.settings.DiagnosticsRoutes.DIAGNOSTICS)
             "about" -> DeepLinkAction.OpenSettingsScreen(Routes.ABOUT)
             "network" -> DeepLinkAction.OpenSettingsScreen(Routes.NETWORK)

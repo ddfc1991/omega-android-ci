@@ -389,6 +389,13 @@ class ToolOverlayController(private val context: Context) {
             if (isShown) hide()
             return
         }
+        // [omegabot] Never float over our own UI: whatever the service's state
+        // flow says, a visible Omega activity means the capsule stays hidden
+        // (it used to sit on top of the Omega header on device).
+        if ((context.applicationContext as? MinisApp)?.isAppForeground() == true) {
+            if (isShown) hide()
+            return
+        }
         mainHandler.post {
             try {
                 pendingSessionId = targetSessionId

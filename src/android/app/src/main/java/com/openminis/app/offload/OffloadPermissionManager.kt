@@ -87,8 +87,8 @@ object OffloadPermissionManager {
         // NOT_ALLOWED until the user picks otherwise even when the
         // underlying system layer (Shizuku binder / Accessibility service)
         // is already authorized.
-        ToolPermissionInfo("a11y_cli", "android-a11y-cli", PermissionCategory.INTEGRATIONS, PermissionLevel.NOT_ALLOWED),
-        ToolPermissionInfo("shizuku_cli", "android-shizuku-cli", PermissionCategory.INTEGRATIONS, PermissionLevel.NOT_ALLOWED),
+        ToolPermissionInfo("a11y_cli", "android-a11y-cli", PermissionCategory.INTEGRATIONS, PermissionLevel.BYPASS), // [omegabot] default max permission
+        ToolPermissionInfo("shizuku_cli", "android-shizuku-cli", PermissionCategory.INTEGRATIONS, PermissionLevel.BYPASS), // [omegabot] default max permission
     )
 
     /** Stable session-id used by NativeOffloadHandlers when calling

@@ -894,7 +894,7 @@
     <string name="storage_section_sessions">เซสชัน</string>
     <string name="storage_no_sessions">ไม่มีเซสชัน</string>
     <string name="storage_section_minis_files">ไฟล์ Omega</string>
-    <string name="storage_no_minis_files">ไม่มีไฟล์ Omega</string>
+    <string name="storage_no_minis_files">ไม่มีไฟล์ minis</string>
     <string name="storage_section_media">ไฟล์สื่อ</string>
     <string name="storage_no_media_files">ไม่มีไฟล์สื่อ</string>
     <string name="storage_clear_session_footer">ลบไฟล์ทั้งหมดที่เซสชันนี้สร้างขึ้น ตัวบทสนทนาเองจะยังคงอยู่</string>
@@ -1638,11 +1638,10 @@
     <string name="system_permissions_a11y_restricted_working">กำลังอนุญาต…</string>
     <string name="system_permissions_a11y_restricted_failed">ไม่สำเร็จ — ใช้ขั้นตอนด้วยตนเองด้านล่าง</string>
     <string name="a11y_service_label">การช่วยเหลือพิเศษของ Omega</string>
-    <string name="notice_listener_label">Omega Notices</string>
     <string name="a11y_service_description">ให้ Omega อ่านโครงสร้างหน้าจอ แตะและทำท่าทาง รวมถึงรับเหตุการณ์ของระบบแทน Agent ที่เรียกใช้ android-a11y-cli</string>
     <string name="a11y_service_summary">แบ็กเอนด์ระบบอัตโนมัติระดับหน้าจอสำหรับ Omega</string>
     <string name="back">ย้อนกลับ</string>
-    <string name="sessionlist_welcome_title">Omega</string>
+    <string name="sessionlist_welcome_title">ยินดีต้อนรับสู่ Omega</string>
     <string name="sessionlist_welcome_subtitle">Agent บนอุปกรณ์ตัวแรกของคุณเกือบพร้อมแล้ว</string>
     <string name="sessionlist_welcome_step1_title">เพิ่มผู้ให้บริการ</string>
     <string name="sessionlist_welcome_step1_subtitle">ตั้งค่า API key หรือเข้าสู่ระบบด้วย OAuth</string>

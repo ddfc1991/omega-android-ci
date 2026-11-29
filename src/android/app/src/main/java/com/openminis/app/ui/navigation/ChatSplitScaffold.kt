@@ -42,6 +42,7 @@ import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneSca
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
 import com.openminis.app.ui.glass.navigateToGlassTab
+import com.omegabot.ui.navigateToOmegaTab
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -965,7 +966,7 @@ private fun ChatSplitScaffoldRouteContent(
         initialSessionId = initialSessionId,
         onOpenSharedDraft = { draft ->
             navController.navigate(Routes.chat(draft)) {
-                popUpTo(Routes.SESSION_LIST) { inclusive = false }
+                popUpTo(com.omegabot.ui.OmegaRoutes.HOME) { inclusive = false }
             }
         },
         listPane = { selectedSessionId, draftPlaceholderId, onSessionSelected ->
@@ -1092,12 +1093,13 @@ private fun GlassChatPaneFrame(
         content()
         return
     }
-    val activity = LocalContext.current as? android.app.Activity
+    // [omegabot 1.0.1] Back from a chat always returns to the Omega shell (or the
+    // page that opened it), never out of the app and never onto mibot's list.
     androidx.activity.compose.BackHandler {
         val prev = navController.previousBackStackEntry?.destination?.route
         val listBelow = prev == Routes.SESSION_LIST && com.openminis.app.ui.glass.GlassChatTarget.listIsHome
         if (prev == null || (prev == Routes.SESSION_LIST && !listBelow)) {
-            activity?.moveTaskToBack(true)
+            navController.navigateToOmegaTab(1)
         } else {
             navController.popBackStack()
         }

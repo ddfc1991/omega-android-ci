@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Omega</string>
-    <!-- [destiny/v7] 远程接入 · 服务器，放在设置 › 网络里 Tailscale 下面。 -->
-    <string name="destiny_servers_title">服务器</string>
-    <string name="destiny_servers_subtitle">经 Tailscale 管理你的机器 · 只存清单，巡检交给 Agent</string>
     <string name="new_chat">新对话</string>
     <string name="settings">设置</string>
     <string name="providers">AI 服务商</string>
@@ -760,22 +757,22 @@
     <string name="perm_level_bypass">自动允许</string>
     <string name="perm_level_ask_once">本次启动询问</string>
     <string name="perm_level_not_allowed">不允许</string>
-    <string name="perm_section_config_tool">配置工具</string>
-    <string name="perm_tool_a11y_cli">android-a11y-cli</string>
-    <string name="perm_tool_shizuku_cli">android-shizuku-cli</string>
+    <string name="perm_section_config_tool">设置修改</string>
+    <string name="perm_tool_a11y_cli">屏幕操作（无障碍）</string>
+    <string name="perm_tool_shizuku_cli">系统命令（Shizuku）</string>
     <string name="perm_section_a11y">无障碍</string>
     <string name="perm_section_shizuku">Shizuku</string>
-    <string name="perm_a11y_section_footer">android-a11y-cli 让 Agent 读取屏幕 UI、模拟点击与输入、监听系统事件。下方两项都需配置:选择 Agent 权限,并在系统设置启用无障碍服务。</string>
-    <string name="perm_shizuku_section_footer">android-shizuku-cli 通过 Shizuku 服务调用 Android 高权限 API(安装应用、settings put、强制停止等)。Shizuku 由无线 ADB 或 root 启动。下方两项都需配置。</string>
-    <string name="perm_a11y_cli_description">让 Agent 读取屏幕、点击、输入、监听事件</string>
+    <string name="perm_a11y_section_footer">屏幕操作让 Agent 看懂屏幕、模拟点击与输入、接收系统事件。需要两步：Agent 权限选允许，并在系统设置里打开 Omega 的无障碍服务。</string>
+    <string name="perm_shizuku_section_footer">系统命令通过 Shizuku 调用 Android 高权限能力（安装应用、修改设置、强制停止等）。Shizuku 用无线调试或 root 启动。</string>
+    <string name="perm_a11y_cli_description">让 Agent 看懂屏幕、点击、输入和接收系统事件</string>
     <string name="perm_shizuku_cli_description">通过 Shizuku 调用 Android 高权限 API</string>
     <string name="perm_a11y_open_settings">前往无障碍设置</string>
     <string name="perm_system_authorization">系统授权</string>
     <string name="perm_agent_policy">Agent 权限</string>
     <string name="perm_a11y_system_ready">已启用</string>
     <string name="perm_a11y_system_disabled">未启用</string>
-    <string name="perm_allow_minis_config">允许 minis-config</string>
-    <string name="perm_minis_config_desc">禁用后，Agent 将无法通过 minis-config 读取或修改任何设置。日志 → 配置变更 中的变更历史仍可查看。Agent 会收到 permission_denied 错误，并通过深度链接引导你操作。</string>
+    <string name="perm_allow_minis_config">允许 Agent 读取和修改设置</string>
+    <string name="perm_minis_config_desc">关闭后，Agent 不能读取或修改 Omega 的任何设置；已有的修改记录仍可在 日志 → 配置变更 查看。</string>
     <string name="perm_section_privacy">隐私</string>
     <string name="perm_section_media">媒体</string>
     <string name="perm_section_system">系统</string>
@@ -845,7 +842,7 @@
     <string name="shizuku_grant_btn">授权 Omega</string>
     <string name="shizuku_grant_subtitle">弹出授权对话框</string>
     <string name="perm_section_privileged_backend">特权后端</string>
-    <string name="perm_privileged_cli_description">允许 Agent 通过特权后端（Shizuku 或 AXManager）执行 ADB 级系统命令</string>
+    <string name="perm_privileged_cli_description">让 Agent 通过 Shizuku 执行系统级命令（安装、授权、设置等）</string>
     <string name="skill_title">技能</string>
     <string name="skill_add">添加 Skill</string>
     <string name="skill_section_installed">已安装</string>
@@ -1769,9 +1766,9 @@
     <string name="system_permissions_subtitle">在系统设置中授予的操作系统级权限</string>
     <string name="system_permissions_section_a11y">无障碍</string>
     <string name="system_permissions_a11y_row">Omega 无障碍服务</string>
-    <string name="system_permissions_a11y_enabled">已启用 —— android-a11y-cli 可以使用了</string>
+    <string name="system_permissions_a11y_enabled">已启用，屏幕操作可以使用了</string>
     <string name="system_permissions_a11y_disabled">已停用 —— 点击以在系统设置中启用</string>
-    <string name="system_permissions_a11y_footer">android-a11y-cli 需要该权限来读取 UI 树、注入手势和监听事件。没有它，Agent 就无法操作其他应用。请在下一个界面中打开 Omega 下方的开关。</string>
+    <string name="system_permissions_a11y_footer">Agent 需要它来读取界面、执行手势和接收事件；没有它就无法操作其他应用。在下一个界面里打开 Omega 的开关。</string>
     <string name="system_permissions_a11y_oem_header">服务总是被杀死？</string>
     <string name="system_permissions_a11y_oem_footer">%1$s 可能会提示「此服务出现故障」并在后台停止无障碍服务。请将本应用加入自启动白名单，并取消省电限制，使其保持连接。</string>
     <string name="system_permissions_a11y_oem_autostart">加入自启动白名单</string>
@@ -1787,12 +1784,11 @@
     <string name="system_permissions_a11y_restricted_working">正在解除…</string>
     <string name="system_permissions_a11y_restricted_failed">解除失败 — 请按下方步骤手动操作</string>
     <string name="a11y_service_label">Omega 无障碍</string>
-    <string name="notice_listener_label">Omega 通知</string>
-    <string name="a11y_service_description">让 Omega 代表调用 android-a11y-cli 的 Agent 读取屏幕 UI 结构、执行点击与手势，并接收系统事件。</string>
+    <string name="a11y_service_description">让 Omega 的 Agent 读取屏幕界面结构、执行点击与手势，并接收系统事件。</string>
     <string name="a11y_service_summary">Omega 的 UI 层自动化后端</string>
     <string name="back">返回</string>
-    <string name="sessionlist_welcome_title">Omega</string>
-    <string name="sessionlist_welcome_subtitle">接上模型，就能开始对话</string>
+    <string name="sessionlist_welcome_title">欢迎使用 Omega</string>
+    <string name="sessionlist_welcome_subtitle">你的第一个端侧 Agent 即将就绪。</string>
     <string name="sessionlist_welcome_step1_title">添加供应商</string>
     <string name="sessionlist_welcome_step1_subtitle">配置 API Key 或使用 OAuth 登录</string>
     <string name="sessionlist_welcome_step2_title">选择模型</string>

@@ -31,17 +31,18 @@ android {
     // Android 16 behavior changes; the Live Updates path is runtime-gated on
     // Build.VERSION.SDK_INT >= 36 (see DynamicIslandSupport / AgentForegroundService).
     compileSdk = 36
+    buildToolsVersion = "35.0.0"
 
     defaultConfig {
         // Fork rebrand: own applicationId so Mibot installs alongside the official
         // Minis (com.openminis.app). `namespace` stays com.openminis.app, so R /
         // BuildConfig / class names are unchanged; anything that needs the
         // installed package must use context.packageName or BuildConfig.APPLICATION_ID.
-        applicationId = "com.destiny.mika"
+        applicationId = "com.omegabot.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 48
-        versionName = "1.26"
+        versionCode = 3
+        versionName = "1.0.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -69,40 +70,31 @@ android {
         // install starts on; the user can switch to beta in About.
         // Fork: point in-app update at this fork, not upstream (an upstream APK
         // has a different applicationId and would install as a separate app).
-        buildConfigField("String", "RELEASE_REPO", "\"dl1991/mib\"")
+        buildConfigField("String", "RELEASE_REPO", "\"omegabot/omegabot\"")
         buildConfigField("String", "UPDATE_CHANNEL", "\"stable\"")
 
         ndk {
             abiFilters += listOf("arm64-v8a")
         }
 
-        externalNativeBuild {
-            cmake {
-                cppFlags += "-std=c++17"
-                arguments += "-DANDROID_STL=c++_shared"
-            }
-        }
-    }
-
-    externalNativeBuild {
-        cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
-            version = "3.22.1"
-        }
+        // [omegabot] Native libs (pty_bridge, minis_crash_handler, jieba_jni, libc++_shared)
+        // are prebuilt from src/main/cpp with clang + NDK r27c sysroot into src/main/jniLibs
+        // (the build host is linux-aarch64, which has no official NDK).
     }
 
     // [fork/mibot-v3] One fixed signing key for every build (CI decodes it from
     // the MIBOT_KEYSTORE_B64 Actions secret into MIBOT_KEYSTORE_FILE), so a new
     // APK always installs over the previous one. Without the env vars (local
     // builds) the stock debug key is used.
-    val mibotKeystore = System.getenv("MIBOT_KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
+    val omegaProps = Properties().apply { rootProject.file("../keystore/omegabot.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
+    val mibotKeystore = (System.getenv("MIBOT_KEYSTORE_FILE") ?: omegaProps.getProperty("storeFile"))?.let { file(it) }?.takeIf { it.exists() }
     signingConfigs {
         if (mibotKeystore != null) {
             create("mibot") {
                 storeFile = mibotKeystore
-                storePassword = System.getenv("MIBOT_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("MIBOT_KEY_ALIAS") ?: "mibot"
-                keyPassword = System.getenv("MIBOT_KEY_PASSWORD") ?: System.getenv("MIBOT_KEYSTORE_PASSWORD")
+                storePassword = System.getenv("MIBOT_KEYSTORE_PASSWORD") ?: omegaProps.getProperty("storePassword")
+                keyAlias = System.getenv("MIBOT_KEY_ALIAS") ?: omegaProps.getProperty("keyAlias") ?: "mibot"
+                keyPassword = System.getenv("MIBOT_KEY_PASSWORD") ?: System.getenv("MIBOT_KEYSTORE_PASSWORD") ?: omegaProps.getProperty("storePassword")
                 storeType = "pkcs12"
                 enableV1Signing = true
                 enableV2Signing = true
@@ -145,10 +137,7 @@ android {
             // symbols INSIDE the APK and would add tens of MB to a package
             // that already carries libgojni.so and libonnxruntime.so. The zip
             // is a build artifact to archive, not payload for the device.
-            ndk {
-                debugSymbolLevel = "FULL"
-            }
-            isMinifyEnabled = true
+            isMinifyEnabled = false // [omegabot] R8 off: 2-core build host; APK is larger but builds reliably
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -394,9 +383,7 @@ androidComponents {
 }
 
 dependencies {
-    implementation(libs.commonmark)
-    implementation(libs.commonmark.ext.gfm.tables)
-    implementation(libs.commonmark.ext.gfm.strikethrough)
+    implementation("org.apache.commons:commons-compress:1.28.0")
     // Compose BOM
     val composeBom = platform("androidx.compose:compose-bom:2025.09.00")
     implementation(composeBom)
@@ -436,8 +423,6 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-process:2.8.7")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.exifinterface:exifinterface:1.3.7")
-    // QrCodeImage(wechat 扫码)用
-    implementation("com.google.zxing:core:3.5.3")
 
     // Navigation
     implementation("androidx.navigation:navigation-compose:2.8.5")
@@ -466,11 +451,7 @@ dependencies {
     // `deps/build_rclone_android.sh` — the .aar is a build artifact under
     // app/libs/, not a checked-in binary. Backends are decided by
     // deps/rclone-mobile/backends/backends.go, shared with the iOS build.
-    implementation(group = "", name = "rclone", ext = "aar")
-
-    // team-dynamics-plugin (Hassn 动态 feed 插件, Muse 动态): 宿主三行接进。
-    // AAR 由用户提供(2026-11-23 本机编, Kotlin 2.1.0 与宿主一致),flatDir app/libs。
-    implementation(group = "", name = "team-dynamics-plugin-debug", ext = "aar")
+    // [omegabot] rclone.aar not bundled; see com.openminis.rclone.gomobile stubs.
 
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.squareup.okhttp3:okhttp-sse:4.12.0")

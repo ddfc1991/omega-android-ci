@@ -55,6 +55,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -228,6 +229,11 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+        <!-- [omegabot 1.0.1] 多屏 app picker + 应用接入: list launchable apps. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
     </queries>
 
     <!-- [T-android-tablet-split] enableOnBackInvokedCallback (on <application>):
@@ -296,6 +302,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="minis" />
+                <data android:scheme="omega" />
             </intent-filter>
             <!-- [fork/mibot-autokey-v2] OAuth PKCE callback of the AutoKey recipe flow
                  (OpenRouter): mibot://openrouter-callback?code=…&state=… -->
@@ -698,6 +705,12 @@
         <receiver
             android:name="com.mibot.cap.phone.setup.PairingCodeInput"
             android:exported="false" />
+        <!-- [fork/mibot-merge] PairingNotifier's RemoteInput reply targets this concrete
+             subclass (its own doc says "清单与通知里用的是这个全名"); register it so the
+             pairing-code reply broadcast is delivered. -->
+        <receiver
+            android:name="com.mibot.setup.PairingCodeReceiver"
+            android:exported="false" />
         <provider
             android:name="com.mibot.cap.phone.shell.HandoffProvider"
             android:authorities="${applicationId}.handoff"
@@ -710,20 +723,6 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
-
-        <!-- [destiny/omega-proactive] Notification listener backing the
-             proactive agent. Declared but kept disabled until the user turns
-             the 主动能力 switch on (ProactiveRuntime enables the component);
-             without this service the proactive agent can never see notices. -->
-        <service
-            android:name="com.mibot.proactive.NoticeListenerService"
-            android:label="@string/notice_listener_label"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
 
         <!-- T323: AccessibilityService backing `android-a11y-cli`. The user
              must enable this manually under Settings → Accessibility; we
@@ -744,22 +743,28 @@
         <!-- [fork/mibot-v3] Background phone control (adapted from Mika, Apache-2.0).
              The helper (shell uid) hands its Binder over this provider; INTERACT_ACROSS_USERS_FULL
              keeps normal apps out, HelperHub.offer checks uid/pid/APK/one-time nonce. -->
-        <provider
-            android:name="com.openminis.app.mibot.phone.HandoffProvider"
-            android:authorities="${applicationId}.mibothelper"
-            android:exported="true"
-            android:multiprocess="false"
-            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
-        <receiver
-            android:name="com.openminis.app.mibot.phone.PairingCodeReceiver"
-            android:exported="false" />
+        <!-- [fork/mibot-merge] The old mibot/phone virtual-display components
+             (HandoffProvider / PairingCodeReceiver / VdForegroundService) were
+             removed with the com.openminis.app.mibot.phone stack. Mika cap.phone
+             registers its own HandoffProvider (com.mibot.cap.phone.shell) and
+             BootRestoreHandler above; the helper process is the foreground
+             service for phone control now. -->
+    
+        <!-- [omegabot] Proactive engine: foreground loop, notification buttons, boot restore. -->
         <service
-            android:name="com.openminis.app.mibot.phone.VdForegroundService"
+            android:name="com.omegabot.core.OmegaProactiveService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="AI agent operating apps on a hidden virtual display, started and stoppable by the user" />
+                android:value="Proactive on-device assistant: perceives notifications/app/battery signals and suggests or runs user-approved automations." />
         </service>
+        <receiver android:name="com.omegabot.core.ProactiveReceiver" android:exported="false" />
+        <receiver android:name="com.omegabot.core.OmegaBootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

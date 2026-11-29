@@ -1,9 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Same ink as values/, deliberately. The destiny icon is a fixed
-         brand asset: it does not lighten in night mode, it always reads
-         as a metal sheet with an ink letter. Kept as a separate file so
-         the -night qualifier still resolves explicitly instead of
-         falling through. -->
-    <color name="ic_launcher_background">#07070A</color>
+    <color name="ic_launcher_background">#2C3034</color>
 </resources>

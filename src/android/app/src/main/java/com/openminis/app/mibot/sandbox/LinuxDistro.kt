@@ -297,7 +297,7 @@ object LinuxDistros {
             cls.getConstructor(InputStream::class.java).newInstance(raw) as InputStream
         } catch (e: Exception) {
             throw IOException("需要 XZ 解压库 org.tukaani.xz（Debian rootfs 为 .tar.xz）。" +
-                    "请在 Mibot build.gradle 添加 org.tukaani:xz 依赖。原因：${e.message}")
+                    "请在 Omega build.gradle 添加 org.tukaani:xz 依赖。原因：${e.message}")
         }
     }
 

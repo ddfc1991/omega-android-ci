@@ -185,8 +185,8 @@ object DshAgentTools {
     private fun hostDownText(label: String, r: HostResult?): String {
         if (r == null) return "Plugin $label could not be started (not installed or not a DSH plugin)."
         return when (r.state) {
-            "PENDING" -> "Plugin $label cannot run in Mibot yet: it needs services Mibot does not provide (${r.missing.joinToString().ifEmpty { "unknown" }}). Tell the user; do not retry."
-            "BLOCKED" -> "Plugin $label is not supported in Mibot: ${r.error ?: "blocked"}. Do not retry."
+            "PENDING" -> "Plugin $label cannot run in Omega yet: it needs services Omega does not provide (${r.missing.joinToString().ifEmpty { "unknown" }}). Tell the user; do not retry."
+            "BLOCKED" -> "Plugin $label is not supported in Omega: ${r.error ?: "blocked"}. Do not retry."
             "SKILLS" -> "Plugin $label only provides skills (already imported); it has no running tools."
             else -> "Plugin $label failed to start: ${r.error ?: r.state}. The user can see the log on the plugin page."
         }

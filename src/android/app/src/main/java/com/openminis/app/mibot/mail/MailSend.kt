@@ -139,7 +139,7 @@ object MailNotify {
     private fun ensure(ctx: Context): NotificationManager {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CH) == null) {
-            nm.createNotificationChannel(NotificationChannel(CH, "Mibot 邮箱", NotificationManager.IMPORTANCE_DEFAULT))
+            nm.createNotificationChannel(NotificationChannel(CH, "Omega 邮箱", NotificationManager.IMPORTANCE_DEFAULT))
         }
         return nm
     }

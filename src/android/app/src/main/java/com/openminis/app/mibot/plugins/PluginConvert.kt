@@ -35,7 +35,7 @@ object PluginConverter {
         NATIVE_MODULE("原生 Node 模块（需为 arm64 重编译）"),
         OS_PATH("Windows / macOS 路径"),
         AUTOMATION("桌面自动化"),
-        DSH_HOST("DSH 插件（由 Mibot DSH 宿主加载）"),
+        DSH_HOST("DSH 插件（由 Omega DSH 宿主加载）"),
     }
 
     data class Blocker(val kind: BlockerKind, val detail: String)
@@ -275,7 +275,7 @@ object PluginConverter {
             if (!smokeOk) {
                 val m = Regex("Cannot find module '([^']+)'").find(smoke.output)?.groupValues?.get(1)
                 return@withContext done(ConvState.FAIL, missing,
-                    if (m != null) "入口加载失败：缺少模块 $m${if (m.contains("dsh", true)) "（DSH 宿主模块，Mibot 尚未提供）" else ""}" else "入口加载失败（见日志）")
+                    if (m != null) "入口加载失败：缺少模块 $m${if (m.contains("dsh", true)) "（DSH 宿主模块，Omega 尚未提供）" else ""}" else "入口加载失败（见日志）")
             }
         } else if (a.pyEntry != null) {
             val idx = pickMirror(listOf("https://pypi.tuna.tsinghua.edu.cn/simple/", "https://pypi.org/simple/"))

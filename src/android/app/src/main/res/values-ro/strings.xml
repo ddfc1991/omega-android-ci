@@ -1641,11 +1641,10 @@
     <string name="system_permissions_a11y_restricted_working">Se acordă permisiunea…</string>
     <string name="system_permissions_a11y_restricted_failed">Eșuat — urmează pașii manuali de mai jos</string>
     <string name="a11y_service_label">Accesibilitate Omega</string>
-    <string name="notice_listener_label">Omega Notices</string>
     <string name="a11y_service_description">Permite aplicației Omega să citească structura interfeței de pe ecran, să atingă și să execute gesturi și să primească evenimente de sistem în numele Agenților care apelează android-a11y-cli.</string>
     <string name="a11y_service_summary">Backend de automatizare la nivel de interfață pentru Omega</string>
     <string name="back">Înapoi</string>
-    <string name="sessionlist_welcome_title">Omega</string>
+    <string name="sessionlist_welcome_title">Bine ai venit în Omega</string>
     <string name="sessionlist_welcome_subtitle">Primul tău Agent pe dispozitiv este aproape gata.</string>
     <string name="sessionlist_welcome_step1_title">Adaugă un furnizor</string>
     <string name="sessionlist_welcome_step1_subtitle">Configurează o cheie API sau conectează-te prin OAuth</string>

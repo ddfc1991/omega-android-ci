@@ -268,7 +268,7 @@ fun PluginMarketScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                 }
             }
             if (filtered.isNotEmpty()) {
-                item(key = "h-phone") { SectionHeader("手机能用", phone.size, "在 Mibot 沙箱或原生适配中可用") }
+                item(key = "h-phone") { SectionHeader("手机能用", phone.size, "在 Omega 沙箱或原生适配中可用") }
                 if (phone.isEmpty()) item(key = "e-phone") { EmptyLine("当前筛选下没有确认手机能用的插件") }
                 else item(key = "r-phone") { Column { Rows(phone, convertible = false) } }
                 item(key = "h-desktop") { SectionHeader("待支持 / 需电脑", desktop.size, "DSH 宿主尚缺服务、桌面专用或不支持") }
@@ -288,7 +288,7 @@ fun PluginMarketScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                             onClick = { scope.launch { load(page + 1) } })
                     }
                 }
-                MibotFootnote("数据来自 SkillHub DSH Plugin 广场，插件为 GitHub 开源项目（许可证见详情）。「手机能用」依据插件的 package.json / requirements.txt / cordis.patch.yml 与 Mibot DSH 宿主的实际加载结果；「移动目录」= 收录于 dsh-mobile-plugin-catalog（CC0）。安装只下载代码到本机插件目录。")
+                MibotFootnote("数据来自 SkillHub DSH Plugin 广场，插件为 GitHub 开源项目（许可证见详情）。「手机能用」依据插件的 package.json / requirements.txt / cordis.patch.yml 与 Omega DSH 宿主的实际加载结果；「移动目录」= 收录于 dsh-mobile-plugin-catalog（CC0）。安装只下载代码到本机插件目录。")
             }
         }
     }
@@ -758,7 +758,7 @@ fun PluginDetailScreen(fullName: String, onBack: () -> Unit) {
             if (inst != null && PluginAdapters.hasAdapter(fullName)) PluginAdapters.audit(inst) else PluginAdapters.preview(fullName)
         }
         if (adapterReport != null) {
-            MibotSectionHeader("Mibot 原生适配 · 源码审核")
+            MibotSectionHeader("Omega 原生适配 · 源码审核")
             MibotCard(padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
                 Text(adapterReport.note, fontSize = MibotType.Secondary, lineHeight = MibotType.SecondaryLine, color = MaterialTheme.colorScheme.onSurface)
                 adapterReport.findings.forEach { f ->
@@ -884,7 +884,7 @@ private fun DshHostSection(p: MarketPlugin, inst: InstalledPlugin?, v: PluginCom
             Spacer(Modifier.width(8.dp))
             Text(
                 when {
-                    blocked -> v.reasons.firstOrNull() ?: "在 Mibot 中不支持"
+                    blocked -> v.reasons.firstOrNull() ?: "在 Omega 中不支持"
                     live?.phase == DshHostManager.Phase.PREPARING -> live?.progress ?: "准备中…"
                     label == "运行中" && h?.skills?.isNotEmpty() == true -> "已导入 ${h?.skills?.size} 个技能：${h?.skills?.joinToString()}"
                     label == "运行中" -> "插件已在 Node 宿主中加载（Cordis ACTIVE）"
@@ -937,8 +937,8 @@ private fun DshHostSection(p: MarketPlugin, inst: InstalledPlugin?, v: PluginCom
             )
         }
     }
-    MibotFootnote("实验：Mibot 用沙箱里的 Node 22 + 真实 Cordis 内核加载 DSH 插件，每个插件一个进程。提供 logger / locale / config / commands / tools；插件工具会交给 AI 使用，权限按下方「工具」逐个设置；" +
-        "插件需要的其他宿主服务会列为「待支持」。技能插件会导入为 Mibot 技能，停止时停用、卸载时删除。安装依赖时不执行 npm 脚本。")
+    MibotFootnote("实验：Omega 用沙箱里的 Node 22 + 真实 Cordis 内核加载 DSH 插件，每个插件一个进程。提供 logger / locale / config / commands / tools；插件工具会交给 AI 使用，权限按下方「工具」逐个设置；" +
+        "插件需要的其他宿主服务会列为「待支持」。技能插件会导入为 Omega 技能，停止时停用、卸载时删除。安装依赖时不执行 npm 脚本。")
 }
 
 /**

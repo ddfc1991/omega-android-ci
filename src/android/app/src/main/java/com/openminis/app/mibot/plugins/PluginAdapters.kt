@@ -52,7 +52,7 @@ object PluginAdapters {
     /** Audits the installed plugin; never executes anything. */
     fun audit(inst: InstalledPlugin): Report {
         val dir = File(inst.dir)
-        if (!hasAdapter(inst.fullName)) return Report(false, null, emptyList(), "这个插件没有 Mibot 原生适配：它依赖 DSH 宿主运行 JavaScript，Mibot 不执行插件代码。")
+        if (!hasAdapter(inst.fullName)) return Report(false, null, emptyList(), "这个插件没有 Omega 原生适配：它依赖 DSH 宿主运行 JavaScript，Omega 不执行插件代码。")
         val f = mutableListOf<Finding>()
         val kilo = read(dir, "src/kilo.js")
         var base: String? = null
@@ -67,25 +67,25 @@ object PluginAdapters {
             }
         } else f += Finding("Kilo 免费车道", "未启用", "插件里没有 src/kilo.js")
         if (read(dir, "src/upstream.js") != null) f += Finding("OpenCode 匿名免费车道", "拒绝",
-            "要冒充官方 OpenCode 客户端（指纹头、注入官方提示词、改写工具名）并为每个请求伪造 session / project id 来绕开免费额度限制——这是规避上游限流，Mibot 不做。")
+            "要冒充官方 OpenCode 客户端（指纹头、注入官方提示词、改写工具名）并为每个请求伪造 session / project id 来绕开免费额度限制——这是规避上游限流，Omega 不做。")
         if (read(dir, "src/vault.js") != null) f += Finding("EAC 协付渠道", "拒绝",
             "凭据与端点被刻意密封、混淆（代码里写明“任何文件都还原不出来”），只对指定桌面宿主解锁，并要求 GitHub 登录且 star 仓库；未知端点，无法审核。")
         val subs = read(dir, "src/subscriptions.js")
         if (subs != null && (".codex" in subs || ".claude" in subs || ".gemini" in subs)) f += Finding("订阅渠道", "拒绝",
             "会读取电脑上其他工具的登录凭据文件（~/.codex/auth.json、~/.claude/.credentials.json、~/.gemini/oauth_creds.json）来调用官方订阅接口；在手机上不适用，且属于复用他人客户端令牌。")
         if (File(dir, "vendor/channel-pack").isDirectory) f += Finding("十个账号渠道（TRAE / Qoder / Raccoon / ZCode …）", "拒绝",
-            "逆向各家客户端登录（WASM 加密信封、机器码、验证码流程、积分领取），需要 Node 宿主运行；Mibot 不移植也不运行。")
+            "逆向各家客户端登录（WASM 加密信封、机器码、验证码流程、积分领取），需要 Node 宿主运行；Omega 不移植也不运行。")
         val upd = read(dir, "src/updater.js")
-        if (upd != null) f += Finding("应用内升级", "不运行", "会从 GitHub / jsDelivr 下载新代码并热替换；Mibot 不执行插件下载的代码。")
+        if (upd != null) f += Finding("应用内升级", "不运行", "会从 GitHub / jsDelivr 下载新代码并热替换；Omega 不执行插件下载的代码。")
         val probe = read(dir, "src/probe.js")
         if (probe != null && ("ipify" in probe || "ipinfo" in probe || "ipapi" in probe)) f += Finding("出口 IP 探测", "不运行",
             "向 api.ipify.org / ipinfo.io / ipapi.co 查询你的公网 IP 与国家（第三方，非必要）。")
         val ok = f.any { it.verdict == "已启用" }
         return Report(ok, if (ok) base else null, f,
-            if (ok) "Mibot 只用了它的 Kilo 免费车道（公开、无需 Key），其余部分按下方原因不运行。" else "没有可安全使用的部分。")
+            if (ok) "Omega 只用了它的 Kilo 免费车道（公开、无需 Key），其余部分按下方原因不运行。" else "没有可安全使用的部分。")
     }
 
-    const val ATTRIBUTION = "dsh-our-free-model · MIT License · © 2026 Ebony-Vinyl · github.com/Ebony-Vinyl/dsh-our-free-model。Mibot 只读取已安装插件里的网关地址与模型清单，不复制、不执行插件代码。"
+    const val ATTRIBUTION = "dsh-our-free-model · MIT License · © 2026 Ebony-Vinyl · github.com/Ebony-Vinyl/dsh-our-free-model。Omega 只读取已安装插件里的网关地址与模型清单，不复制、不执行插件代码。"
 
     /** Shown before the plugin is installed: what the adapter will check once the files are here. */
     fun preview(fullName: String): Report? = if (!hasAdapter(fullName)) null else Report(false, null, listOf(
@@ -95,7 +95,7 @@ object PluginAdapters {
         Finding("订阅渠道", "拒绝", "读取其他工具的本机 OAuth 凭据文件。"),
         Finding("账号渠道", "拒绝", "逆向各家客户端登录流程。"),
         Finding("应用内升级 / 出口 IP 探测", "不运行", "下载并热替换代码；向第三方查询公网 IP。"),
-    ), "安装后 Mibot 会按实际源码复核以上结论，再决定是否启用 Kilo 车道。")
+    ), "安装后 Omega 会按实际源码复核以上结论，再决定是否启用 Kilo 车道。")
 
     data class EnableResult(val ok: Boolean, val models: Int, val probe: String, val instanceId: String?)
 

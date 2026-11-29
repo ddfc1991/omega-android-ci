@@ -515,7 +515,7 @@ object MailCore {
 
     fun import(ctx: Context, json: String, passphrase: String): Int {
         val o = JSONObject(json)
-        if (o.optString("format") != "mibot-mail-ledger/1") throw MailException("不是 Mibot 邮箱台账导出文件")
+        if (o.optString("format") != "mibot-mail-ledger/1") throw MailException("不是 Omega 邮箱台账导出文件")
         fun d(k: String) = Base64.decode(o.getString(k), Base64.NO_WRAP)
         val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, pbk(passphrase, d("salt")), GCMParameterSpec(128, d("iv"))) }
         val plain = runCatching { String(c.doFinal(d("data"))) }.getOrElse { throw MailException("口令不对或文件损坏") }

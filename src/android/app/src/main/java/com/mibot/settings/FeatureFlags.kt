@@ -169,52 +169,6 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         prefs.edit().putFloat(CAPSULE_CARD_HEIGHT, fraction.coerceIn(0f, 1f)).apply()
     }
 
-    fun themeAccent(): ThemeAccent = ThemeAccent.parse(prefs.getString(THEME_ACCENT, ThemeAccent.Claude.name))
-
-    /** 强调色的当前值,之后每次改动再发一次。 */
-    fun themeAccentChanges(): Flow<ThemeAccent> = callbackFlow {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == null || key == THEME_ACCENT) trySend(themeAccent())
-        }
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        send(themeAccent())
-        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
-    }.distinctUntilChanged()
-
-    fun setThemeAccent(accent: ThemeAccent) {
-        prefs.edit().putString(THEME_ACCENT, accent.name).commit()
-    }
-
-    /** 背景图/皮肤规格(见 [SkinSpec]);mib-src 融合版,皮肤图暂由 Miga SkinImage 提供。 */
-    fun skin(): SkinSpec = SkinSpec(
-        version = prefs.getLong(SKIN_VERSION, 0L),
-        scrim = prefs.getInt(SKIN_SCRIM, SkinSpec.DEFAULT_SCRIM).coerceIn(SkinSpec.MIN_SCRIM, SkinSpec.MAX_SCRIM),
-        blur = SkinBlur.parse(prefs.getString(SKIN_BLUR, null)),
-        focus = prefs.getFloat(SKIN_FOCUS, 0f).coerceIn(-1f, 1f),
-        accentFromImage = prefs.getBoolean(SKIN_ACCENT_FOLLOW, true),
-        hue = if (prefs.contains(SKIN_HUE)) prefs.getFloat(SKIN_HUE, 0f) else null,
-    )
-
-    fun skinChanges(): Flow<SkinSpec> = callbackFlow {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == null || key in SKIN_KEYS) trySend(skin())
-        }
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        send(skin())
-        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
-    }.distinctUntilChanged()
-
-    fun setSkin(spec: SkinSpec) {
-        prefs.edit()
-            .putLong(SKIN_VERSION, spec.version)
-            .putInt(SKIN_SCRIM, spec.scrim.coerceIn(SkinSpec.MIN_SCRIM, SkinSpec.MAX_SCRIM))
-            .putString(SKIN_BLUR, spec.blur.name)
-            .putFloat(SKIN_FOCUS, spec.focus.coerceIn(-1f, 1f))
-            .putBoolean(SKIN_ACCENT_FOLLOW, spec.accentFromImage)
-            .also { e -> if (spec.hue == null) e.remove(SKIN_HUE) else e.putFloat(SKIN_HUE, spec.hue) }
-            .commit()
-    }
-
     companion object {
         const val PREFS = "feature_flags"
         /** 每个任务步数上限能设的最大值;0/null 表示不限制。 */
@@ -222,27 +176,17 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         private const val SPEED_FLAGS = "speed_flags"
         /**
          * 提速开关默认值的升级,按先后各做一次(键记下做过没有):v2 打开分级读屏、连续操作、按需看图;
-         * v3 打开经验回放(学习改看结局判定之后路线才记得下来);
-         * v4 打开大小模型分工(简单步走轻量模型,主模型只做判断步)——用户手动关掉保持关闭。
+         * v3 打开经验回放(学习改看结局判定之后路线才记得下来)。
          */
         private val SPEED_UPGRADES: List<Pair<String, (SpeedFlags) -> SpeedFlags>> = listOf(
             "speed_defaults_applied_v2" to { f -> f.copy(inlineScreen = true, batchSteps = true, adaptiveVision = true) },
             "speed_defaults_applied_v3" to { f -> f.copy(replay = true) },
-            "speed_defaults_applied_v4" to { f -> f.copy(lightSteps = true) },
         )
         private const val PARALLEL_MAX = "parallel_max"
         private const val TASK_STEP_LIMIT = "task_step_limit"
         private const val KEEP_SCREEN_ON = "keep_screen_on"
         private const val MUTE_TARGET = "mute_target"
         private const val OPERATING_PACE = "operating_pace"
-        private const val THEME_ACCENT = "theme_accent"
-        private const val SKIN_VERSION = "skin_version"
-        private const val SKIN_SCRIM = "skin_scrim"
-        private const val SKIN_BLUR = "skin_blur"
-        private const val SKIN_FOCUS = "skin_focus"
-        private const val SKIN_ACCENT_FOLLOW = "skin_accent_follow"
-        private const val SKIN_HUE = "skin_hue"
-        private val SKIN_KEYS = setOf(SKIN_VERSION, SKIN_SCRIM, SKIN_BLUR, SKIN_FOCUS, SKIN_ACCENT_FOLLOW, SKIN_HUE)
         private const val SELF_CONFIG = "self_config"
         private const val THEME_MODE = "theme_mode"
         private const val CAPSULE_MODE = "capsule_mode"
@@ -251,28 +195,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         private const val CAPSULE_SIDE = "capsule_side"
         private const val CAPSULE_HEIGHT = "capsule_height"
         private const val CAPSULE_CARD_HEIGHT = "capsule_card_height"
-        private const val PROACTIVE = "proactive"
-        private const val PROACTIVE_DAILY_TOKEN_BUDGET = "proactive_daily_token_budget"
 
         fun get(context: Context) = FeatureFlags(context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE))
-    }
-
-    /** 主动能力(见 [com.mibot.proactive.ProactiveRuntime]):读所选 App 的通知;默认关。 */
-    fun proactive(): Boolean = prefs.getBoolean(PROACTIVE, false)
-    fun setProactive(on: Boolean) {
-        prefs.edit().putBoolean(PROACTIVE, on).commit()
-    }
-    fun proactiveChanges(): Flow<Boolean> = callbackFlow {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == null || key == PROACTIVE) trySend(proactive())
-        }
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        send(proactive())
-        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
-    }.distinctUntilChanged()
-    fun proactiveDailyTokenBudget(): Long =
-        com.mibot.core.usage.ProactiveBudget.limitOf(prefs.getLong(PROACTIVE_DAILY_TOKEN_BUDGET, 0L))
-    fun setProactiveDailyTokenBudget(limit: Long?) {
-        prefs.edit().putLong(PROACTIVE_DAILY_TOKEN_BUDGET, limit ?: 0L).commit()
     }
 }

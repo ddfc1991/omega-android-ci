@@ -57,13 +57,6 @@ private const val KEY_CURRENT_CHAT_SESSION_ID = "minis.current_chat_session_id"
 
 class MainActivity : ComponentActivity() {
 
-    companion object {
-        /** 通知点开 calls 屏用的 extra:true=直接打开通话页。 */
-        const val EXTRA_OPEN_CALLS = "openbots.open_calls"
-        /** 通知点开单条通话记录用的 extra:通话记录 id。 */
-        const val EXTRA_CALL_HISTORY_ID = "openbots.call_history_id"
-    }
-
     private var navController: NavHostController? = null
 
     /**
@@ -166,8 +159,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // [destiny/omega-skin] load the persisted skin before the first frame
-        com.openminis.app.ui.theme.SkinStore.init(this)
+        // [omegabot] Omega engines: control defaults, planner, proactive service.
+        runCatching {
+            com.omegabot.core.OmegaControl.init(this)
+            com.omegabot.core.OmegaPlanner.init(this)
+            com.omegabot.core.ProactiveEngine.init(this)
+            if (com.omegabot.core.ProactiveEngine.enabled(this)) com.omegabot.core.OmegaProactiveService.start(this)
+        }
 
         // [fork/glass-ui] CI screenshot runs pass --ez glass_demo true to fill
         // the sidebar with sample rows. Debug builds only.
@@ -200,14 +198,9 @@ class MainActivity : ComponentActivity() {
                 runCatching { com.openminis.app.mibot.mail.MailDemo.seed(this) }
                 runCatching { com.openminis.app.mibot.vault.AutoKeyDemo.seed(this) }
             }
-            // [fork/mibot-v3] CI: write the "start from a computer" helper script
-            // (adb shell sh …/usb-start.sh) and/or auto-run the hidden-display demo.
-            if (intent?.getBooleanExtra("ci_vd_usb", false) == true) {
-                com.openminis.app.mibot.phone.MibotPhone.get(this).writeUsbScript()
-            }
-            if (intent?.getBooleanExtra("ci_vd_demo", false) == true) {
-                com.openminis.app.mibot.phone.VdDemo.autoDemo = true
-            }
+            // [fork/mibot-merge] Mika cap.phone replaced the old MibotPhone
+            // virtual-display stack; the ci_vd_usb / ci_vd_demo CI extras no longer
+            // have a target and are intentionally ignored.
         }
 
         // Register the crash-share "Save to..." launcher BEFORE the
@@ -562,13 +555,11 @@ class MainActivity : ComponentActivity() {
         // [fork/mibot-autokey-v2] An OAuth PKCE callback is consumed here, never routed as a minis:// link.
         val pkceCallback = com.openminis.app.mibot.vault.OAuthPkce.onDeepLink(intent?.data)
         val explicitDeepLink = if (pkceCallback) DeepLinkAction.Unknown else DeepLinkHandler.parse(intent?.data)
-        val launchDeepLink = if (explicitDeepLink !is DeepLinkAction.Unknown) {
-            explicitDeepLink
-        } else {
-            restoredChatSessionId
-                ?.let { DeepLinkAction.OpenSession(it) }
-                ?: DeepLinkAction.Unknown
-        }
+        // [omegabot 1.0.1] Only an explicit link routes anywhere. The app always
+        // opens on the Omega shell; a process-death restore no longer synthesises
+        // an OpenSession (the NavController restores its own stack, rooted at
+        // the Omega home, so Back from a restored chat lands on the shell).
+        val launchDeepLink = explicitDeepLink
 
         setContent {
             val prefs = remember { getAppearancePrefs(this) }
@@ -620,16 +611,17 @@ class MainActivity : ComponentActivity() {
                 // the icon colour to the app theme; glass pages and viewers
                 // still override it per screen.
                 androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
-                    isAppearanceLightStatusBars = !darkTheme
-                    isAppearanceLightNavigationBars = !darkTheme
+                    // [omegabot] icon colour follows the active Omega skin.
+                    com.omegabot.ui.OmegaPrefs.init(this@MainActivity)
+                    val omegaDark = if (com.openminis.app.ui.glass.GlassPrefs.flow(this@MainActivity).value.enabled) com.omegabot.ui.OmegaPrefs.skin.value.dark else darkTheme
+                    isAppearanceLightStatusBars = !omegaDark
+                    isAppearanceLightNavigationBars = !omegaDark
                 }
             }
 
             val mibotOn = androidx.compose.runtime.remember { com.openminis.app.ui.glass.GlassPrefs.flow(this) }
                 .collectAsState().value.enabled
-            // [destiny/omega-skin] user-selected skin drives the whole app
-            val omegaSkin by com.openminis.app.ui.theme.SkinStore.current.collectAsState()
-            MinisTheme(darkTheme = darkTheme, fontScale = fontScale, mibot = mibotOn, skin = omegaSkin) {
+            MinisTheme(darkTheme = darkTheme, fontScale = fontScale, mibot = mibotOn) {
               // [fork/frost] Publishes the shared backdrop every frosted surface blurs.
               com.openminis.app.ui.glass.FrostHost(enabled = mibotOn) {
                 com.openminis.app.mibot.vault.VaultConfirmHost()
@@ -691,10 +683,9 @@ class MainActivity : ComponentActivity() {
                 // a floating banner over every screen (iOS ContentView).
                 com.openminis.app.ui.settings.NetworkAlertBannerHost(navController)
 
-                // [fork/mibot-v3] Small live view of the hidden display while the agent works.
-                com.openminis.app.mibot.phone.VdMiniView(onOpen = {
-                    navController.navigate(com.openminis.app.mibot.phone.VdRoutes.PAGE) { launchSingleTop = true }
-                })
+                // [fork/mibot-merge] The old VdMiniView (hidden-display live
+                // preview) was removed with the mibot/phone stack; Mika cap.phone
+                // operates the real screen, so no inline preview is shown here.
 
                 // [fork/mibot-autokey-v2] The AutoKey connect sheet + its WebView, hosted at the root so
                 // a run keeps its page when the user leaves 自动发现并连接 (it used to be destroyed there).
@@ -741,13 +732,18 @@ class MainActivity : ComponentActivity() {
             hasResumedFromBackground = true
             return
         }
+        // [omegabot 1.0.1] The Omega shell is the launch surface; the old
+        // "always a new chat on resume" launch mode no longer pushes the user
+        // into the legacy chat scaffold.
+        return
+        @Suppress("UNREACHABLE_CODE")
         val mode = getAppearancePrefs(this).getInt(KEY_LAUNCH_SESSION, 0)
         if (mode != 2) return
         val nav = navController ?: return
         val newRoute = Routes.chat("__new__${java.util.UUID.randomUUID()}")
         AppLogger.info("LaunchSession", "resume → mode=NewChat, navigating to $newRoute")
         nav.safeNavigate(newRoute) {
-            popUpTo(Routes.SESSION_LIST) { inclusive = false }
+            popUpTo(com.omegabot.ui.OmegaRoutes.HOME) { inclusive = false }
         }
     }
 
@@ -830,12 +826,10 @@ class MainActivity : ComponentActivity() {
                 // shortcut / onNewIntent) can't stack a duplicate chat on
                 // top of the same chat that's already showing.
                 nav.navigate(Routes.chat(action.sessionId)) {
-                    popUpTo(Routes.SESSION_LIST) {
+                    popUpTo(com.omegabot.ui.OmegaRoutes.HOME) {
                         inclusive = false
-                        saveState = true
                     }
                     launchSingleTop = true
-                    restoreState = true
                 }
             }
             is DeepLinkAction.CreateEnvironmentVariable -> {
@@ -873,7 +867,7 @@ class MainActivity : ComponentActivity() {
                 }
                 val newRoute = Routes.chat("__new__${java.util.UUID.randomUUID()}")
                 nav.navigate(newRoute) {
-                    popUpTo(Routes.SESSION_LIST) { inclusive = false }
+                    popUpTo(com.omegabot.ui.OmegaRoutes.HOME) { inclusive = false }
                     launchSingleTop = true
                 }
             }
@@ -893,6 +887,12 @@ class MainActivity : ComponentActivity() {
             }
             else -> {}
         }
+    }
+
+    // [omegabot] Clipboard is only readable while focused → proactive clipboard signal.
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) runCatching { com.omegabot.core.ProactiveEngine.onAppForeground(this) }
     }
 }
 

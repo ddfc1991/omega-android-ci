@@ -893,7 +893,7 @@
     <string name="storage_section_sessions">Sesi</string>
     <string name="storage_no_sessions">Tiada sesi</string>
     <string name="storage_section_minis_files">Fail Omega</string>
-    <string name="storage_no_minis_files">Tiada fail Omega</string>
+    <string name="storage_no_minis_files">Tiada fail minis</string>
     <string name="storage_section_media">Fail Media</string>
     <string name="storage_no_media_files">Tiada fail media</string>
     <string name="storage_clear_session_footer">Membuang semua fail yang dijana oleh sesi ini. Perbualannya sendiri akan dikekalkan.</string>
@@ -1637,11 +1637,10 @@
     <string name="system_permissions_a11y_restricted_working">Membenarkan…</string>
     <string name="system_permissions_a11y_restricted_failed">Gagal — gunakan langkah manual di bawah</string>
     <string name="a11y_service_label">Kebolehaksesan Omega</string>
-    <string name="notice_listener_label">Omega Notices</string>
     <string name="a11y_service_description">Membolehkan Omega membaca struktur antara muka pada skrin, melakukan ketikan dan gerak isyarat, serta menerima peristiwa sistem bagi pihak Ejen yang memanggil android-a11y-cli.</string>
     <string name="a11y_service_summary">Backend automasi lapisan antara muka untuk Omega</string>
     <string name="back">Kembali</string>
-    <string name="sessionlist_welcome_title">Omega</string>
+    <string name="sessionlist_welcome_title">Selamat datang ke Omega</string>
     <string name="sessionlist_welcome_subtitle">Ejen On-Device pertama anda hampir sedia.</string>
     <string name="sessionlist_welcome_step1_title">Tambah Pembekal</string>
     <string name="sessionlist_welcome_step1_subtitle">Tetapkan kunci API atau log masuk dengan OAuth</string>

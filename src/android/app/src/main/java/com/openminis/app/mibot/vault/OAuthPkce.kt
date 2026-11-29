@@ -66,7 +66,7 @@ object OAuthPkce {
         val authUrl = j.optString("authUrl").ifBlank { "https://openrouter.ai/auth" }
         val exchangeUrl = j.optString("exchangeUrl").ifBlank { "https://openrouter.ai/api/v1/auth/keys" }
         val deepLink = j.optString("deepLink").ifBlank { DEEP_LINK }
-        val label = j.optString("keyLabel").ifBlank { "Mibot" }
+        val label = j.optString("keyLabel").ifBlank { "Omega" }
         val kinds = j.optJSONArray("callbacks")?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it in Pkce.CALLBACK_KINDS } }
             ?.takeIf { it.isNotEmpty() } ?: listOf("deeplink", "loopback")
         cancelled = false
@@ -142,7 +142,7 @@ object OAuthPkce {
             requestMethod = "POST"; doOutput = true; connectTimeout = 15_000; readTimeout = 20_000
             setRequestProperty("Content-Type", "application/json")
             setRequestProperty("HTTP-Referer", "https://github.com/dl1991/OpenMinis")
-            setRequestProperty("X-Title", "Mibot")
+            setRequestProperty("X-Title", "Omega")
         }
         try {
             conn.outputStream.use { it.write(Pkce.exchangeBody(code, verifier).toString().toByteArray()) }

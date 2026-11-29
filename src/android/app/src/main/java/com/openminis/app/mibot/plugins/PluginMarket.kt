@@ -141,10 +141,10 @@ object PluginCompat {
      */
     fun verdict(p: MarketPlugin, store: InstalledPlugin?, m: ManifestFacts?): Verdict {
         (m?.blocked ?: DshPolicy.blockReason(p.fullName, null, null))?.let { return Verdict(Fit.UNSUPPORTED, listOf(it)) }
-        if (PluginAdapters.hasAdapter(p.fullName)) return Verdict(Fit.PHONE, listOf("Mibot 原生适配"))
+        if (PluginAdapters.hasAdapter(p.fullName)) return Verdict(Fit.PHONE, listOf("Omega 原生适配"))
         store?.host?.let { h ->
             when (h.state) {
-                "SKILLS" -> return Verdict(Fit.PHONE, listOf("已导入为 Mibot 技能"))
+                "SKILLS" -> return Verdict(Fit.PHONE, listOf("已导入为 Omega 技能"))
                 "RUNNING", "STOPPED" -> return Verdict(Fit.PHONE, listOf("DSH 宿主已加载"))
                 "PENDING" -> return Verdict(Fit.PENDING, listOf("待支持：" + h.missing.ifEmpty { listOf("宿主服务") }.joinToString(", ")))
                 "BLOCKED" -> return Verdict(Fit.UNSUPPORTED, listOfNotNull(h.error ?: "不支持"))
@@ -157,7 +157,7 @@ object PluginCompat {
         }
         val text = desktopReasons(p)
         if (m == null) return if (text.isNotEmpty()) Verdict(Fit.DESKTOP, text) else Verdict(Fit.UNVERIFIED, listOf("清单未读取"))
-        if (m.skillOnly) return Verdict(Fit.PHONE, listOf("技能插件：可导入为 Mibot 技能"))
+        if (m.skillOnly) return Verdict(Fit.PHONE, listOf("技能插件：可导入为 Omega 技能"))
         val r = buildList {
             addAll(m.desktop)
             if (p.categoryKey == "client" || p.categoryKey == "fun-dressup") add("改造 DSH 桌面/网页界面")
@@ -519,7 +519,7 @@ object PluginInstaller {
  * models are registered in the gateway and probed with a real request).
  */
 object PluginRunner {
-    const val IDLE_NOTE = "未启动。DSH 插件点「启动」由 Mibot 的 DSH 宿主（沙箱里的 Node 22）加载。"
+    const val IDLE_NOTE = "未启动。DSH 插件点「启动」由 Omega 的 DSH 宿主（沙箱里的 Node 22）加载。"
 
     suspend fun start(ctx: Context, fullName: String) {
         val p = PluginStore.get(ctx, fullName) ?: return

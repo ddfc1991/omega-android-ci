@@ -1641,11 +1641,10 @@
     <string name="system_permissions_a11y_restricted_working">Wird zugelassen…</string>
     <string name="system_permissions_a11y_restricted_failed">Fehlgeschlagen — verwenden Sie die manuellen Schritte unten</string>
     <string name="a11y_service_label">Omega-Bedienungshilfen</string>
-    <string name="notice_listener_label">Omega Notices</string>
     <string name="a11y_service_description">Erlaubt Omega, die Struktur der Bildschirmoberfläche zu lesen, Tipp- und Wischgesten auszuführen und Systemereignisse für Agenten zu empfangen, die android-a11y-cli aufrufen.</string>
     <string name="a11y_service_summary">Automatisierungs-Backend für die Oberfläche von Omega</string>
     <string name="back">Zurück</string>
-    <string name="sessionlist_welcome_title">Omega</string>
+    <string name="sessionlist_welcome_title">Willkommen bei Omega</string>
     <string name="sessionlist_welcome_subtitle">Dein erster On-Device-Agent ist fast bereit.</string>
     <string name="sessionlist_welcome_step1_title">Anbieter hinzufügen</string>
     <string name="sessionlist_welcome_step1_subtitle">API-Schlüssel konfigurieren oder mit OAuth anmelden</string>

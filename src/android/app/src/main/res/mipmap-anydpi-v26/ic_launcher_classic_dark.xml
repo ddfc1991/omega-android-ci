@@ -1,22 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  destiny — launcher icon, pinned DARK
-
-  The cloud character in its cream colourway on an ink ground. Same
-  geometry as the light variant, only the body/face colours change.
-  Non-night resources so a pinned Dark icon stays dark while the system
-  is in light mode.
-
-  Layer contract (changed with the cloud mark): the FOREGROUND drawable
-  is the character only, transparent elsewhere and centred in the safe
-  circle; the background below is a flat ink ground. Nothing is punched
-  out, so the ground colour can change on its own.
-
-  No <inset> wrapper: the character is already drawn inside the 72dp
-  safe zone of its own 108dp canvas.
--->
+<!-- [omegabot] Omega launcher icon (omega_icon_cine.png, 72% of 108dp, black bg). -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/ic_launcher_bg_force_dark" />
-    <foreground android:drawable="@drawable/ic_launcher_fg_miga" />
-    <monochrome android:drawable="@drawable/ic_launcher_monochrome_miga" />
+    <background android:drawable="@color/omega_icon_bg" />
+    <foreground android:drawable="@mipmap/omega_launcher_foreground" />
+    <monochrome android:drawable="@mipmap/omega_launcher_monochrome" />
 </adaptive-icon>

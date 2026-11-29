@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="notice_hint_reason">理由：%1$s</string>
-    <string name="notice_talk_title">通知提醒 · %1$s</string>
-    <string name="notice_talk_intro">我从通知里挑出 %1$d 条，可能需要你看一下：</string>
-    <string name="notice_talk_more">另有 %1$d 条没有列出，再点一次提醒接着看。</string>
-    <string name="notice_talk_outro">想让我处理哪一条，直接回复就行。</string>
-</resources>

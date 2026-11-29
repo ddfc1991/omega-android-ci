@@ -81,6 +81,8 @@ import com.openminis.app.ui.terminal.TerminalScreen
 import com.openminis.app.ui.onboarding.OnboardingModelSelectionScreen
 import kotlinx.coroutines.flow.first
 import com.openminis.app.ui.glass.navigateToGlassTab
+import com.omegabot.ui.omegaShared
+import com.omegabot.ui.navigateToOmegaTab
 
 // T342: Material 3 motion easing curves. Compose-Material3 (1.3.x) ships
 // `MotionScheme` only in 1.4-alpha; mirror the spec values directly so we
@@ -93,14 +95,6 @@ object Routes {
     const val SESSION_LIST = "sessions"
     const val CHAT = "chat/{sessionId}"
     const val SETTINGS = "settings"
-    /** Hermes HQ 5-tab 主框架(openbots 融合版)。 */
-    const val HQ_HOME = "hq_home"
-    /** Hermes HQ 截图 1:1 空白 UI 预览版(无记录)。 */
-    const val HQ_PREVIEW = "hq_preview"
-    /** Claude 整套壳(逆向 com.anthropic.claude 提取的设计系统 + 导航骨架)。 */
-    const val CLAUDE_PREVIEW = "claude_preview"
-    /** 动态(团队动态 feed,Muse/team-dynamics-plugin)。 */
-    const val DYNAMICS = "dynamics"
     const val PROVIDER_LIST = "providers"
     const val ADD_PROVIDER = "add_provider"
     const val PROVIDER_DETAIL = "provider/{instanceId}"
@@ -235,10 +229,6 @@ object Routes {
     const val MIBOT_WALLET = "mibot_wallet"
     const val MIBOT_VOICE = "mibot_voice"
     const val MIBOT_TASK_QUEUE = "mibot_task_queue"
-    const val MIBOT_CALLS = "mibot_calls"
-    const val MIBOT_SMS_LOGIN = "mibot_sms_login"
-    const val MIBOT_PROACTIVE = "mibot_proactive"
-    const val MIBOT_OPENCODE = "mibot_opencode"
 
     fun scheduledTaskRuns(taskId: String): String = "scheduled_tasks/runs/$taskId"
 
@@ -276,6 +266,7 @@ internal object FilePreviewHolder {
     var fileBrowserViewModel: FileBrowserViewModel? = null
 }
 
+@OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
 @Composable
 fun AppNavigation(
     chatRepository: ChatRepository,
@@ -316,12 +307,10 @@ fun AppNavigation(
                 // hop. When the synthesized deep-link is a no-op (chat
                 // already on top) launchSingleTop short-circuits.
                 navController.safeNavigate(Routes.chat(initialDeepLink.sessionId)) {
-                    popUpTo(Routes.SESSION_LIST) {
+                    popUpTo(com.omegabot.ui.OmegaRoutes.HOME) {
                         inclusive = false
-                        saveState = true
                     }
                     launchSingleTop = true
-                    restoreState = true
                 }
             }
             is DeepLinkAction.CreateEnvironmentVariable -> {
@@ -397,123 +386,19 @@ fun AppNavigation(
             val draft = newDraftSessionId()
             if (com.openminis.app.share.ShareCoordinator.addressTo(draft)) {
                 navController.navigate(Routes.chat(draft)) {
-                    popUpTo(Routes.SESSION_LIST) { inclusive = false }
+                    popUpTo(com.omegabot.ui.OmegaRoutes.HOME) { inclusive = false }
                 }
             }
             return@LaunchedEffect
         }
-        val rawMode = getAppearancePrefs(context).getInt(KEY_LAUNCH_SESSION, 0)
-        // Hang-detector circuit breaker: if the previous launches racked up
-        // ≥3 main-thread hangs, force mode = 3 (home) so we don't reopen
-        // the session/chat that was hanging. The user clears this either
-        // by completing a chat session quietly (HangDetector.markHealthyTick
-        // on ChatScreen) or by tapping the manual reset in Settings.
-        //
-        // Crash-frequency circuit breaker: same effect, different trigger.
-        // When CrashFrequencyDetector tripped on the previous boot it set
-        // a 1-hour force-home grace window — within that window every
-        // launch lands on Home regardless of the user's Launch Session
-        // preference, even after they dismissed the share dialog. Avoids
-        // re-entering the session that may have been the crash trigger.
-        //
-        // [T-android-larky-longsession-followup] Beacon-driven restart-count
-        // gate: the previous cycle ended in crash_or_stall AND the rolling
-        // count of consecutive crashed launches exceeds the threshold
-        // (default 3). Catches the "process repeatedly killed re-entering
-        // the same monster session" pattern that the existing
-        // HangDetector breaker misses when hangs short-circuit before the
-        // SharedPreferences counter increments. Resets automatically the
-        // moment the user has ANY non-crash_or_stall cycle (clean_exit /
-        // silent_kill / first_launch) — see LaunchCycleBeacon.lastRestartCount.
-        val mode = if (
-            com.openminis.app.diagnostics.HangDetector.shouldForceHomeOnLaunch(context) ||
-            com.openminis.app.crash.CrashFrequencyDetector.shouldForceHomeOnLaunch(context) ||
-            com.openminis.app.diagnostics.LaunchCycleBeacon.shouldForceHomeOnLaunch()
-        ) 3 else rawMode
-        val autoThresholdMs = 15L * 60 * 1000
-        // [T-android-first-launch-lands-home] Read once, before the mode
-        // branches: "is this device set up at all?" is the question that
-        // outranks the launch preference.
-        val hasAnySession = chatRepository.dao.listSessions().isNotEmpty()
-        // [T-android-hang-false-positive] Wait for the provider config to load
-        // by SUSPENDING, bounded, instead of blocking the main thread: the
-        // getter used to take configLock and waited up to 21 s behind a
-        // saveConfig. If the load never completes (unreadable store), fall
-        // through after the bound and read what is published, as before.
-        kotlinx.coroutines.withTimeoutOrNull(2_000) { providerRepository.awaitConfigLoaded() }
-        val hasAnyProvider = providerRepository.instances.isNotEmpty()
-        // [XSessionDiag] Hypothesis 1 context: which launch mode actually applied.
-        // rawMode is the user's preference (0 = auto, the default); mode is what
-        // survived the force-home circuit breakers. Without this line a log that
-        // lacks the "launch/auto" entry below is ambiguous — it could mean the
-        // auto branch was not taken, or that this whole resolver never ran.
-        com.openminis.app.logging.AppLogger.info(
-            "XSessionDiag",
-            "[XSessionDiag] launch/mode: rawMode=$rawMode effectiveMode=$mode " +
-                "hasPendingShare=$hasPendingShare hasAnySession=$hasAnySession " +
-                "hasAnyProvider=$hasAnyProvider",
-        )
-        val target: String? = when {
-            // [T-android-first-launch-lands-home] Nothing configured AND no
-            // history: land on Home whatever the mode says. Mode 2 ("always a
-            // new chat") is a real preference, but on a device with no provider
-            // it opens a composer that cannot send — and hides the onboarding
-            // steps that explain why. Once the user has either a session or a
-            // provider, their preference is honoured again.
-            !hasAnySession && !hasAnyProvider -> null
-            mode == 1 -> chatRepository.dao.listSessions().firstOrNull { !it.isChild }?.let { Routes.chat(it.id) }
-            mode == 2 -> Routes.chat("__new__${java.util.UUID.randomUUID()}")
-            mode == 3 -> null
-            else -> {
-                // [T-android-first-launch-lands-home] No history → Home, not a
-                // fresh draft. Auto mode is the DEFAULT, and it used to fall
-                // through to a new chat here: a device with providers but no
-                // sessions yet opened straight into an empty composer instead
-                // of the list. "Resume what I was doing" has nothing to resume
-                // when nothing was ever done.
-                // [T-child-session-leak] "Resume what I was doing" must never
-                // land in a hidden agent child session.
-                val latest = chatRepository.dao.listSessions().firstOrNull { !it.isChild }
-                    ?: return@LaunchedEffect
-                val fresh = System.currentTimeMillis() - latest.updatedAt < autoThresholdMs
-                // [XSessionDiag] Hypothesis 1: auto mode silently RESUMES the most
-                // recently updated session, so a restored backup whose updatedAt is
-                // the iPhone's own timestamp can look "fresh" and be presented as
-                // the landing chat — the user believes they are in a new chat.
-                // Logs the exact inputs to the freshness test and where it navigated.
-                // Runs once per cold start; no measurable cost.
-                run {
-                    val now = System.currentTimeMillis()
-                    com.openminis.app.logging.AppLogger.info(
-                        "XSessionDiag",
-                        "[XSessionDiag] launch/auto: candidate=${latest.id.take(8)} " +
-                            "title=${latest.title?.take(24)} " +
-                            "updatedAt=${latest.updatedAt} now=$now " +
-                            "ageMs=${now - latest.updatedAt} thresholdMs=$autoThresholdMs " +
-                            "fresh=$fresh -> ${if (fresh) "RESUME_EXISTING" else "NEW_DRAFT"}",
-                    )
-                }
-                if (fresh) Routes.chat(latest.id) else Routes.chat("__new__${java.util.UUID.randomUUID()}")
-            }
-        }
-        if (target != null) {
-            // T314: navigate directly without the safeNavigate guard.
-            // safeNavigate exists to defang back-then-tap-settings races
-            // where a popped destination is mid-tear-down — it requires
-            // RESUMED to be safe. But this LaunchedEffect fires on the
-            // first composition pass, when the start destination is
-            // STARTED but not yet RESUMED. There's no race here: we're
-            // the deterministic startup dispatcher, the start destination
-            // hasn't even rendered, and we want to navigate to it BEFORE
-            // it shows. Calling navigate() unconditionally produces the
-            // intended cold-start dispatch (mode 1 → last session, mode 2
-            // → new chat, mode 0 → auto). Pre-T314 the safeNavigate guard
-            // silently dropped this navigation and stranded the user on
-            // the SESSION_LIST start destination regardless of mode.
-            navController.navigate(target) {
-                popUpTo(Routes.SESSION_LIST) { inclusive = false }
-            }
-        }
+        // [omegabot 1.0.1] ROOT CAUSE of "the phone shows mibot's old shell":
+        // this resolver used to read KEY_LAUNCH_SESSION (default 0 = auto) and,
+        // on any device with a session, navigate straight into chat/<id> or a
+        // fresh __new__ draft. That route renders the legacy ChatSplitScaffold
+        // (GlassChatTabFrame with mibot's 对话/动态/点子/群聊/设置 bar), and its
+        // popUpTo(SESSION_LIST) never matched because SESSION_LIST is no longer
+        // on the stack, so every tab tap piled more legacy pages on top. The
+        // Omega home is the launch surface now: nothing is navigated here.
     }
 
     // [T-android-share-routing] Warm-share fallback for screens that do NOT
@@ -537,7 +422,7 @@ fun AppNavigation(
         val draft = newDraftSessionId()
         if (com.openminis.app.share.ShareCoordinator.addressTo(draft)) {
             navController.navigate(Routes.chat(draft)) {
-                popUpTo(Routes.SESSION_LIST) { inclusive = false }
+                popUpTo(com.omegabot.ui.OmegaRoutes.HOME) { inclusive = false }
             }
         }
     }
@@ -592,40 +477,19 @@ fun AppNavigation(
         initialDeepLink is DeepLinkAction.OpenSettingsScreen -> initialDeepLink.route
         // [destiny/v7-full] The 56-screen design spec IS the app UI now.
         // The original native chat scaffold stays reachable as 「原功能」.
-        // [fork/openbots] Hermes HQ 为主默认;V7 设计规格经 More/入口可达。
-        else -> Routes.HQ_HOME
+        else -> com.omegabot.ui.OmegaRoutes.HOME
     }
-    // [destiny/v7-full] One action bundle shared by every V7 screen, so each
-    // design screen can reach the real chat / voice / servers / MCP features.
-    val v7Actions = com.openminis.app.mibot.v7.V7Actions(
-        onAction = { text -> com.openminis.app.mibot.feed.openChatWithDraft(navController, text) },
-        onVoice = { navController.safeNavigate("destiny_voice") },
-        onServers = { navController.safeNavigate("destiny_servers") },
-        onNewChat = { navController.safeNavigate(Routes.chat("__new__${java.util.UUID.randomUUID()}")) },
-        onFeed = { navController.safeNavigate(com.openminis.app.ui.glass.GlassRoutes.FEED) },
-        onAgents = { navController.safeNavigate(Routes.AGENTS) },
-        onMcp = { navController.safeNavigate(Routes.MCP) },
-        onLegacy = { navController.safeNavigate(Routes.SESSION_LIST) },
-        onIndex = { navController.safeNavigate("destiny_spec") },
-        // [destiny] 能力格直达真实功能页。
-        onPhoneControl = { navController.safeNavigate(com.openminis.app.mibot.phone.VdRoutes.PAGE) },
-        onWechat = { navController.safeNavigate(Routes.MIBOT_WECHAT) },
-        onAppAccess = { navController.safeNavigate(Routes.MIBOT_APP_ACCESS) },
-        onWallet = { navController.safeNavigate(Routes.MIBOT_WALLET) },
-        onSandbox = { navController.safeNavigate(com.openminis.app.mibot.sandbox.SandboxRoutes.SANDBOX) },
-        onMonitor = { navController.safeNavigate(com.openminis.app.mibot.settings.DiagnosticsRoutes.DIAGNOSTICS) },
-        // [destiny/v7-real] Screen 01 rows open REAL sessions.
-        onOpenSession = { id -> navController.safeNavigate(Routes.chat(id)) },
-        // [destiny/v7-real] Settings tab rows open the REAL screens.
-        onNavigate = { route -> navController.safeNavigate(route) },
-    )
     // [fork/mibot-v2] One shared backdrop behind every screen; the Mibot
     // scheme makes Scaffold containers transparent so it shows through.
     val mibotOn = com.openminis.app.ui.theme.LocalMibotActive.current
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
     if (mibotOn) com.openminis.app.ui.glass.MibotBackdrop(Modifier.frostSource())
+    // [omegabot 1.0.1] Shared-element (container transform) scope for list card → detail.
+    androidx.compose.animation.SharedTransitionLayout(Modifier.fillMaxSize()) {
     androidx.compose.runtime.CompositionLocalProvider(
         androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onBackground,
+        com.omegabot.ui.LocalOmegaNav provides navController,
+        com.omegabot.ui.LocalOmegaSharedScope provides this,
     ) {
     NavHost(
         navController = navController,
@@ -698,6 +562,41 @@ fun AppNavigation(
         // share handoff, Move-to, the widget, notifications — and every one of
         // them keeps working unchanged. On a phone the scaffold resolves to a
         // single pane, so those pushes look and behave exactly as before.
+        // [omegabot] Omega shell + Omega screens.
+        composable(com.omegabot.ui.OmegaRoutes.HOME) {
+            androidx.compose.runtime.CompositionLocalProvider(com.omegabot.ui.LocalOmegaNavScope provides this) {
+                com.omegabot.ui.OmegaShell(navController)
+            }
+        }
+        composable(com.omegabot.ui.OmegaRoutes.ONBOARDING) { com.omegabot.ui.OmegaOnboardingScreen(navController) }
+        composable(com.omegabot.ui.OmegaRoutes.APP_ACCESS) { com.omegabot.ui.OmegaAppAccessScreen(onBack = { navController.safePopBackStack() }) }
+        composable(com.omegabot.ui.OmegaRoutes.APPEARANCE) {
+            com.omegabot.ui.OmegaAppearanceScreen(onBack = { navController.safePopBackStack() }, onMore = { navController.safeNavigate(Routes.APPEARANCE) })
+        }
+        composable(com.omegabot.ui.OmegaRoutes.PROACTIVE) { com.omegabot.ui.OmegaProactiveScreen(onBack = { navController.safePopBackStack() }) }
+        composable(com.omegabot.ui.OmegaRoutes.CONTROL) { com.omegabot.ui.OmegaControlScreen(onBack = { navController.safePopBackStack() }) }
+        composable(com.omegabot.ui.OmegaRoutes.MAGPIE) { com.omegabot.ui.OmegaMagpieScreen(onBack = { navController.safePopBackStack() }) }
+        composable(com.omegabot.ui.OmegaRoutes.TASTE) { com.omegabot.ui.OmegaTasteScreen(onBack = { navController.safePopBackStack() }) }
+        composable(
+            route = com.omegabot.ui.OmegaRoutes.PLAN,
+            arguments = listOf(
+                navArgument("goal") { type = NavType.StringType; defaultValue = "" },
+                navArgument("id") { type = NavType.StringType; defaultValue = "" },
+            ),
+        ) { e ->
+            val pid = e.arguments?.getString("id").orEmpty()
+            androidx.compose.runtime.CompositionLocalProvider(com.omegabot.ui.LocalOmegaNavScope provides this) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.fillMaxSize().then(if (pid.isNotBlank()) Modifier.omegaShared("plan-$pid") else Modifier),
+                ) {
+                    com.omegabot.ui.OmegaPlanScreen(
+                        goal = e.arguments?.getString("goal"), planId = pid,
+                        onBack = { navController.safePopBackStack() },
+                        onOpenSession = { id -> navController.safeNavigate(Routes.chat(id)) },
+                    )
+                }
+            }
+        }
         composable(Routes.SESSION_LIST) {
             ChatSplitScaffoldRoute(
                 initialSessionId = null,
@@ -715,25 +614,19 @@ fun AppNavigation(
             arguments = listOf(navArgument("sessionId") { type = NavType.StringType }),
         ) { backStackEntry ->
             val sessionId = backStackEntry.arguments?.getString("sessionId") ?: return@composable
-            // [destiny/omega-hermes-chat] Full-screen chat wears the Hermes
-            // HQ palette (OLED black + blue user bubble) while every other
-            // screen keeps the Mibot glass skin.
-            androidx.compose.material3.MaterialTheme(
-                colorScheme = com.openminis.app.ui.theme.HermesDarkColorScheme,
-            ) {
-            androidx.compose.runtime.CompositionLocalProvider(
-                com.openminis.app.ui.theme.LocalChatPalette provides com.openminis.app.ui.theme.HermesDarkChatPalette,
-            ) {
-            ChatScreen(
-                sessionId = sessionId,
-                chatRepository = chatRepository,
-                providerRepository = providerRepository,
-                memoryRepository = memoryRepository,
-                skillRepository = skillRepository,
-                mcpRepository = mcpRepository,
-                onBack = { navController.popBackStack() },
-            )
-            }
+            // [omegabot 1.0.1] Container transform from the Omega 会话 card into the chat.
+            androidx.compose.runtime.CompositionLocalProvider(com.omegabot.ui.LocalOmegaNavScope provides this) {
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().then(Modifier.omegaShared("session-$sessionId"))) {
+                    ChatSplitScaffoldRoute(
+                        initialSessionId = sessionId,
+                        navController = navController,
+                        chatRepository = chatRepository,
+                        providerRepository = providerRepository,
+                        memoryRepository = memoryRepository,
+                        skillRepository = skillRepository,
+                        mcpRepository = mcpRepository,
+                    )
+                }
             }
         }
 
@@ -747,11 +640,11 @@ fun AppNavigation(
                 // [destiny/v7] 动态 is three states: 在看 / 想到的 / 能领的.
                 // Ideas moved in from the removed bottom tab; free quotas live
                 // in 能领的. Every state is a real, persisted screen.
-                com.openminis.app.mibot.feed.DestinyFeedHost(
+                // [omegabot 1.0.1] Real feed (filesDir/feed) instead of the placeholder host.
+                com.openminis.app.mibot.feed.FeedPage(
                     onDiscuss = { text -> com.openminis.app.mibot.feed.openChatWithDraft(navController, text) },
                     onOpenSession = { id -> navController.safeNavigate(Routes.chat(id)) },
                     onOpenGroup = { id -> navController.safeNavigate(com.openminis.app.mibot.groups.GroupRoutes.chat(id)) },
-                    onChat = { text -> com.openminis.app.mibot.feed.openChatWithDraft(navController, text) },
                 )
             }
         }
@@ -817,11 +710,15 @@ fun AppNavigation(
         composable(Routes.SETTINGS) {
           val glassOn = com.openminis.app.ui.glass.glassEnabled()
           val glassContext = LocalContext.current
-          GlassSettingsFrame(glassOn, navController) {
+          run {
             if (glassOn) {
                 val go: (String) -> () -> Unit = { r -> { navController.safeNavigate(r) } }
-                com.openminis.app.mibot.settings.MibotSettingsScreen(
-                    com.openminis.app.mibot.settings.MibotSettingsActions(
+                // [omegabot 1.0.1] Omega-styled settings (big title, grouped rows) replaces mibot's icon grid.
+                com.omegabot.ui.OmegaSettingsScreen(
+                    onBack = { if (!navController.popBackStack()) navController.navigateToOmegaTab(4) },
+                    onControl = { navController.safeNavigate(com.omegabot.ui.OmegaRoutes.CONTROL) },
+                    onMagpie = { navController.safeNavigate(com.omegabot.ui.OmegaRoutes.MAGPIE) },
+                    a = com.openminis.app.mibot.settings.MibotSettingsActions(
                         vault = go(com.openminis.app.mibot.vault.VaultRoutes.LIST),
                         providers = go(Routes.PROVIDER_LIST),
                         gateway = go(com.openminis.app.mibot.gateway.GatewayRoutes.GATEWAY),
@@ -841,9 +738,6 @@ fun AppNavigation(
                         network = go(Routes.NETWORK),
                         tailscale = go(Routes.NETWORK_TAILSCALE),
                         // [destiny/v7] 服务器管理 sits in the Tailscale group.
-                        servers = go("destiny_servers"),
-                        voice = go("destiny_voice"),
-                        allScreens = go("destiny_spec"),
                         proxies = go(Routes.NETWORK_PROXIES),
                         permissions = go(Routes.PERMISSIONS),
                         background = go(Routes.BACKGROUND),
@@ -851,7 +745,7 @@ fun AppNavigation(
                         diagnostics = go(com.openminis.app.mibot.settings.DiagnosticsRoutes.DIAGNOSTICS),
                         reportBug = { com.openminis.app.ui.glass.ForkBugReport.open(glassContext) },
                         about = go(Routes.ABOUT),
-                        virtualDisplay = go(com.openminis.app.mibot.phone.VdRoutes.PAGE),
+                        virtualDisplay = { navController.navigateToOmegaTab(2) },
                         plugins = go(com.openminis.app.mibot.plugins.PluginRoutes.MARKET),
                         mail = { com.openminis.app.mibot.mail.MailRoutes.pendingTab = "全部"; navController.safeNavigate(com.openminis.app.mibot.mail.MailRoutes.LEDGER) },
                         aiMail = { com.openminis.app.mibot.mail.MailRoutes.pendingTab = "AI 邮箱"; navController.safeNavigate(com.openminis.app.mibot.mail.MailRoutes.LEDGER) },
@@ -871,7 +765,6 @@ fun AppNavigation(
                 onEnvVarsClick = { navController.safeNavigate(Routes.ENV_VARS) },
                 onNetworkClick = { navController.safeNavigate(Routes.NETWORK) },
                 onTailscaleClick = { navController.safeNavigate(Routes.NETWORK_TAILSCALE) },
-                onServersClick = { navController.safeNavigate("destiny_servers") },
                 onProxiesClick = { navController.safeNavigate(Routes.NETWORK_PROXIES) },
                 onContainerDnsClick = { navController.safeNavigate(Routes.CONTAINER_DNS) },
                 onSkillsClick = { navController.safeNavigate(Routes.SKILLS) },
@@ -893,29 +786,24 @@ fun AppNavigation(
           }
         }
 
-        // [destiny/v7] 远程接入 · 服务器 (design screens 45b / 45c).
-        // Reached from Settings › Network, right below Tailscale.
+        // [omegabot 1.0.1] Mockup / design-spec routes removed from every user path.
+        // Old deep links (minis://settings/servers|voice|spec|v7-screen/...) still
+        // resolve, but land on the real screens:
+        //   destiny_servers → Tailscale (the real remote-access screen)
+        //   destiny_voice   → real press-and-hold voice screen
+        //   destiny_v7_* / destiny_spec* (56-screen V7 design spec stub) → Omega home
+        //   destiny_queue   → Omega 任务 tab (real plan + run queues)
         composable("destiny_servers") {
-            com.openminis.app.mibot.v7.V7MaterialWrap {
-                com.openminis.app.mibot.servers.ServerVaultPage(
-                    onBack = { navController.safePopBackStack() },
-                    onDiscuss = { text -> com.openminis.app.mibot.feed.openChatWithDraft(navController, text) },
-                )
+            LaunchedEffect(Unit) {
+                navController.navigate(Routes.NETWORK_TAILSCALE) { popUpTo("destiny_servers") { inclusive = true } }
             }
         }
-
-        // [destiny/v7] Screen 34 语音: real press-and-hold ASR + TTS.
         composable("destiny_voice") {
-            com.openminis.app.mibot.v7.V7MaterialWrap {
-                com.openminis.app.mibot.voice.DestinyVoiceScreen(
-                    onBack = { navController.safePopBackStack() },
-                    onSend = { text -> com.openminis.app.mibot.feed.openChatWithDraft(navController, text) },
-                )
-            }
+            com.openminis.app.mikova.voice.VoiceScreen(
+                onBack = { navController.safePopBackStack() },
+                onSend = { text -> com.openminis.app.mibot.feed.openChatWithDraft(navController, text) },
+            )
         }
-
-        // [destiny/honest-state] 没接后端的页（微信 / 钱包）如实说"未接入"，
-        // 不再显示写死的账号与金额。
         composable(
             route = "destiny_not_wired/{which}",
             arguments = listOf(navArgument("which") { type = NavType.StringType }),
@@ -923,179 +811,19 @@ fun AppNavigation(
             com.openminis.app.mibot.v7.DestinyV7NotWired(
                 which = entry.arguments?.getString("which") ?: "wechat",
                 onBack = { navController.safePopBackStack() },
-                onOpenPermissions = { navController.safeNavigate(Routes.PERMISSIONS) },
-                onOpenProviders = { navController.safeNavigate(Routes.PROVIDER_LIST) },
             )
         }
-        // [destiny/queue-real] 真实任务队列页（AgentJobRegistry），设置 › 任务队列
-        // 与对话页「查看全部」都落到这里。
-        composable("destiny_queue") {
-            com.openminis.app.mibot.v7.DestinyV7QueueScreen(
-                onBack = { navController.safePopBackStack() },
-            )
-        }
-        // [destiny/v7-full] The 56-screen design spec, rendered as the app's
-        // REAL interface: structured V7 elements, dark palette, four tabs.
-        // [fork/openbots] Hermes HQ 5-tab 主框架:chat 本体 + Sessions/Jobs/Kanban/More。
-        composable(Routes.HQ_HOME) {
-            val chatSession = remember { java.util.UUID.randomUUID().toString() }
-            // [destiny/omega-hq-data] Real data into the HQ tabs: sessions from
-            // the chat DB (live), 动态 from the feed store (assets posts.json).
-            // Jobs/Kanban stay empty — TaskCenterState (run events) is not
-            // ported to this repo yet, so there is no source to feed them.
-            val hqSessions by chatRepository.dao.observeSessions().collectAsState(initial = emptyList())
-            val hqConvSummaries = remember(hqSessions) {
-                hqSessions
-                    .filter { !it.isChild }
-                    .map {
-                        com.mibot.chat.ConversationSummary(
-                            id = it.id,
-                            title = it.title?.takeIf { t -> t.isNotBlank() } ?: "New Chat",
-                            updatedAt = it.updatedAt,
-                            pinnedAt = it.pinnedAt,
-                        )
-                    }
-            }
-            val hqFeedStore = remember { com.mibot.ui.hq.FeedStore(context).also { it.load() } }
-            val hqPosts by hqFeedStore.posts.collectAsState()
-            com.mibot.ui.claude.ClaudeUiPreviewScreen(
-                sessions = hqConvSummaries,
-                dao = chatRepository.dao,
-                onOpenSession = { id -> navController.safeNavigate(Routes.chat(id)) },
-                onMoreEntry = { entry ->
-                    when (entry.id) {
-                        "settings" -> navController.safeNavigate(Routes.SETTINGS)
-                        "models" -> navController.safeNavigate(Routes.PROVIDER_LIST)
-                        "groups" -> navController.safeNavigate(Routes.MODEL_GROUPS)
-                        "bots" -> navController.safeNavigate(com.openminis.app.ui.glass.GlassRoutes.BOTS)
-                        "plugins" -> navController.safeNavigate(com.openminis.app.mibot.plugins.PluginRoutes.MARKET)
-                        "groupchats" -> navController.safeNavigate(com.openminis.app.ui.glass.GlassRoutes.GROUPS)
-                        "memory" -> navController.safeNavigate(Routes.MEMORY)
-                        "usage" -> navController.safeNavigate(Routes.USAGE_STATS)
-                        "files" -> navController.safeNavigate(Routes.SETTINGS)
-                        "vault" -> navController.safeNavigate(com.openminis.app.mibot.vault.VaultRoutes.LIST)
-                        "calls" -> navController.safeNavigate(Routes.MIBOT_CALLS)
-                        "dynamics" -> navController.safeNavigate(Routes.DYNAMICS)
-                        "opencode" -> navController.safeNavigate(Routes.MIBOT_OPENCODE)
-                        "voice" -> navController.safeNavigate(Routes.MIBOT_VOICE)
-                        "more" -> navController.safeNavigate("hq_more")
-                        else -> {}
-                    }
-                },
-            )
-        }
-        composable("hq_more") {
-            com.mibot.ui.hq.HqMoreScreen(
-                onEntry = { entry ->
-                    when (entry.id) {
-                        "settings" -> navController.safeNavigate(Routes.SETTINGS)
-                        "models" -> navController.safeNavigate(Routes.PROVIDER_LIST)
-                        "groups" -> navController.safeNavigate(Routes.MODEL_GROUPS)
-                        "bots" -> navController.safeNavigate(com.openminis.app.ui.glass.GlassRoutes.BOTS)
-                        "plugins" -> navController.safeNavigate(com.openminis.app.mibot.plugins.PluginRoutes.MARKET)
-                        "groupchats" -> navController.safeNavigate(com.openminis.app.ui.glass.GlassRoutes.GROUPS)
-                        "memory" -> navController.safeNavigate(Routes.MEMORY)
-                        "usage" -> navController.safeNavigate(Routes.USAGE_STATS)
-                        "files" -> navController.safeNavigate(Routes.SETTINGS)
-                        "vault" -> navController.safeNavigate(com.openminis.app.mibot.vault.VaultRoutes.LIST)
-                        "calls" -> navController.safeNavigate(Routes.MIBOT_CALLS)
-                        "dynamics" -> navController.safeNavigate(Routes.DYNAMICS)
-                        "opencode" -> navController.safeNavigate(Routes.MIBOT_OPENCODE)
-                        "voice" -> navController.safeNavigate(Routes.MIBOT_VOICE)
-                        else -> navController.popBackStack()
-                    }
-                },
-            )
-        }
-        composable(Routes.CLAUDE_PREVIEW) {
-            com.mibot.ui.claude.ClaudeUiPreviewScreen(
-                onOpenSession = { id -> navController.safeNavigate(Routes.chat(id)) },
-                onMoreEntry = { entry ->
-                    when (entry.id) {
-                        "settings" -> navController.safeNavigate(Routes.SETTINGS)
-                        "models" -> navController.safeNavigate(Routes.PROVIDER_LIST)
-                        "groups" -> navController.safeNavigate(Routes.MODEL_GROUPS)
-                        "bots" -> navController.safeNavigate(com.openminis.app.ui.glass.GlassRoutes.BOTS)
-                        "plugins" -> navController.safeNavigate(com.openminis.app.mibot.plugins.PluginRoutes.MARKET)
-                        "groupchats" -> navController.safeNavigate(com.openminis.app.ui.glass.GlassRoutes.GROUPS)
-                        "memory" -> navController.safeNavigate(Routes.MEMORY)
-                        "usage" -> navController.safeNavigate(Routes.USAGE_STATS)
-                        "files" -> navController.safeNavigate(Routes.SETTINGS)
-                        "vault" -> navController.safeNavigate(com.openminis.app.mibot.vault.VaultRoutes.LIST)
-                        "calls" -> navController.safeNavigate(Routes.MIBOT_CALLS)
-                        "dynamics" -> navController.safeNavigate(Routes.DYNAMICS)
-                        "opencode" -> navController.safeNavigate(Routes.MIBOT_OPENCODE)
-                        "claude" -> navController.safeNavigate(Routes.CLAUDE_PREVIEW)
-                        "more" -> navController.safeNavigate("hq_more")
-                        else -> {}
-                    }
-                },
-            )
-        }
-        composable(Routes.HQ_PREVIEW) {
-            com.mibot.ui.hq.HqUiPreviewScreen(
-                onOpenSession = { id -> navController.safeNavigate(Routes.chat(id)) },
-                onMoreEntry = { entry ->
-                    when (entry.id) {
-                        "settings" -> navController.safeNavigate(Routes.SETTINGS)
-                        "models" -> navController.safeNavigate(Routes.PROVIDER_LIST)
-                        "groups" -> navController.safeNavigate(Routes.MODEL_GROUPS)
-                        "bots" -> navController.safeNavigate(com.openminis.app.ui.glass.GlassRoutes.BOTS)
-                        "plugins" -> navController.safeNavigate(com.openminis.app.mibot.plugins.PluginRoutes.MARKET)
-                        "groupchats" -> navController.safeNavigate(com.openminis.app.ui.glass.GlassRoutes.GROUPS)
-                        "memory" -> navController.safeNavigate(Routes.MEMORY)
-                        "usage" -> navController.safeNavigate(Routes.USAGE_STATS)
-                        "files" -> navController.safeNavigate(Routes.SETTINGS)
-                        "vault" -> navController.safeNavigate(com.openminis.app.mibot.vault.VaultRoutes.LIST)
-                        "calls" -> navController.safeNavigate(Routes.MIBOT_CALLS)
-                        "dynamics" -> navController.safeNavigate(Routes.DYNAMICS)
-                        "opencode" -> navController.safeNavigate(Routes.MIBOT_OPENCODE)
-                        "claude" -> navController.safeNavigate(Routes.CLAUDE_PREVIEW)
-                        "more" -> navController.safeNavigate("hq_more")
-                        else -> {}
-                    }
-                },
-            )
-        }
-        composable("destiny_v7_home") {
-            com.openminis.app.mibot.v7.DestinyV7Home(v7Actions, chatRepository = chatRepository)
-        }
-        composable(Routes.DYNAMICS) {
-            val dynVm = com.hassn.dynamics.plugin.DynamicsPlugin.createViewModel()
-            LaunchedEffect(Unit) {
-                // 演示:先喂 sampleJson 两条事件,后续 agent 事件由宿主推。
-                com.hassn.dynamics.plugin.DynamicsPlugin.pushAllJson(dynVm, com.hassn.dynamics.plugin.DynamicsPlugin.sampleJson())
-            }
-            com.hassn.dynamics.plugin.DynamicsPlugin.Screen(dynVm) { activity ->
-                // Omega 无独立 goal 页:有 goalId 时回主框架(HQ_HOME)看任务流。
-                if (activity.goalId != null) navController.safeNavigate(Routes.HQ_HOME)
-            }
-        }
+        composable("destiny_queue") { LaunchedEffect(Unit) { navController.navigateToOmegaTab(3) } }
+        composable("destiny_v7_home") { LaunchedEffect(Unit) { navController.navigateToOmegaTab(0) } }
         composable(
             route = "destiny_v7_screen/{id}",
             arguments = listOf(navArgument("id") { type = NavType.StringType }),
-        ) { entry ->
-            com.openminis.app.mibot.v7.DestinyV7Home(
-                actions = v7Actions,
-                initialScreen = entry.arguments?.getString("id") ?: "01",
-                chatRepository = chatRepository,
-            )
-        }
-        // Legacy routes now show the V7 UI too, so every entry point is the
-        // design spec — no path lands on the old text-only spec list any more.
-        composable("destiny_spec") {
-            com.openminis.app.mibot.v7.DestinyV7Home(v7Actions, initialIndex = true, chatRepository = chatRepository)
-        }
+        ) { LaunchedEffect(Unit) { navController.navigateToOmegaTab(0) } }
+        composable("destiny_spec") { LaunchedEffect(Unit) { navController.navigateToOmegaTab(0) } }
         composable(
             route = "destiny_spec/{id}",
             arguments = listOf(navArgument("id") { type = NavType.StringType }),
-        ) { entry ->
-            com.openminis.app.mibot.v7.DestinyV7Home(
-                actions = v7Actions,
-                initialScreen = entry.arguments?.getString("id") ?: "01",
-                chatRepository = chatRepository,
-            )
-        }
+        ) { LaunchedEffect(Unit) { navController.navigateToOmegaTab(0) } }
 
         composable(Routes.BACKUP) { entry ->
             // Read once per entry and consumed, so a later visit from Settings
@@ -2182,10 +1910,7 @@ fun AppNavigation(
                 onReportBug = { com.openminis.app.ui.glass.ForkBugReport.open(diagContext) },
             )
         }
-        // [fork/mibot-v3] Background control / hidden virtual display.
-        composable(com.openminis.app.mibot.phone.VdRoutes.PAGE) {
-            com.openminis.app.mibot.phone.VdScreen(onBack = { navController.safePopBackStack() })
-        }
+        // [fork/mibot-merge] VdScreen composable removed with the mibot/phone stack.
         composable(com.openminis.app.mibot.sandbox.SandboxRoutes.SANDBOX) {
             val sbContext = LocalContext.current
             com.openminis.app.mibot.sandbox.SandboxScreen(
@@ -2214,101 +1939,75 @@ fun AppNavigation(
         //   · 语音 → 真实 SpeechRecognizer 页面
         //   · 手机控制 → 真读系统无障碍状态 + 如实说明运行时未接入
         //   · 任务队列 → 派单作业表 + 落盘执行队列，两张真表并列
-
-        composable(Routes.MIBOT_CALLS) {
-            val mika = context.applicationContext as? com.mibot.MikaApp
-            val runtime = mika?.calls
-            if (runtime != null) {
-                com.mibot.ui.CallSettingsScreen(runtime, onBack = { navController.safePopBackStack() })
-            } else {
-                com.openminis.app.mibot.v7.DestinyV7NotWired(
-                    which = "calls",
-                    onBack = { navController.safePopBackStack() },
-                    onOpenPermissions = { navController.safeNavigate(Routes.PERMISSIONS) },
-                    onOpenProviders = { navController.safeNavigate(Routes.PROVIDER_LIST) },
-                )
-            }
-        }
-
-        composable(Routes.MIBOT_SMS_LOGIN) {
-            val phone = com.mibot.cap.phone.PhoneServices.of(context)
-            if (phone != null) {
-                com.mibot.ui.SmsLoginSettingsScreen(onBack = { navController.safePopBackStack() })
-            } else {
-                com.openminis.app.mibot.v7.DestinyV7NotWired(
-                    which = "sms_login",
-                    onBack = { navController.safePopBackStack() },
-                    onOpenPermissions = { navController.safeNavigate(Routes.PERMISSIONS) },
-                    onOpenProviders = { navController.safeNavigate(Routes.PROVIDER_LIST) },
-                )
-            }
-        }
-
-        composable(Routes.MIBOT_OPENCODE) {
-            val store = remember { com.mibot.opencode.OpenCodeStore(context.applicationContext) }
-            com.mibot.opencode.OpenCodePairScreen(
-                onBack = { navController.safePopBackStack() },
-                store = store,
-            )
-        }
-
-        composable(Routes.MIBOT_PROACTIVE) {
-            val mika = context.applicationContext as? com.mibot.MikaApp
-            val runtime = mika?.proactive
-            if (runtime != null) {
-                com.mibot.proactive.ProactiveScreen(onBack = { navController.safePopBackStack() })
-            } else {
-                com.openminis.app.mibot.v7.DestinyV7NotWired(
-                    which = "proactive",
-                    onBack = { navController.safePopBackStack() },
-                    onOpenPermissions = { navController.safeNavigate(Routes.PERMISSIONS) },
-                    onOpenProviders = { navController.safeNavigate(Routes.PROVIDER_LIST) },
-                )
-            }
-        }
-
         composable(Routes.MIBOT_WECHAT) {
-            val mika = context.applicationContext as? com.mibot.MikaApp
-            val runtime = mika?.wechat
-            if (runtime != null) {
-                com.mibot.ui.WechatSettingsScreen(runtime, onBack = { navController.safePopBackStack() })
-            } else {
-                com.openminis.app.mibot.v7.DestinyV7NotWired(
-                    which = "wechat",
-                    onBack = { navController.safePopBackStack() },
-                    onOpenPermissions = { navController.safeNavigate(Routes.PERMISSIONS) },
-                    onOpenProviders = { navController.safeNavigate(Routes.PROVIDER_LIST) },
-                )
-            }
-        }
-        composable(Routes.MIBOT_APP_ACCESS) {
-            com.openminis.app.mibot.v7.DestinyV7AppAccessScreen(
-                onBack = { navController.safePopBackStack() },
-            )
-        }
-        composable(Routes.MIBOT_WALLET) {
-            com.openminis.app.mibot.v7.DestinyV7NotWired(
-                which = "wallet",
+            com.openminis.app.mikova.wechat.WeChatBindScreen(
                 onBack = { navController.safePopBackStack() },
                 onOpenPermissions = { navController.safeNavigate(Routes.PERMISSIONS) },
-                onOpenProviders = { navController.safeNavigate(Routes.PROVIDER_LIST) },
             )
         }
-        composable(Routes.MIBOT_VOICE) {
-            com.openminis.app.mibot.v7.V7MaterialWrap {
-                com.openminis.app.mibot.voice.DestinyVoiceScreen(
-                    onBack = { navController.safePopBackStack() },
-                    onSend = { text -> com.openminis.app.mibot.feed.openChatWithDraft(navController, text) },
-                )
-            }
+        composable(Routes.MIBOT_APP_ACCESS) {
+            // [omegabot 1.0.1] Real per-app access list (was a placeholder).
+            com.omegabot.ui.OmegaAppAccessScreen(onBack = { navController.safePopBackStack() })
         }
-        composable(Routes.MIBOT_TASK_QUEUE) {
-            com.openminis.app.mibot.v7.DestinyV7QueueScreen(
+        composable(Routes.MIBOT_WALLET) {
+            com.openminis.app.mikova.wallet.WalletScreen(
                 onBack = { navController.safePopBackStack() },
             )
         }
+
+        // ---- Mikova module routes ----
+        composable(com.openminis.app.mikova.accounts.AccountRoutes.CENTER) {
+            com.openminis.app.mikova.accounts.ConnectedAccountsScreen(
+                onBack = { navController.safePopBackStack() },
+                onOpenOAuth = { sid ->
+                    navController.safeNavigate(com.openminis.app.mikova.oauth.OAuthRoutes.container(sid, com.openminis.app.mikova.oauth.OAuthMode.OAUTH))
+                },
+                onOpenBrowser = { sid ->
+                    navController.safeNavigate(com.openminis.app.mikova.oauth.OAuthRoutes.container(sid, com.openminis.app.mikova.oauth.OAuthMode.BROWSER))
+                },
+            )
+        }
+        composable(
+            com.openminis.app.mikova.oauth.OAuthRoutes.CONTAINER,
+            arguments = listOf(
+                navArgument("sid") { type = NavType.StringType },
+                navArgument("mode") { type = NavType.StringType },
+            ),
+        ) { entry ->
+            com.openminis.app.mikova.oauth.OAuthContainerScreen(
+                serviceId = entry.arguments?.getString("sid").orEmpty(),
+                mode = runCatching {
+                    com.openminis.app.mikova.oauth.OAuthMode.valueOf(entry.arguments?.getString("mode") ?: "OAUTH")
+                }.getOrDefault(com.openminis.app.mikova.oauth.OAuthMode.OAUTH),
+                onBack = { navController.safePopBackStack() },
+            )
+        }
+        composable(com.openminis.app.mikova.selfhost.SelfHostRoutes.SCREEN) {
+            com.openminis.app.mikova.selfhost.SelfHostScreen(
+                onBack = { navController.safePopBackStack() },
+            )
+        }
+        composable("mikova/voice") {
+            com.openminis.app.mikova.voice.VoiceScreen(
+                onBack = { navController.safePopBackStack() },
+                onSend = { text -> com.openminis.app.mibot.feed.openChatWithDraft(navController, text) },
+            )
+        }
+        // [omegabot 1.0.1] The old nested "虚拟屏多开" page is now the native 多屏 tab.
+        composable("mikova/vd") { LaunchedEffect(Unit) { navController.navigateToOmegaTab(2) } }
+        composable(Routes.MIBOT_VOICE) {
+            // [omegabot 1.0.1] Real voice screen (sherpa / system ASR), not the placeholder.
+            com.openminis.app.mikova.voice.VoiceScreen(
+                onBack = { navController.safePopBackStack() },
+                onSend = { text -> com.openminis.app.mibot.feed.openChatWithDraft(navController, text) },
+            )
+        }
+        composable(Routes.MIBOT_TASK_QUEUE) { LaunchedEffect(Unit) { navController.navigateToOmegaTab(3) } }
     }
     }
+    }
+    // [omegabot 1.0.1] Omega toasts / undo snackbars over every screen.
+    com.omegabot.ui.OmegaToastHost()
     }
 }
 

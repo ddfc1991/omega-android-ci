@@ -108,7 +108,7 @@ fun NavHostController.navigateToGlassTab(tab: GlassTab) {
                 }
             } else {
                 nav.navigate(Routes.chat(target)) {
-                    popUpTo(Routes.SESSION_LIST) { inclusive = false }
+                    popUpTo(com.omegabot.ui.OmegaRoutes.HOME) { inclusive = false }
                     launchSingleTop = true
                 }
             }
@@ -116,7 +116,7 @@ fun NavHostController.navigateToGlassTab(tab: GlassTab) {
         return
     }
     navigate(route) {
-        popUpTo(Routes.SESSION_LIST) { saveState = true }
+        popUpTo(com.omegabot.ui.OmegaRoutes.HOME) { saveState = true }
         launchSingleTop = true
         restoreState = true
     }
@@ -164,7 +164,7 @@ fun GlassDrawerHost(
                     scope.launch { drawerState.close() }
                     if (item is RecentItem.Chat && !item.id.startsWith("demo-")) {
                         navController.navigate(Routes.chat(item.id)) {
-                            popUpTo(Routes.SESSION_LIST) { inclusive = false }
+                            popUpTo(com.omegabot.ui.OmegaRoutes.HOME) { inclusive = false }
                             launchSingleTop = true
                         }
                     }
@@ -177,7 +177,7 @@ fun GlassDrawerHost(
                 onNewChat = {
                     scope.launch { drawerState.close() }
                     navController.navigate(Routes.chat("__new__${java.util.UUID.randomUUID()}")) {
-                        popUpTo(Routes.SESSION_LIST) { inclusive = false }
+                        popUpTo(com.omegabot.ui.OmegaRoutes.HOME) { inclusive = false }
                     }
                 },
             )

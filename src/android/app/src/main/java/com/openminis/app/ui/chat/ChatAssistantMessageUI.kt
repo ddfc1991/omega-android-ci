@@ -784,6 +784,8 @@ internal fun ToolCallPill(
     onCopyDetails: (() -> Unit)? = null,
     // [T-in-chat-search] Opens Search in Chat (iOS: the tool capsule menu).
     onSearchInChat: (() -> Unit)? = null,
+    // [omegabot 1.0.2] Consecutive identical calls folded into this one card.
+    repeatCount: Int = 1,
 ) {
     // T-android-jank-profile: this log was firing on every ToolCallPill
     // recomposition (every streaming token while a tool call is live),
@@ -931,6 +933,18 @@ internal fun ToolCallPill(
                 }
             }
 
+            if (repeatCount > 1) {
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "×$repeatCount",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.primary,
+                    softWrap = false,
+                    maxLines = 1,
+                )
+            }
             // Duration badge (iOS: monospaced gray text after title) — fixed width,
             // never compressed by the title. The HH:mm:ss start time is
             // surfaced inside the tool detail bottom sheet's bottom bar

@@ -127,52 +127,54 @@ internal fun toolAccentColorInt(toolName: String?): Int = when (toolName) {
  * several sessions edit concurrently; the vocabulary here is small and stable.
  */
 internal fun friendlyToolTitleFor(toolName: String?): String = when (toolName) {
-    null, "" -> "Minis"
-    "shell_execute" -> "Execute Shell"
-    "file_read" -> "Read File"
-    "file_write" -> "Write File"
-    "file_edit" -> "Edit File"
-    "browser_use" -> "Browse Web"
-    "read_image" -> "Read Image"
-    "memory_write" -> "Write Memory"
-    "memory_get" -> "Read Memory"
-    "web_search" -> "Search Web"
-    else -> toolName
-        .split('_')
-        .filter { it.isNotEmpty() }
-        .joinToString(" ") { it.replaceFirstChar { ch -> ch.uppercase() } }
+    // [omegabot 1.0.2] App-side fallback labels are Chinese. A model-supplied
+    // `tool_title` (e.g. "Try navigating to article again") is shown as the
+    // model wrote it; only these fallbacks come from our code.
+    null, "" -> "Omega"
+    "shell_execute" -> "执行命令"
+    "file_read" -> "读取文件"
+    "file_write" -> "写入文件"
+    "file_edit" -> "编辑文件"
+    "browser_use" -> "浏览网页"
+    "read_image" -> "查看图片"
+    "memory_write" -> "写入记忆"
+    "memory_get" -> "读取记忆"
+    "web_search" -> "搜索网页"
+    "user_ask" -> "向你提问"
+    "subagent_task", "delegate_task" -> "委派给伙伴"
+    "agent_status" -> "查看伙伴进度"
+    else -> "调用 $toolName"
 }
 
-// Helper: tool display name for "Minis is using X"
+// Helper: tool display name for "Omega 正在使用 X"
 internal fun toolDisplayName(toolName: String): String = when (toolName) {
-    "shell_execute" -> "terminal"
-    "file_read" -> "file reader"
-    "file_write" -> "file writer"
-    "file_edit" -> "file editor"
-    "browser_use" -> "browser"
-    "read_image" -> "image viewer"
-    "memory_write" -> "memory"
-    "memory_get" -> "memory"
-    "web_search" -> "search"
-    "subagent_task", "delegate_task", "agent_status" -> "agent"
+    "shell_execute" -> "终端"
+    "file_read" -> "文件读取"
+    "file_write" -> "文件写入"
+    "file_edit" -> "文件编辑"
+    "browser_use" -> "浏览器"
+    "read_image" -> "图片查看"
+    "memory_write" -> "记忆"
+    "memory_get" -> "记忆"
+    "web_search" -> "搜索"
+    "subagent_task", "delegate_task", "agent_status" -> "伙伴"
     else -> toolName
 }
 
 /**
- * Full "Minis is …" label shown in the tool detail sheet's bottom bar.
- * Mirrors iOS ToolLiveSheet.toolTitle so the wording matches per tool.
+ * Full "Omega 正在…" label shown in the tool detail sheet's bottom bar.
  */
 internal fun toolTitleLabel(toolName: String): String = when (toolName) {
-    "shell_execute" -> "Minis is using Shell"
-    "file_read" -> "Minis is reading File"
-    "file_write" -> "Minis is using Editor"
-    "file_edit" -> "Minis is editing File"
-    "browser_use" -> "Minis is using Browser"
-    "read_image" -> "Minis is reading Image"
-    "memory_write", "memory_get" -> "Minis is using Memory"
-    "web_search" -> "Minis is using Search"
-    "subagent_task", "delegate_task", "agent_status" -> "Minis is using an Agent"
-    else -> "Minis is using ${toolDisplayName(toolName)}"
+    "shell_execute" -> "Omega 正在使用终端"
+    "file_read" -> "Omega 正在读取文件"
+    "file_write" -> "Omega 正在使用编辑器"
+    "file_edit" -> "Omega 正在编辑文件"
+    "browser_use" -> "Omega 正在使用浏览器"
+    "read_image" -> "Omega 正在查看图片"
+    "memory_write", "memory_get" -> "Omega 正在使用记忆"
+    "web_search" -> "Omega 正在搜索"
+    "subagent_task", "delegate_task", "agent_status" -> "Omega 正在调用伙伴"
+    else -> "Omega 正在使用 ${toolDisplayName(toolName)}"
 }
 
 // Helper: format duration (iOS: < 1s → "0.1s", < 60s → "45s", >= 60s → "2m 10s")

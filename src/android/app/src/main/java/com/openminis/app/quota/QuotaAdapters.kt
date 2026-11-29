@@ -1407,7 +1407,8 @@ object RelayQuotaAdapter : ProviderQuotaAdapter {
     override suspend fun fetch(ctx: QuotaFetchContext): QuotaFetchOutcome {
         val root = root(ctx.descriptor)
             ?: throw QuotaFetchError(QuotaError.Kind.unsupportedResponse, "relay has no usable base URL")
-        val order = ctx.relayKindHint?.let { listOf(it) } ?: RelayKind.entries
+        // [omegabot] New API relay probing removed (gateway is magpie).
+        val order = ctx.relayKindHint?.takeIf { it != RelayKind.newAPI }?.let { listOf(it) } ?: RelayKind.entries.filter { it != RelayKind.newAPI }
         val errors = mutableListOf<QuotaFetchError>()
         for (kind in order) {
             try {

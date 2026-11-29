@@ -43,6 +43,7 @@ class MinisNotificationListenerService : NotificationListenerService() {
         // [fork/mibot-v5b2] Verification codes from the user's OWN SMS app,
         // for the auto-login recipes (never a third-party 接码 platform).
         runCatching { com.openminis.app.mibot.settings.SmsCodes.onNotification(sbn) }
+        runCatching { com.omegabot.core.ProactiveEngine.onNotification(this, sbn) }
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {}

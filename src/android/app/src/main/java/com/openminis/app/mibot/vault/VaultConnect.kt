@@ -161,7 +161,7 @@ object VaultConnect {
         appLaunch = s.id to System.currentTimeMillis()
         val cur = _tasks.value.toMutableList()
         cur.removeAll { it.service.id == s.id && it.phase != Phase.CONNECTED }
-        cur.add(Task(s, phase = Phase.NEEDS_YOU, detail = tc(ctx, "已打开 ${s.appName ?: s.name}，登录后回到 Mibot", "Opened the app — come back after signing in")))
+        cur.add(Task(s, phase = Phase.NEEDS_YOU, detail = tc(ctx, "已打开 ${s.appName ?: s.name}，登录后回到 Omega", "Opened the app — come back after signing in")))
         _tasks.value = cur
         sheet.value = null
         runCatching { ctx.startActivity(intent) }
@@ -172,7 +172,7 @@ object VaultConnect {
         if (System.currentTimeMillis() - at < 1500) return
         appLaunch = null
         update(id) { t ->
-            t.copy(phase = Phase.IN_APP, detail = tc(ctx, "已在 App 登录（Mibot 无法读取其凭证）", "Signed in in the app (Mibot can't read its credentials)") +
+            t.copy(phase = Phase.IN_APP, detail = tc(ctx, "已在 App 登录（Omega 无法读取其凭证）", "Signed in in the app (Omega can't read its credentials)") +
                 if (t.service.needsKey) tc(ctx, " · 当模型用需要网页获取 Key", " · a model key still needs the web console") else "")
         }
     }
@@ -349,7 +349,7 @@ object VaultConnect {
                 requestMethod = "POST"; doOutput = true; connectTimeout = 15_000; readTimeout = 20_000
                 setRequestProperty("Content-Type", "application/json")
                 setRequestProperty("HTTP-Referer", "https://github.com/dl1991/OpenMinis")
-                setRequestProperty("X-Title", "Mibot")
+                setRequestProperty("X-Title", "Omega")
             }
             try {
                 conn.outputStream.use { it.write(JSONObject().put("code", code).put("code_verifier", verifier).put("code_challenge_method", "S256").toString().toByteArray()) }

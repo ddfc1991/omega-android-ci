@@ -474,8 +474,12 @@ internal sealed class FlatChatItem {
         val allToolBlocks: List<AssistantBlock>,
         /** True if this is the last cancelled tool in its message — only one Retry button per message. */
         val isLastCancelled: Boolean = false,
+        /** [omegabot 1.0.2] How many consecutive identical calls this card stands for (×N). */
+        val repeatCount: Int = 1,
+        /** First block id of the folded run: keeps the row key stable while the run grows. */
+        val runFirstId: String? = null,
     ) : FlatChatItem() {
-        override val key = "tool:$messageId:${block.id}"
+        override val key = "tool:$messageId:${runFirstId ?: block.id}"
         override val contentType = "tool"
     }
 
@@ -853,6 +857,25 @@ internal fun buildFlatChatItems(
         // Only the last cancelled tool_use in the message gets the Retry button —
         // retryLast() re-runs the whole turn, so one button is enough.
         val lastCancelledToolId = blocks.lastOrNull { it.kind == "tool_use" && it.toolStatus == ToolBlockStatus.CANCELLED }?.id
+        // [omegabot 1.0.2] Fold runs of consecutive identical tool cards (same tool,
+        // same title) into ONE card with a ×N count, drawn at the run's last block so
+        // it shows the newest status and duration. Sub agent and question cards stay
+        // individual.
+        val toolRunCount = IntArray(blocks.size)
+        val toolRunFirst = arrayOfNulls<String>(blocks.size)
+        run {
+            var i = 0
+            while (i < blocks.size) {
+                val b = blocks[i]
+                if (b.kind != "tool_use" || !ToolRepeatFold.foldable(b)) { i++; continue }
+                var j = i
+                while (j + 1 < blocks.size && blocks[j + 1].kind == "tool_use" && ToolRepeatFold.same(b, blocks[j + 1])) j++
+                toolRunCount[j] = j - i + 1
+                toolRunFirst[j] = b.id
+                for (k in i until j) toolRunCount[k] = -1 // folded into the run's last block
+                i = j + 1
+            }
+        }
 
         blocks.forEachIndexed { index, block ->
             when (block.kind) {
@@ -989,11 +1012,13 @@ internal fun buildFlatChatItems(
                     messageId = message.id,
                     block = block,
                 )))
-                else -> out.add(dedupe(FlatChatItem.AssistantToolUse(
+                else -> if (toolRunCount[index] >= 0) out.add(dedupe(FlatChatItem.AssistantToolUse(
                     messageId = message.id,
                     block = block,
                     allToolBlocks = toolPillBlocks,
                     isLastCancelled = block.id == lastCancelledToolId,
+                    repeatCount = toolRunCount[index].coerceAtLeast(1),
+                    runFirstId = toolRunFirst[index]?.takeIf { toolRunCount[index] > 1 },
                 )))
             }
         }
@@ -1107,5 +1132,20 @@ internal class LiveMessageTracker {
         messages.lastOrNull()?.takeIf { it.isStreaming }?.let { ids.add(it.id) }
         ids.addAll(streamingIds)
         return HashSet(ids)
+    }
+}
+
+
+/** [omegabot 1.0.2] When two consecutive tool cards are "the same" for the ×N fold. */
+internal object ToolRepeatFold {
+    fun foldable(b: AssistantBlock): Boolean =
+        b.toolName != com.openminis.app.agent.userask.UserAskPromptText.TOOL_NAME &&
+            !com.openminis.app.agent.jobs.HelperRunner.isSubAgentToolName(b.toolName)
+
+    fun same(a: AssistantBlock, b: AssistantBlock): Boolean {
+        if (!foldable(b) || a.toolName != b.toolName) return false
+        val ta = a.toolTitle.trim()
+        val tb = b.toolTitle.trim()
+        return ta.isNotEmpty() && ta.equals(tb, ignoreCase = true)
     }
 }

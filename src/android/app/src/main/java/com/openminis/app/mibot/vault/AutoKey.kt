@@ -170,8 +170,8 @@ object AutoKey {
         if (!h.active) return
         _host.value = h.copy(tookOver = true, view = View.ASSIST, collapsed = false, highlight = false, pasteOpen = h.mode == Mode.KEY,
             title = "你来操作 · ${h.service?.name.orEmpty()}",
-            hint = if (h.mode == Mode.KEY) "Mibot 已停止自动点击。请在页面上新建并复制 Key（或粘贴到下面），出现后会自动读取并保存。点「继续自动」交还给 Mibot。"
-            else "Mibot 已停止自动操作，请在页面上完成登录。")
+            hint = if (h.mode == Mode.KEY) "Omega 已停止自动点击。请在页面上新建并复制 Key（或粘贴到下面），出现后会自动读取并保存。点「继续自动」交还给 Omega。"
+            else "Omega 已停止自动操作，请在页面上完成登录。")
     }
 
     /** Hand the page back to the engine. */
@@ -260,9 +260,9 @@ object AutoKey {
         if (!h.active || h.handoff) return
         val svc = h.service?.name.orEmpty()
         _host.value = h.copy(view = View.ASSIST, handoff = true, highlight = true, title = "Google 登录需要在浏览器完成 · $svc",
-            hint = if (h.mode == Mode.KEY) "Google 不允许在 App 内置浏览器里登录（这是 Google 的安全规定，Mibot 不会伪装绕过）。可以换用页面上的邮箱 / 其他登录方式；" +
-                "或点「用浏览器完成」在浏览器里登录并新建、复制 Key。浏览器的登录状态不会回到 Mibot；回到 Mibot 时会读取剪贴板，也可以点「我已复制 Key」或粘贴。"
-            else "Google 不允许在 App 内置浏览器里登录。可以换用页面上的其他登录方式，或点「用浏览器完成」在浏览器里登录（登录状态不会回到 Mibot）。",
+            hint = if (h.mode == Mode.KEY) "Google 不允许在 App 内置浏览器里登录（这是 Google 的安全规定，Omega 不会伪装绕过）。可以换用页面上的邮箱 / 其他登录方式；" +
+                "或点「用浏览器完成」在浏览器里登录并新建、复制 Key。浏览器的登录状态不会回到 Omega；回到 Omega 时会读取剪贴板，也可以点「我已复制 Key」或粘贴。"
+            else "Google 不允许在 App 内置浏览器里登录。可以换用页面上的其他登录方式，或点「用浏览器完成」在浏览器里登录（登录状态不会回到 Omega）。",
             handoffUrl = h.handoffUrl.ifBlank { h.loadUrl })
     }
 
@@ -273,7 +273,7 @@ object AutoKey {
         handoffRequested = true
         if (h.mode == Mode.KEY) _host.value = h.copy(handedOff = true, view = View.ASSIST, pasteOpen = true, highlight = false,
             title = "在浏览器里完成 · ${h.service?.name.orEmpty()}",
-            hint = "在浏览器里登录、新建并复制 Key，然后回到 Mibot：会自动读取剪贴板；也可以点「我已复制 Key」或把 Key 粘贴到下面。")
+            hint = "在浏览器里登录、新建并复制 Key，然后回到 Omega：会自动读取剪贴板；也可以点「我已复制 Key」或把 Key 粘贴到下面。")
     }
 
     /** A capture-layer message ({k, via, ...}) from any frame. */
@@ -358,7 +358,7 @@ object AutoKey {
         var attachedTo: WebView? = null; var attached: Attached? = null
         val clip = clipListener(app)
         fun say(m: String) { if (_host.value.detail != m) { onStep(m); _host.value = _host.value.copy(detail = m) } }
-        val later = { Result.Handoff(tc(app, "去浏览器在 ${hostOf(r.start)} 新建并复制 Key，回到 Mibot 粘贴或在台账里添加", "Create and copy a key at ${hostOf(r.start)}, then paste it in Mibot")) }
+        val later = { Result.Handoff(tc(app, "去浏览器在 ${hostOf(r.start)} 新建并复制 Key，回到 Omega 粘贴或在台账里添加", "Create and copy a key at ${hostOf(r.start)}, then paste it in Omega")) }
         try {
             val t0 = now()
             if (r.json.optString("handoff") == "customtab") {
@@ -445,14 +445,14 @@ object AutoKey {
                         "challenge" -> {
                             say(tc(app, "等待页面安全检查…", "Waiting for the site's security check…"))
                             if (view == View.WORKING && clock.elapsed(now()) > (budgets[AkStep.CHALLENGE] ?: 20_000L))
-                                show(View.VERIFY, "页面安全检查 · ${s.name}", "网站在做安全检查（Cloudflare 等）。如果出现「我是人类」勾选框请点一下；Mibot 不会刷新页面，通过后自动继续")
+                                show(View.VERIFY, "页面安全检查 · ${s.name}", "网站在做安全检查（Cloudflare 等）。如果出现「我是人类」勾选框请点一下；Omega 不会刷新页面，通过后自动继续")
                         }
                         "google" -> onGoogleLogin()
                         "qr" -> if (view != View.VERIFY) show(View.VERIFY, "需要你扫码登录 · ${s.name}", "页面要求扫码登录：用另一台设备上的 App 扫描二维码，或在页面上切换到账号密码 / 手机号登录；登录后自动继续")
                         "verify" -> if (view != View.VERIFY) show(View.VERIFY, "需要你验证 · ${s.name}", "完成验证码 / 滑块后会自动继续，弹窗会自己收起")
                         "email_code" -> {
                             val box = mailbox
-                            if (box == null) show(View.VERIFY, "需要你输入邮箱验证码 · ${s.name}", "这个账号的邮箱不是 Mibot 的临时邮箱，请输入邮件里的验证码")
+                            if (box == null) show(View.VERIFY, "需要你输入邮箱验证码 · ${s.name}", "这个账号的邮箱不是 Omega 的临时邮箱，请输入邮件里的验证码")
                             else {
                                 say(tc(app, "等待 ${box.address} 收到验证码…", "Waiting for the code in ${box.address}…"))
                                 val f = MailCore.waitCode(app, box, s.domains.firstOrNull()?.substringBefore('/'), 120)
@@ -484,7 +484,7 @@ object AutoKey {
                                     say(tc(app, "用临时邮箱 ${box.address} 登录/注册…", "Using temp mailbox ${box.address}…"))
                                     eval(w, AutoKeyJs.script(r.json, "email", box.address)); mailSent = now(); delay(3500)
                                 }
-                            } else show(View.VERIFY, "需要你登录 · ${s.name}", if (cred == null) "Mibot 没有这个服务的已保存密码，请登录；登录后自动继续" else "自动登录没有通过，请完成登录")
+                            } else show(View.VERIFY, "需要你登录 · ${s.name}", if (cred == null) "Omega 没有这个服务的已保存密码，请登录；登录后自动继续" else "自动登录没有通过，请完成登录")
                         }
                         "in" -> {
                             if (view == View.VERIFY && _popup.value == null) { show(View.WORKING, "连接 ${s.name}", ""); say(tc(app, "验证通过，继续获取 Key…", "Verified — continuing…")) }
@@ -499,7 +499,7 @@ object AutoKey {
                             } else if (view != View.ASSIST && w != null) {
                                 val d = flow.next(obs, false, now())
                                 when (d.act) {
-                                    CreateFlow.Act.CLICK_CREATE -> { eval(w, AutoKeyJs.script(r.json, "click_create")); say(tc(app, "新建 Key「Mibot」…", "Creating key \"Mibot\"…")) }
+                                    CreateFlow.Act.CLICK_CREATE -> { eval(w, AutoKeyJs.script(r.json, "click_create")); say(tc(app, "新建 Key「Omega」…", "Creating key \"Omega\"…")) }
                                     CreateFlow.Act.FILL_NAME -> { eval(w, AutoKeyJs.script(r.json, "name")); say(tc(app, "填写名称…", "Naming the key…")) }
                                     CreateFlow.Act.CONFIRM -> { eval(w, AutoKeyJs.script(r.json, "confirm")); say(tc(app, "确认创建…", "Confirming…")) }
                                     CreateFlow.Act.REVEAL -> { eval(w, AutoKeyJs.script(r.json, "reveal")); say(tc(app, "读取 Key…", "Reading the key…")) }
@@ -557,7 +557,7 @@ object AutoKey {
             var stable = 0
             while (true) {
                 if (cancelled) return Result.Cancelled
-                if (handoffRequested) return Result.Handoff(tc(app, "已转到浏览器登录（登录状态不会回到 Mibot）", "Moved to the browser (the session does not come back to Mibot)"))
+                if (handoffRequested) return Result.Handoff(tc(app, "已转到浏览器登录（登录状态不会回到 Omega）", "Moved to the browser (the session does not come back to Omega)"))
                 if (now() - t0 > RUN_CEILING_MS) return Result.Failed(tc(app, "超时（15 分钟）", "Timed out (15 min)"))
                 delay(1500)
                 if (saveLoginRequested) {
@@ -645,11 +645,11 @@ main{padding:18px}.card{background:#fff;border-radius:10px;padding:16px;margin-b
 button{padding:10px 16px;border:0;border-radius:6px;background:#3b6cf6;color:#fff;font-size:15px}.captcha-panel{border:2px dashed #e0a23b;padding:16px;border-radius:10px;background:#fff8ec}
 .bar{height:36px;background:#eee;border-radius:18px;position:relative;margin-top:10px}.knob{position:absolute;left:0;top:0;width:60px;height:36px;border-radius:18px;background:#e0a23b;transition:left 6s linear}
 [role=dialog]{position:fixed;left:16px;right:16px;top:30%;background:#fff;border-radius:12px;padding:18px;box-shadow:0 6px 30px rgba(0,0,0,.25)}code{word-break:break-all}</style></head>
-<body><header>演示控制台 · Mibot CI（不是真实服务）</header><main id="m"></main><script>
+<body><header>演示控制台 · Omega CI（不是真实服务）</header><main id="m"></main><script>
 var m=document.getElementById('m');function S(k,v){if(v===undefined)return sessionStorage.getItem(k);sessionStorage.setItem(k,v)}
 function login(){m.innerHTML='<div class="card"><h3>登录</h3><form id="f"><input type="email" name="email" placeholder="邮箱"><input type="password" name="password" placeholder="密码"><button type="submit">登录</button></form></div>';
 document.getElementById('f').onsubmit=function(e){e.preventDefault();captcha()}}
-function captcha(){m.innerHTML='<div class="card captcha-panel"><h3>安全验证</h3><p>请完成验证：拖动滑块完成验证</p><div class="bar"><div class="knob" id="k"></div></div><p style="font-size:12px;color:#777">演示：人工验证约 9 秒（CI 自动模拟），Mibot 不会自己解验证码</p></div>';
+function captcha(){m.innerHTML='<div class="card captcha-panel"><h3>安全验证</h3><p>请完成验证：拖动滑块完成验证</p><div class="bar"><div class="knob" id="k"></div></div><p style="font-size:12px;color:#777">演示：人工验证约 9 秒（CI 自动模拟），Omega 不会自己解验证码</p></div>';
 setTimeout(function(){document.getElementById('k').style.left='calc(100% - 60px)'},300);setTimeout(function(){S('in','1');keys()},9000)}
 function keys(){m.innerHTML='<div class="card"><h3>API Keys</h3><p>sk-demo••••••••a1b2 · default</p><button id="c">创建 API Key</button></div>';
 document.getElementById('c').onclick=function(){var d=document.createElement('div');d.setAttribute('role','dialog');d.innerHTML='<h3>创建 API key</h3><input type="text" placeholder="名称"><button id="ok">创建</button>';document.body.appendChild(d);

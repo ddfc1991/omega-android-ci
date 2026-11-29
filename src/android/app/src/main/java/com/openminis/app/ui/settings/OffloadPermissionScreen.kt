@@ -85,12 +85,10 @@ fun OffloadPermissionScreen(
     SettingsScaffold(
         title = stringResource(R.string.perm_title),
         onBack = onBack,
-        actions = {
-            MinisTextButton(onClick = { showResetConfirm = true }) {
-                Text(stringResource(R.string.perm_reset_all))
-            }
-        },
     ) {
+        // [omegabot 1.0.1] One status card on top: is phone control ready, what is
+        // missing, one-tap fixes. "全部重置" moved to the bottom as a danger action.
+        com.omegabot.ui.PhoneControlCard(com.omegabot.ui.LocalOmegaNav.current)
         // T-config: master switch for the minis-config CLI surface.
         SettingsSection(
             header = stringResource(R.string.perm_section_config_tool),
@@ -215,6 +213,16 @@ fun OffloadPermissionScreen(
             // the setup walkthrough even after the manager is already ready.
             onStatusRowClick = onOpenPrivilegedBackend,
         )
+
+        SettingsSection(header = null) {
+            SettingsRow(
+                title = stringResource(R.string.perm_reset_all),
+                titleColor = MaterialTheme.colorScheme.error,
+                onClick = { showResetConfirm = true },
+                showChevron = false,
+                showDivider = false,
+            )
+        }
 
         Spacer(Modifier.height(16.dp))
     }
@@ -393,7 +401,6 @@ private fun PermissionRow(
     Box {
         SettingsRow(
             title = toolTitle(tool),
-            subtitle = tool.toolName,
             onClick = { expanded = true },
             // [T-android-perm-row-affordance] Same dropdown affordance as
             // AgentPolicyRow — this row opens the same tri-state menu, so it gets

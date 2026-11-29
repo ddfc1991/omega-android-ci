@@ -120,7 +120,7 @@
     <string name="overlay_completion_timeout">Időtúllépés</string>
     <string name="a11y_repair_dialog_title">A kisegítő lehetőség ki van kapcsolva</string>
     <string name="a11y_repair_dialog_message_shizuku">A Omega elvesztette a kisegítő lehetőségek engedélyét – ez az app kényszerített leállítása után fordul elő. A Shizuku elérhető, így most azonnal visszaállítható a Beállítások megnyitása nélkül.</string>
-    <string name="a11y_repair_dialog_message_manual">A Omega elvesztette a kisegítő lehetőségek engedélyét – ez az app kényszerített leállítása után fordul elő. A folytatáshoz kapcsold be újra a Omega a Beállítások → Kisegítő lehetőségek alatt.</string>
+    <string name="a11y_repair_dialog_message_manual">A Omega elvesztette a kisegítő lehetőségek engedélyét – ez az app kényszerített leállítása után fordul elő. A folytatáshoz kapcsold be újra a Omegaot a Beállítások → Kisegítő lehetőségek alatt.</string>
     <string name="a11y_repair_action_repair">Javítás most</string>
     <string name="a11y_repair_action_open_settings">Beállítások megnyitása</string>
     <string name="a11y_repair_cancel">Most nem</string>
@@ -148,7 +148,7 @@
     <string name="battery_opt_already_exempt">Már engedélyezve</string>
     <string name="battery_opt_request_subtitle">Koppints, hogy a Omega megszakítás nélkül futhasson</string>
     <string name="rom_autostart_section_title">Automatikus indítás engedélye</string>
-    <string name="rom_autostart_section_footer">Egyes Android-felületek (%1$s) a szokásos rendszerbeállításokon felül külön automatikusindítás-engedélyt igényelnek. Enélkül a Omega a rendszer perceken belül leállíthatja, miután háttérbe kerül.</string>
+    <string name="rom_autostart_section_footer">Egyes Android-felületek (%1$s) a szokásos rendszerbeállításokon felül külön automatikusindítás-engedélyt igényelnek. Enélkül a Omegaot a rendszer perceken belül leállíthatja, miután háttérbe kerül.</string>
     <string name="rom_autostart_row_title">Automatikus indítás beállításainak megnyitása</string>
     <string name="rom_autostart_row_subtitle">A Omega engedélyezése itt: %1$s</string>
     <string name="browser_settings_ua_not_set">Nincs beállítva</string>
@@ -393,7 +393,7 @@
     <string name="common_close">Bezárás</string>
     <string name="common_skip">Kihagyás</string>
     <string name="common_next">Tovább</string>
-    <string name="onboarding_welcome_title">Üdv a Omega</string>
+    <string name="onboarding_welcome_title">Üdv a Omegaban</string>
     <string name="onboarding_welcome_subtitle">A Omega ügynököd terminállal, böngészővel és natív eszközhozzáféréssel.</string>
     <string name="onboarding_get_started">Kezdés</string>
     <string name="onboarding_provider_title">Szolgáltató hozzáadása</string>
@@ -814,7 +814,7 @@
     <string name="shizuku_cap_service">service</string>
     <string name="shizuku_cap_service_desc">Rendszerszolgáltatások hívása és vizsgálata</string>
     <string name="shizuku_install_footer">Telepítsd a Shizuku (RikkaApps), az AXManager (Axeron) vagy a Sui (RikkaApps) bármelyikét – mindhárom ugyanazt a protokollt valósítja meg, és teljesen felcserélhetők. A Shizuku és az AXManager vezeték nélküli ADB-vel aktivált hagyományos appok. A Sui már rootolt eszközökhöz való: Magisk/KernelSU-modulként települ, nem kell hozzá app, és újraindítás után is aktív marad. KernelSU vagy APatch esetén a Suihoz Zygisk-megvalósítás is szükséges (Zygisk Next / ReZygisk / NeoZygisk) – enélkül a Sui nem töltődik be. Telepíts egyet, majd térj vissza ide.</string>
-    <string name="shizuku_start_footer">Nyisd meg a kezelőappot, és indítsd el a szolgáltatást vezeték nélküli ADB-vel (PC nélkül) vagy roottal. Miután futóként jelenik meg, térj vissza ide.\n\nAXManagert használsz? Az AXManagerben kapcsold be a Beállítások → \"AX-Permission Intercept\" opciót is – csak ez a kapcsoló teszi lehetővé, hogy az AXManager továbbítsa Shizuku-kompatibilis binderét a Omega.</string>
+    <string name="shizuku_start_footer">Nyisd meg a kezelőappot, és indítsd el a szolgáltatást vezeték nélküli ADB-vel (PC nélkül) vagy roottal. Miután futóként jelenik meg, térj vissza ide.\n\nAXManagert használsz? Az AXManagerben kapcsold be a Beállítások → \"AX-Permission Intercept\" opciót is – csak ez a kapcsoló teszi lehetővé, hogy az AXManager továbbítsa Shizuku-kompatibilis binderét a Omeganak.</string>
     <string name="shizuku_grant_footer">A szolgáltatás fut. A hozzáférés megadásához koppints a Omega engedélyezése gombra. A kezelőapp rendszerpárbeszédablakban kér megerősítést.</string>
     <string name="shizuku_grant_footer_sui">A Sui fut. A hozzáférés megadásához koppints a Omega engedélyezése gombra – a megerősítő ablakot maga a Sui jeleníti meg. Nincs külön megnyitandó kezelőapp.</string>
     <string name="shizuku_state_not_installed">Nincs telepítve kezelőapp</string>
@@ -1026,7 +1026,7 @@
     <string name="share_provider_json_attach">Hozzáadás csevegésmellékletként</string>
     <string name="share_provider_json_imported">Szolgáltató importálva: \"%1$s\"</string>
     <string name="share_provider_json_import_failed">Érvénytelen szolgáltatókonfigurációs fájl</string>
-    <string name="share_open_app_failed">A tartalom mentve. Nem sikerült automatikusan megnyitni a Omega – a folytatáshoz nyisd meg az appot.</string>
+    <string name="share_open_app_failed">A tartalom mentve. Nem sikerült automatikusan megnyitni a Omegaot – a folytatáshoz nyisd meg az appot.</string>
     <string name="provider_list_api_key">API-kulcs</string>
     <string name="provider_list_disabled">Letiltva</string>
     <string name="provider_detail_export">Exportálás</string>
@@ -1064,7 +1064,7 @@
     <string name="provider_oauth_sign_in_expired_detail">A bejelentkezés lejárt. A szolgáltató további használatához jelentkezz be újra.</string>
     <string name="provider_oauth_sign_in_again">Bejelentkezés újra</string>
     <string name="oauth_status_signing_in">Bejelentkezés…</string>
-    <string name="oauth_waiting_for_authorization">Várakozás az engedélyezésre… Fejezd be a böngészőben, majd térj vissza a Omega.</string>
+    <string name="oauth_waiting_for_authorization">Várakozás az engedélyezésre… Fejezd be a böngészőben, majd térj vissza a Omegaba.</string>
     <string name="oauth_completing_sign_in">Bejelentkezés befejezése…</string>
     <string name="oauth_sign_in_failed">A bejelentkezés sikertelen: %1$s</string>
     <string name="oauth_callback_access_denied">Az engedélyezést elutasították a bejelentkezési oldalon.</string>
@@ -1236,8 +1236,8 @@
     <string name="notif_config_confirm_channel_name">Konfiguráció jóváhagyása</string>
     <string name="notif_config_confirm_channel_description">Értesít, ha egy konfigurációs módosítás a jóváhagyásodra vár, miközben az app a háttérben van.</string>
     <string name="notif_config_confirm_title">⚙️ Konfigurációs módosítás jóváhagyásra vár</string>
-    <string name="notif_config_confirm_body_single">Egy módosítást át kell nézned – nyisd meg a Omega a jóváhagyáshoz vagy az elutasításhoz.</string>
-    <string name="notif_config_confirm_body_multi">%d módosítást át kell nézned – nyisd meg a Omega a jóváhagyáshoz vagy az elutasításhoz.</string>
+    <string name="notif_config_confirm_body_single">Egy módosítást át kell nézned – nyisd meg a Omegaot a jóváhagyáshoz vagy az elutasításhoz.</string>
+    <string name="notif_config_confirm_body_multi">%d módosítást át kell nézned – nyisd meg a Omegaot a jóváhagyáshoz vagy az elutasításhoz.</string>
     <string name="notif_task_failed_body">A feladat hibával ért véget. Koppints a csevegés megnyitásához.</string>
     <string name="selection_add_to_chat_input">Hozzáadás a csevegés beviteli mezőjéhez</string>
     <string name="selection_read_aloud">Kijelölés felolvasása</string>
@@ -1432,7 +1432,7 @@
     <string name="backup_result_delivered">Ezen az eszközön mentve, és átmásolva %1$d / %2$d célhelyre.</string>
     <string name="backup_local_removed">Helyi másolat eltávolítva – %1$s felszabadult ezen az eszközön</string>
     <string name="backup_local_kept">A helyi másolat megmaradt — nem minden célhely lett ellenőrizve</string>
-    <string name="backup_result_local_pending">Még nincs az appon kívül mentve. Mentsd az eszközödre, vagy oszd meg – az appban maradó biztonsági mentés elvész, ha a Omega eltávolítják.</string>
+    <string name="backup_result_local_pending">Még nincs az appon kívül mentve. Mentsd az eszközödre, vagy oszd meg – az appban maradó biztonsági mentés elvész, ha a Omegaot eltávolítják.</string>
     <string name="backup_no_destination_hint">Nincs célhely beállítva. A biztonsági mentés az appban marad, amíg nem mented vagy osztod meg.</string>
     <string name="backup_save_to_device">Mentés az eszközre…</string>
     <string name="backup_share_package">Megosztás…</string>
@@ -1444,12 +1444,12 @@
     <string name="backup_notif_channel">Biztonsági mentések</string>
     <string name="oauth_wait_notif_channel">Bejelentkezés</string>
     <string name="oauth_wait_notif_title">Várakozás a bejelentkezésre…</string>
-    <string name="oauth_wait_notif_text">Fejezd be a bejelentkezést a böngészőben, majd térj vissza a Omega.</string>
+    <string name="oauth_wait_notif_text">Fejezd be a bejelentkezést a böngészőben, majd térj vissza a Omegaba.</string>
     <string name="backup_notif_running_title">Biztonsági mentés…</string>
     <string name="backup_notif_running_text">Előkészítés…</string>
     <string name="backup_notif_done_title">A biztonsági mentés kész</string>
     <string name="backup_notif_done_text">A biztonsági mentésed kézbesítve.</string>
-    <string name="backup_notif_local_pending">Csak a Omega van meg. Nyisd meg az appot, hogy az eszközödre mentsd vagy megoszd.</string>
+    <string name="backup_notif_local_pending">Csak a Omegaban van meg. Nyisd meg az appot, hogy az eszközödre mentsd vagy megoszd.</string>
     <string name="backup_notif_issues_title">A biztonsági mentés problémákkal fejeződött be</string>
     <string name="backup_notif_failed_title">A biztonsági mentés sikertelen</string>
     <string name="backup_notif_stopped_title">A biztonsági mentés leállt</string>
@@ -1671,7 +1671,7 @@
     <string name="model_picker_modality_video">videó</string>
     <string name="voice_panel_collapse">Hangpanel összecsukása</string>
     <string name="voice_panel_no_engine_title">Nem érhető el beszédfelismerés</string>
-    <string name="voice_panel_no_engine_body">A hangbevitelhez felismerőmotor kell. Kapcsold be az eszközöd beszédszolgáltatását, vagy állíts be egy átiratkészítő szolgáltatót a Omega.</string>
+    <string name="voice_panel_no_engine_body">A hangbevitelhez felismerőmotor kell. Kapcsold be az eszközöd beszédszolgáltatását, vagy állíts be egy átiratkészítő szolgáltatót a Omegaban.</string>
     <string name="voice_panel_no_engine_open_system">Eszközbeállítások</string>
     <string name="voice_panel_no_engine_open_providers">Omega-szolgáltatók</string>
     <string name="voice_panel_expand">Hangpanel kibontása</string>
@@ -1746,7 +1746,7 @@
     <string name="system_permissions_a11y_oem_header">A szolgáltatás folyton leáll?</string>
     <string name="system_permissions_a11y_oem_footer">A(z) %1$s „ez a szolgáltatás meghibásodott” üzenetet mutathat, és a háttérben leállíthatja a kisegítő szolgáltatást. Vedd fel az automatikus indítás engedélyezőlistájára, és szüntesd meg az akkumulátor-korlátozást, hogy kapcsolatban maradjon.</string>
     <string name="system_permissions_a11y_oem_autostart">Hozzáadás az automatikus indítás engedélyezőlistájához</string>
-    <string name="system_permissions_a11y_oem_autostart_sub">Nyisd meg az automatikus indítás kezelőjét, és engedélyezd a Omega</string>
+    <string name="system_permissions_a11y_oem_autostart_sub">Nyisd meg az automatikus indítás kezelőjét, és engedélyezd a Omegaot</string>
     <string name="system_permissions_a11y_oem_battery">Háttér-/akkumulátor-korlátozás megszüntetése</string>
     <string name="system_permissions_a11y_oem_battery_sub">Állítsd az akkumulátorhasználatot „Nincs korlátozás” értékre</string>
     <string name="system_permissions_a11y_restricted_header">Szürke a kapcsoló? („Korlátozott beállítás”)</string>
@@ -1758,11 +1758,10 @@
     <string name="system_permissions_a11y_restricted_working">Engedélyezés…</string>
     <string name="system_permissions_a11y_restricted_failed">Sikertelen – használd az alábbi kézi lépéseket</string>
     <string name="a11y_service_label">Omega kisegítő lehetőség</string>
-    <string name="notice_listener_label">Omega Notices</string>
     <string name="a11y_service_description">Lehetővé teszi, hogy a Omega olvassa a képernyő UI-szerkezetét, koppintásokat és kézmozdulatokat hajtson végre, és rendszereseményeket fogadjon az android-a11y-cli-t meghívó ügynökök nevében.</string>
     <string name="a11y_service_summary">A Omega UI-szintű automatizálási háttérszolgáltatása</string>
     <string name="back">Vissza</string>
-    <string name="sessionlist_welcome_title">Omega</string>
+    <string name="sessionlist_welcome_title">Üdv a Omegaban</string>
     <string name="sessionlist_welcome_subtitle">Az első, eszközön futó ügynököd majdnem kész.</string>
     <string name="sessionlist_welcome_step1_title">Szolgáltató hozzáadása</string>
     <string name="sessionlist_welcome_step1_subtitle">Állíts be egy API-kulcsot, vagy jelentkezz be OAuth-tal</string>
@@ -1789,7 +1788,7 @@
     <string name="webapp_pin_success">Hozzáadva a kezdőképernyőhöz</string>
     <string name="webapp_source_missing_title">A forrásfájl már nem létezik</string>
     <string name="webapp_source_missing_body">A parancsikon mögötti fájlt áthelyezték vagy törölték.</string>
-    <string name="webapp_open_in_minis">Megnyitás a Omega</string>
+    <string name="webapp_open_in_minis">Megnyitás a Omegaban</string>
     <string name="webapp_action_close">Bezárás</string>
     <string name="webapp_action_fullscreen">Teljes képernyő</string>
     <string name="webapp_action_exit_fullscreen">Kilépés a teljes képernyőből</string>
@@ -1818,7 +1817,7 @@
     <string name="crash_freq_dialog_message">A Omega az elmúlt órában többször összeomlott. Megosztod az összeomlási naplókat, hogy segíts a hiba javításában?</string>
     <string name="crash_freq_dialog_share">Naplók megosztása</string>
     <string name="crash_freq_dialog_dismiss">Most nem</string>
-    <string name="crash_safe_mode_restart_needed">A helyreállítás befejezéséhez a Omega újra kell indulnia. Koppints újra az app ikonjára.</string>
+    <string name="crash_safe_mode_restart_needed">A helyreállítás befejezéséhez a Omeganak újra kell indulnia. Koppints újra az app ikonjára.</string>
     <string name="crash_freq_email_subject">Omega összeomlási jelentés %1$s</string>
     <string name="crash_freq_email_body">Az összeomlási naplót tartalmazó zip csatolva. Az eszközmodell, a Omega verziója és az időbélyeg benne található.</string>
     <string name="crash_freq_share_chooser">Összeomlási naplók küldése</string>
@@ -2150,7 +2149,7 @@
     <string name="copilot_login_instructions">Nyisd meg az ellenőrző oldalt, és add meg ezt a kódot a GitHub-fiókod összekapcsolásához:</string>
     <string name="copilot_disclaimer_title">Figyelmeztetés a nem hivatalos hozzáférésről</string>
     <string name="copilot_disclaimer_p1">Ez a bejelentkezési módszer nem hivatalosan engedélyezett. A Omega nem áll kapcsolatban a GitHubbal, a GitHub nem hagyta jóvá és nem támogatja, és ezt az integrációt a GitHub nem vizsgálta felül és nem fogadta el.</string>
-    <string name="copilot_disclaimer_p2">Az engedélyezés egy harmadik féltől származó fejlesztői eszköznek – és nem a Omega – kiadott ügyfélazonosítóval történik, és olyan szolgáltatási felületekre támaszkodik, amelyeket nem erre a célra tettek közzé.</string>
+    <string name="copilot_disclaimer_p2">Az engedélyezés egy harmadik féltől származó fejlesztői eszköznek – és nem a Omeganak – kiadott ügyfélazonosítóval történik, és olyan szolgáltatási felületekre támaszkodik, amelyeket nem erre a célra tettek közzé.</string>
     <string name="copilot_disclaimer_p3">A hozzáférés előzetes értesítés nélkül megszűnhet. A szolgáltató bármikor módosíthatja vagy megszüntetheti ezeket a felületeket, ami miatt a kérések sikertelenek lehetnek, vagy ez a funkció teljesen leállhat.</string>
     <string name="copilot_disclaimer_p4">A használat sértheti a szolgáltató felhasználási feltételeit, és sebességkorlátozást, felfüggesztést, vagy a Copilot-jogosultságod vagy GitHub-fiókod végleges megszüntetését vonhatja maga után. Minden ilyen következmény a fiókodat érinti, és a Omega nem tudja visszafordítani.</string>
     <string name="copilot_disclaimer_p5">Szervezeti, vállalati vagy éles fiók használata erősen ellenjavallt. Olyan személyes fiókkal jelentkezz be, amelynek elvesztését hajlandó vagy vállalni.</string>
@@ -2377,7 +2376,7 @@
     <string name="user_ask_seconds_left">%1$d másodperc van hátra</string>
     <string name="user_ask_selected">Kiválasztva: %1$s</string>
     <string name="user_ask_answered_with">Válasz: %1$s</string>
-    <string name="user_ask_left_to_minis">A Omega bízva</string>
+    <string name="user_ask_left_to_minis">A Omegara bízva</string>
     <string name="user_ask_allowed_once">Egyszer engedélyezve</string>
     <string name="user_ask_cancelled">Megszakítva</string>
     <string name="user_ask_timed_out">Időtúllépés</string>

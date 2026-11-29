@@ -61,6 +61,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.openminis.app.R
+import com.omegabot.ui.navigateToOmegaTab
+import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.outlined.Face
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.TaskAlt
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 
@@ -75,7 +81,7 @@ enum class GlassTab(val labelRes: Int, val icon: ImageVector, val selectedIcon: 
 }
 
 /** [fork/mibot-v4] Floating capsule height and its gap to the screen bottom. */
-val GlassTabBarCapsule: Dp = 58.dp
+val GlassTabBarCapsule: Dp = 62.dp // [omegabot 1.0.1] matches OmegaTabBar
 val GlassTabBarMargin: Dp = 10.dp
 
 /** Space the floating bar takes above the navigation-bar inset. */
@@ -100,28 +106,68 @@ fun GlassTabShell(
     onSelect: (GlassTab) -> Unit,
     scrollUnder: Boolean,
     // [fork/mibot-v2] The shared backdrop now sits behind the whole NavHost.
-    showBackdrop: Boolean = !com.openminis.app.ui.theme.LocalMibotActive.current,
+    showBackdrop: Boolean = false, // [omegabot 1.0.1] no purple glass backdrop; the NavHost canvas shows through
     content: @Composable BoxScope.() -> Unit,
 ) {
-  // [openbots/unify] 5-tab HQ 结构下旧的 4-tab 底栏已过时:壳只留主题/背景/Insets,
-  // 不再渲染 GlassTabBar。current/onSelect/scrollUnder 保留在签名里(调用点兼容),内部忽略。
   GlassStyleTheme {
     val haze = rememberHazeState()
     val style = LocalGlassStyle.current
     GlassSystemBars(lightIcons = style == GlassStyle.DUSK)
+    val inset = GlassTabBarHeight
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().hazeSource(haze)) {
             if (showBackdrop) GlassScreenBackdrop()
-            Box(Modifier.fillMaxSize()) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (scrollUnder) Modifier
+                        else Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = inset),
+                    ),
+            ) {
                 val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-                CompositionLocalProvider(LocalGlassBottomInset provides navBottom) {
+                CompositionLocalProvider(LocalGlassBottomInset provides if (scrollUnder) inset + navBottom else 0.dp) {
                     content()
                 }
             }
         }
+        // [omegabot 1.0.1] mibot's 5-tab bar is gone: the Omega floating bar
+        // (伙伴/会话/多屏/任务/更多) sits here, and a tap returns to the Omega shell
+        // on that tab. Pages reached from 更多 highlight 更多.
+        OmegaGlassBar(current, Modifier.align(Alignment.BottomCenter))
     }
   }
 }
+
+/** Omega tab index a legacy glass page belongs to. */
+private fun GlassTab.omegaIndex(): Int = if (this == GlassTab.CHATS) 1 else 4
+
+private val omegaBarItems = listOf(
+    com.omegabot.ui.OmegaTabItem("伙伴", Icons.Outlined.Face),
+    com.omegabot.ui.OmegaTabItem("会话", Icons.AutoMirrored.Outlined.Chat),
+    com.omegabot.ui.OmegaTabItem("多屏", Icons.Outlined.GridView),
+    com.omegabot.ui.OmegaTabItem("任务", Icons.Outlined.TaskAlt),
+    com.omegabot.ui.OmegaTabItem("更多", Icons.Outlined.MoreHoriz),
+)
+
+/** The Omega floating glass bar for pages outside the Omega shell. */
+@Composable
+private fun OmegaGlassBar(current: GlassTab, modifier: Modifier = Modifier) {
+    val nav = com.omegabot.ui.LocalOmegaNav.current
+    val selected = current.omegaIndex()
+    // Back from a page that is the root of the stack (deep link) lands on the shell, never exits to nothing.
+    if (nav != null && nav.previousBackStackEntry == null) {
+        androidx.activity.compose.BackHandler { nav.navigateToOmegaTabCompat(selected) }
+    }
+    com.omegabot.ui.OmegaTabBar(
+        items = omegaBarItems,
+        selected = selected,
+        onSelect = { i -> nav?.navigateToOmegaTabCompat(i) },
+        modifier = modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = GlassTabBarMargin),
+    )
+}
+
+private fun androidx.navigation.NavHostController.navigateToOmegaTabCompat(i: Int) = navigateToOmegaTab(i)
 
 /**
  * [fork/mibot-ui-tabs] The chat screen as the 对话 tab: the chat keeps its own
@@ -134,9 +180,22 @@ fun GlassChatTabFrame(
     onSelect: (GlassTab) -> Unit,
     content: @Composable () -> Unit,
 ) {
-    // [openbots/unify] 旧 4-tab 浮动底栏已过时:聊天页全屏(与 HQ 聊天页一致),
-    // Insets 由聊天页自己处理;onSelect 保留在签名里(调用点兼容),内部忽略。
-    content()
+    val imeVisible = WindowInsets.isImeVisible
+    val haze = rememberHazeState()
+    Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .hazeSource(haze)
+                .then(
+                    if (imeVisible) Modifier
+                    else Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = GlassTabBarHeight),
+                ),
+        ) { content() }
+        if (!imeVisible) {
+            OmegaGlassBar(GlassTab.CHATS, Modifier.align(Alignment.BottomCenter))
+        }
+    }
 }
 
 /** Status/navigation bar icon colour while a glass page is showing; restored after. */
@@ -224,11 +283,7 @@ private fun GlassTabBar(
                 .border(1.dp, rim, shape),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // [destiny/v7] 4 tabs: 对话 / 动态 / 群聊 / 设置. 点子 is no longer
-            // a tab — it lives as the second state inside 动态, together with
-            // 能领的 (free quotas). The enum value and its route stay reachable
-            // for deep links, but the bar itself only renders four items.
-            GlassTab.entries.filter { it != GlassTab.IDEAS }.forEach { tab ->
+            GlassTab.entries.forEach { tab ->
                 val selected = tab == current
                 val label = stringResource(tab.labelRes)
                 val color by animateColorAsState(if (selected) selectedColor else idleColor, label = "tabColor")

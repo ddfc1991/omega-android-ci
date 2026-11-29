@@ -1,60 +1,42 @@
 package com.mibot.task
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
-import com.mibot.core.run.ChannelPeer
-import com.openminis.app.MainActivity
+import com.openminis.app.mibot.queue.TaskRunQueue
 
 /**
- * 任务服务的桩:Mika 的 TaskService.kt(1208 行)挂了一整棵依赖(聊天/确认/记忆/接管/agent),
- * cap 只用它的四条静态命令(交回/自己完成/取消/暂离)。这里留同名签名,动作交给 Mibot 侧实现;
- * 完整 TaskService 如后续需要再整类搬入(见 MIKA_PORT_REPORT 的剩余编译点)。
+ * 任务服务：Mika 的 TaskService.kt(1208 行)挂了一整棵依赖(聊天/确认/记忆/接管/agent),
+ * cap 只用它的四条静态命令(交回/自己完成/取消/暂离)。这四条现在桥接到宿主侧的
+ * [TaskRunQueue](Mibot 的任务执行队列),不再留空桩。
+ *
+ * 键映射([fork/mibot-merge],需对 Mika 原版 TaskService 复核):
+ *  - Mika 的 [runKey](String) → [TaskRunQueue] 的任务标识(TaskRun.id,complete/cancel/hold
+ *    都按它匹配);runKey 为 null 时落到当前 RUNNING 的那个任务。
+ *  - Mika 的 [waitKey](Int) → [TaskRunQueue] 的 breakpoint(AgentLoop.interruptedStep),
+ *    putAside 记断点用;handBack 不带断点。
  */
 object TaskService {
-    const val CHANNEL_PROGRESS = "task_progress"
-
     fun cancel(context: Context, runKey: String? = null) {
-        // 桩
+        val q = TaskRunQueue.get(context)
+        val id = runKey ?: q.current()?.id ?: return
+        q.cancel(id)
     }
 
     fun handBack(context: Context, waitKey: Int? = null, runKey: String? = null) {
-        // 桩
+        val q = TaskRunQueue.get(context)
+        // 交回控制权:置 HELD、不记断点(waitKey 在此语义下不用)。
+        if (runKey != null) q.hold(runKey) else q.suspendCurrent(null)
     }
 
     fun finishedMyself(context: Context, waitKey: Int? = null, runKey: String? = null) {
-        // 桩
+        val q = TaskRunQueue.get(context)
+        // 自己完成:标 DONE、自动取下一个。runKey 为 null 时完成当前 RUNNING 的那个。
+        val id = runKey ?: q.current()?.id ?: return
+        q.complete(id)
     }
 
     fun putAside(context: Context, waitKey: Int? = null, runKey: String? = null) {
-        // 桩
+        val q = TaskRunQueue.get(context)
+        // 暂离:置 HELD 并记断点(waitKey → breakpoint),从断点续跑。
+        if (runKey != null) q.hold(runKey, breakpoint = waitKey) else q.suspendCurrent(waitKey)
     }
-
-    /** 渠道交来的任务保留回复地址(wechat 模块用);当前降级:不接 Mibot AgentLoop,no-op。 */
-    fun startChannel(context: Context, peer: ChannelPeer, messageId: String, goal: String) {
-        // 桩:wechat 新消息暂不触发任务,后续接 AgentLoop 通道。
-    }
-
-    /** 通知渠道(wechat/calls 模块用):注册进度渠道,幂等。 */
-    fun ensureChannels(context: Context) {
-        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-        val existing = manager.getNotificationChannel(CHANNEL_PROGRESS)
-        if (existing == null) {
-            manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_PROGRESS, "Task progress", NotificationManager.IMPORTANCE_LOW)
-            )
-        }
-    }
-
-    /** 打开 app(wechat 通知用):跳主 Activity。 */
-    fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
-        context, 0, Intent(context, MainActivity::class.java),
-        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-    )
-
-    /** 打开 app 的 Intent(proactive 通知用):NEW_TASK + CLEAR_TOP + SINGLE_TOP。 */
-    fun openAppIntent(context: Context, threadId: String? = null): Intent = Intent(context, MainActivity::class.java)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 }

@@ -38,12 +38,12 @@ object DshPolicy {
         val repo = fullName.substringAfter('/').lowercase()
         val pkgName = pkgText?.let { runCatching { JSONObject(it).optString("name") }.getOrNull() }?.lowercase().orEmpty()
         if ("dsh-purge" in repo || pkgName == "dsh-purge" || pkgName.endsWith("/dsh-purge"))
-            return "dsh-purge（及其分叉/镜像）是越狱「破甲」插件，并改写 DSH 宿主自身文件，Mibot 不运行"
+            return "dsh-purge（及其分叉/镜像）是越狱「破甲」插件，并改写 DSH 宿主自身文件，Omega 不运行"
         if (repo == "dsh-market" || pkgName == "dsh-market" || pkgName.endsWith("/dsh-market"))
-            return "dsh-market 管理的是 DSH 桌面配置，Mibot 有自己的插件市场"
+            return "dsh-market 管理的是 DSH 桌面配置，Omega 有自己的插件市场"
         if (patchText != null) {
             val foreign = DshPatch.analyze(patchText).foreignOverrides
-            if (foreign.isNotEmpty()) return "改写 DSH 内部条目（${foreign.take(4).joinToString()}），Mibot 不允许插件改写宿主"
+            if (foreign.isNotEmpty()) return "改写 DSH 内部条目（${foreign.take(4).joinToString()}），Omega 不允许插件改写宿主"
         }
         val hay = (pkgText ?: "").lowercase()
         if (listOf("original-fs", "restart-desktop", "asar extract", "\"asar\"").any { it in hay })

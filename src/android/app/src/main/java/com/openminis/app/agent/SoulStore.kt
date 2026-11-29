@@ -361,7 +361,7 @@ lang: "auto"
      */
     fun ensureExists(context: Context) {
         val file = fileLocation(context)
-        if (file.exists()) return
+        if (file.exists()) { migrateLegacyName(file); return }
         try {
             file.parentFile?.mkdirs()
             file.writeText(DEFAULT_CONTENT)
@@ -370,6 +370,35 @@ lang: "auto"
             AppLogger.warning(TAG, "ensureExists failed: ${t.message}")
         }
     }
+
+    /**
+     * [omegabot 1.0.2] SOUL.md seeded by an older build (mibot's default was
+     * `name: "Mibot"`) survives upgrades because [ensureExists] never
+     * overwrites; its name is what the composer placeholder, typing indicator
+     * and notification show. Rename a stored "Mibot" (any case) to "Omega" once,
+     * in the name field and as a whole word in the body. A name the user chose
+     * themselves (anything else) is left alone. Idempotent.
+     */
+    internal fun migrateLegacyName(file: File) {
+        try {
+            val text = file.readText()
+            if (!LEGACY_NAME.containsMatchIn(text)) return
+            val parsed = SoulMDParser.parse(text)
+            val nameIsLegacy = parsed.metadata.name.trim().equals("Mibot", ignoreCase = true)
+            val body = parsed.body.replace(LEGACY_NAME, "Omega")
+            if (!nameIsLegacy && body == parsed.body) return
+            val meta = if (nameIsLegacy) parsed.metadata.copy(name = "Omega") else parsed.metadata
+            val out = SoulMDParser.serialize(SoulFile(meta, body))
+            val tmp = File(file.parentFile, "${file.name}.tmp")
+            tmp.writeText(out)
+            if (!tmp.renameTo(file)) { file.writeText(out); tmp.delete() }
+            AppLogger.info(TAG, "migrated legacy SOUL.md name to Omega")
+        } catch (t: Throwable) {
+            AppLogger.warning(TAG, "legacy name migration failed: ${t.message}")
+        }
+    }
+
+    private val LEGACY_NAME = Regex("\\bMibot\\b", RegexOption.IGNORE_CASE)
 
     /**
      * Read + parse the current SOUL.md. Returns null when the file is
@@ -569,7 +598,7 @@ object SystemPromptBuilder {
         val file = SoulStore.load(context)
         val name = (file?.metadata?.name ?: SoulMetadata.DEFAULT.name)
             .trim()
-            .ifEmpty { "Mibot" }
+            .ifEmpty { "Omega" }
 
         val style = (file?.metadata?.style ?: "").trim()
 
@@ -606,7 +635,7 @@ object SystemPromptBuilder {
         val body = file?.body
         val trimmed = body?.trim().orEmpty()
         if (trimmed.isEmpty()) {
-            return identityTrimmed + styleBlock(style) + "\n\n" + soulEditHint + "\n\n"
+            return identityTrimmed + styleBlock(style) + com.omegabot.core.OmegaTaste.promptBlock(context) + "\n\n" + soulEditHint + "\n\n"
         }
 
         // Reject (NOT truncate) bodies that exceed the language-aware
@@ -620,7 +649,7 @@ object SystemPromptBuilder {
         val check = SoulStore.isOverLimit(trimmed)
         if (check.isOverLimit) {
             AppLogger.warning(TAG, "personality body is over the language-aware limit ($check) — falling back to identity-only system prompt.")
-            return identityTrimmed + styleBlock(style) + "\n\n" + soulEditHint + "\n\n"
+            return identityTrimmed + styleBlock(style) + com.omegabot.core.OmegaTaste.promptBlock(context) + "\n\n" + soulEditHint + "\n\n"
         }
 
         val personality = scrubInjections(trimmed)
@@ -631,6 +660,7 @@ object SystemPromptBuilder {
             "\n\nPersonality (from SOUL.md — your character and voice; defer to the user's latest message when it conflicts with anything here):\n" +
             personality +
             styleBlock(style) +
+            com.omegabot.core.OmegaTaste.promptBlock(context) +
             "\n\n" +
             soulEditHint +
             "\n\n"

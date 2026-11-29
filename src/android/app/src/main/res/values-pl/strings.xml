@@ -1367,7 +1367,7 @@
     <string name="backup_reading">Odczytywanie…</string>
     <string name="backup_section_backup">Kopia zapasowa</string>
     <string name="backup_info_created">Utworzono</string>
-    <string name="backup_info_snapshot">Omegawka</string>
+    <string name="backup_info_snapshot">Migawka</string>
     <string name="backup_info_from">Z</string>
     <string name="backup_info_encrypted">Zaszyfrowane</string>
     <string name="backup_info_unknown">Nieznane</string>
@@ -1645,11 +1645,10 @@
     <string name="system_permissions_a11y_restricted_working">Zezwalanie…</string>
     <string name="system_permissions_a11y_restricted_failed">Niepowodzenie — wykonaj ręczne kroki poniżej</string>
     <string name="a11y_service_label">Ułatwienia dostępu Omega</string>
-    <string name="notice_listener_label">Omega Notices</string>
     <string name="a11y_service_description">Pozwala aplikacji Omega odczytywać strukturę interfejsu na ekranie, wykonywać dotknięcia i gesty oraz odbierać zdarzenia systemowe w imieniu Agentów wywołujących android-a11y-cli.</string>
     <string name="a11y_service_summary">Zaplecze automatyzacji interfejsu dla Omega</string>
     <string name="back">Wstecz</string>
-    <string name="sessionlist_welcome_title">Omega</string>
+    <string name="sessionlist_welcome_title">Witamy w Omega</string>
     <string name="sessionlist_welcome_subtitle">Twój pierwszy Agent na urządzeniu jest prawie gotowy.</string>
     <string name="sessionlist_welcome_step1_title">Dodaj dostawcę</string>
     <string name="sessionlist_welcome_step1_subtitle">Skonfiguruj klucz API lub zaloguj się przez OAuth</string>

@@ -11056,6 +11056,10 @@ class ChatViewModel(
         // alternative (hand-rolled barriers around every mutation site) would
         // be easy to get subtly wrong for no measurable gain.
         val allToolBlocks = java.util.Collections.synchronizedList(mutableListOf<AssistantBlock>())
+        // [omegabot 1.0.2] No step limit, but a run that repeats the same action with
+        // no state change is re-planned once and then stopped (see AgentStallDetector).
+        val stallDetector = com.openminis.app.agent.AgentStallDetector()
+        var stallStopMessage: String? = null
         // Per-tool ring of the most recent `accumulated` JSON snapshots emitted
         // by `LLMStreamChunk.ToolInputDelta`. Capped at TOOL_INPUT_CHUNK_RING_MAX
         // entries per tool id so memory stays bounded even on long streams.
@@ -13838,6 +13842,32 @@ class ChatViewModel(
             // Flatten in tool_use order, never completion order.
             for (parts in slotResults) parts?.let { resultParts.addAll(it) }
 
+            // [omegabot 1.0.2] Stall breaker: feed each finished call in tool_use order.
+            run {
+                var replanAt = -1
+                var replanOutcome: com.openminis.app.agent.AgentStallDetector.Outcome? = null
+                for ((id, name, args) in toolCalls) {
+                    val ri = resultParts.indexOfFirst { it is AgentContentPart.ToolResult && it.id == id }
+                    val rp = resultParts.getOrNull(ri) as? AgentContentPart.ToolResult ?: continue
+                    val title = allToolBlocks.firstOrNull { it.id == id }?.toolTitle
+                    val outcome = stallDetector.observe(name, args, title, rp.content, rp.isError)
+                    when (outcome.verdict) {
+                        com.openminis.app.agent.AgentStallDetector.Verdict.REPLAN -> { replanAt = ri; replanOutcome = outcome }
+                        com.openminis.app.agent.AgentStallDetector.Verdict.STOP -> {
+                            stallStopMessage = com.openminis.app.agent.AgentStallDetector.stopMessage(outcome)
+                            AppLogger.warning(TAG_STREAM, "[stall] turn=$turn STOP tool=$name repeats=${outcome.repeats} title=${outcome.title.take(60)}")
+                        }
+                        else -> Unit
+                    }
+                }
+                val ro = replanOutcome
+                if (ro != null && replanAt >= 0 && stallStopMessage == null) {
+                    val rp = resultParts[replanAt] as AgentContentPart.ToolResult
+                    resultParts[replanAt] = rp.copy(content = rp.content + "\n\n" + com.openminis.app.agent.AgentStallDetector.replanReminder(ro))
+                    AppLogger.warning(TAG_STREAM, "[stall] turn=$turn REPLAN tool=${ro.toolName} repeats=${ro.repeats} title=${ro.title.take(60)}")
+                }
+            }
+
             // Update UI with tool statuses. Mark as awaiting the next model
             // response so "Minis is thinking" shows during the network gap
             // between tool results being sent and the next turn's first chunk.
@@ -13872,6 +13902,26 @@ class ChatViewModel(
 
             // Add tool results to history
             agentHistory.add(ToolResultWrap.historyMessage(resultParts, toolResultDbId))
+
+            // [omegabot 1.0.2] Stalled again after a re-plan: stop and say so in Chinese.
+            // The results above stay paired in history; the notice is persisted as an
+            // assistant turn so it survives a reload.
+            val stallMsg = stallStopMessage
+            if (stallMsg != null) {
+                val msg = stallMsg
+                accumulatedText = if (accumulatedText.isBlank()) msg else accumulatedText + "\n\n" + msg
+                runCatching { persistAssistantTurn(listOf(AgentContentPart.Text(msg)), null, uiAssistantId = assistantId) }
+                agentHistory.add(LLMMessage(role = LLMMessage.Role.ASSISTANT, content = msg, contentParts = listOf(AgentContentPart.Text(msg))))
+                withContext(Dispatchers.Main) {
+                    updateAssistantMessage(
+                        assistantId, accumulatedText, false, allToolBlocks,
+                        isAwaitingModelResponse = false,
+                    )
+                }
+                stopDiagExit = "stalled"
+                loopExitedNormally = true
+                break
+            }
 
             // Auto-title after first exchange (mirrors iOS generateSessionTitleIfNeeded)
             if (turn == 0) {
@@ -14149,9 +14199,8 @@ class ChatViewModel(
             com.openminis.app.mibot.agent.MibotTools.PROVIDER_TOOL ->
                 return com.openminis.app.mibot.agent.MibotTools.executeProvider(context, providerRepository, argsJson)
         }
-        if (name in com.openminis.app.mibot.phone.VdTools.NAMES) {
-            return com.openminis.app.mibot.phone.VdTools.execute(context, name, argsJson)
-        }
+        // [fork/mibot-merge] The vd_* tool dispatch (VdTools) was removed with
+        // the mibot/phone stack; Mika cap.phone is the sole phone stack.
         if (com.openminis.app.mibot.plugins.DshAgentTools.isPluginTool(name)) { // [fork/mibot-dsh-tools] D3
             return com.openminis.app.mibot.plugins.DshAgentTools.execute(context, name, argsJson, toolId, assistantId)
         }
@@ -18615,21 +18664,10 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
      * while the model's own `tool_title` arg has not yet streamed in.
      * e.g. `file_write` → "Write File", `shell_execute` → "Execute Shell".
      */
+    // [omegabot 1.0.2] Chinese fallback labels, shared with the overlay/notification copy.
     private fun friendlyToolTitle(toolName: String): String = when (toolName) {
-        "shell_execute" -> "Execute Shell"
-        "file_read" -> "Read File"
-        "file_write" -> "Write File"
-        "file_edit" -> "Edit File"
-        "browser_use" -> "Browse Web"
-        "read_image" -> "Read Image"
-        "memory_write" -> "Write Memory"
-        "memory_get" -> "Read Memory"
-        com.openminis.app.agent.userask.UserAskPromptText.TOOL_NAME -> "Question for you"
-        "web_search" -> "Search Web"
-        else -> toolName
-            .split('_')
-            .filter { it.isNotEmpty() }
-            .joinToString(" ") { it.replaceFirstChar { ch -> ch.uppercase() } }
+        com.openminis.app.agent.userask.UserAskPromptText.TOOL_NAME -> "向你提问"
+        else -> friendlyToolTitleFor(toolName)
     }
 
     /**

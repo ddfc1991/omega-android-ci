@@ -25,7 +25,6 @@ import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Lan
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MonitorHeart
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.Psychology
@@ -79,11 +78,6 @@ class MibotSettingsActions(
     val files: () -> Unit,
     val network: () -> Unit,
     val tailscale: () -> Unit,
-    /** [destiny/v7] 远程接入 · 服务器, sitting right next to Tailscale. */
-    val servers: () -> Unit = {},
-    /** [destiny/v7] Screen 34 语音 and the 56-screen native spec index. */
-    val voice: () -> Unit = {},
-    val allScreens: () -> Unit = {},
     val proxies: () -> Unit,
     val permissions: () -> Unit,
     val background: () -> Unit,
@@ -108,8 +102,6 @@ class MibotSettingsActions(
  */
 @Composable
 fun MibotSettingsScreen(a: MibotSettingsActions) {
-    // [destiny/omega-skin] skin picker
-    val showSkinPicker = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val ctx = LocalContext.current
     val repo = remember { (ctx.applicationContext as MinisApp).providerRepository }
     val config by repo.config.collectAsState()
@@ -162,7 +154,6 @@ fun MibotSettingsScreen(a: MibotSettingsActions) {
                     MibotGridItem(t("后台操控", "BG control"), Icons.Outlined.PhonelinkSetup, MibotTokens.Brick, a.virtualDisplay),
                     MibotGridItem(t("插件市场", "Plugins"), Icons.Outlined.Storefront, MibotTokens.Amber, a.plugins),
                     MibotGridItem(t("诊断", "Diagnose"), Icons.Outlined.MonitorHeart, MibotTokens.Steel, a.diagnostics),
-                    MibotGridItem("皮肤", Icons.Outlined.Wallpaper, MibotTokens.Teal) { showSkinPicker.value = true },
                 ) + ModuleRegistry.all().filter { it.showInGrid }.map { m ->
                     // [fork/mibot-modules] 只有显式 showInGrid=true 的模块才出现在应用网格；
                     // 其余（如 Mika 能力）只作能力提供者经 CapabilityBus 注入宿主功能，不单独露头.
@@ -218,12 +209,6 @@ fun MibotSettingsScreen(a: MibotSettingsActions) {
                     Icons.Outlined.ViewInAr, MibotTokens.Teal, onClick = a.sandbox, showDivider = true)
                 MibotRow(t("网络路由", "Network routing"), null, Icons.Outlined.Lan, MibotTokens.Sky, onClick = a.network, showDivider = true)
                 MibotRow("Tailscale", null, Icons.Outlined.Lan, MibotTokens.Navy, onClick = a.tailscale, showDivider = true)
-                MibotRow(t("服务器", "Servers"), t("经 Tailscale 管理你的机器 · 只存清单，巡检交给 Agent", "Your machines over Tailscale · list only, Agent does the checks"),
-                    Icons.Outlined.MonitorHeart, MibotTokens.Teal, onClick = a.servers, showDivider = true)
-                MibotRow(t("语音", "Voice"), t("按住说 · 停 2 秒就发 · 免提连说 · 朗读", "Press and hold · auto-send · hands-free · read aloud"),
-                    Icons.Outlined.Mic, MibotTokens.Brick, onClick = a.voice, showDivider = true)
-                MibotRow(t("全部页面", "All 56 screens"), t("56 屏设计规格，全部原生页面，可逐行交给 Agent", "All 56 spec screens as native pages, every row actionable"),
-                    Icons.Outlined.ViewInAr, MibotTokens.Teal, onClick = a.allScreens, showDivider = true)
                 MibotRow(t("代理", "Proxies"), null, Icons.Outlined.Security, MibotTokens.Slate, onClick = a.proxies, showDivider = true)
                 MibotRow(t("权限", "Permissions"), null, Icons.Outlined.Lock, MibotTokens.Amber, onClick = a.permissions, showDivider = true)
                 MibotRow(t("权限与自动化", "Permissions & automation"), t("已授予什么、实际用来做什么 · 自动化等级", "What is granted and what it is used for · automation level"),
@@ -247,5 +232,4 @@ fun MibotSettingsScreen(a: MibotSettingsActions) {
         }
         item { Box(Modifier.height(8.dp)) }
     }
-    SkinPickerDialog(show = showSkinPicker.value, onDismiss = { showSkinPicker.value = false })
 }

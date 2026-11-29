@@ -1643,11 +1643,10 @@
     <string name="system_permissions_a11y_restricted_working">許可しています…</string>
     <string name="system_permissions_a11y_restricted_failed">失敗しました — 下記の手順で手動で設定してください</string>
     <string name="a11y_service_label">Omega ユーザー補助</string>
-    <string name="notice_listener_label">Omega Notices</string>
     <string name="a11y_service_description">android-a11y-cli を利用するエージェントに代わって、Omega が画面の UI 構造を読み取り、タップやジェスチャーを実行し、システムイベントを受け取れるようにします。</string>
     <string name="a11y_service_summary">Omega の UI 層の自動化バックエンド</string>
     <string name="back">戻る</string>
-    <string name="sessionlist_welcome_title">Omega</string>
+    <string name="sessionlist_welcome_title">Omega へようこそ</string>
     <string name="sessionlist_welcome_subtitle">最初のオンデバイス Agent がもうすぐ準備完了です。</string>
     <string name="sessionlist_welcome_step1_title">プロバイダを追加</string>
     <string name="sessionlist_welcome_step1_subtitle">API キーを設定するか OAuth でサインイン</string>

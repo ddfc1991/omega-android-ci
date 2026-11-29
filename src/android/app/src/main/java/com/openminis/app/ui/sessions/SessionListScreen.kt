@@ -3553,7 +3553,7 @@ private fun SessionBadgeOverlay(
     }
 }
 
-// ─── Destiny empty state (V7: wordmark title + hairline action list) ───────
+// ─── Onboarding Landing (iOS-style 3-step setup) ───────────────────────────
 
 @Composable
 private fun OnboardingLanding(
@@ -3564,41 +3564,45 @@ private fun OnboardingLanding(
     onStartConversation: () -> Unit,
     onRestoreBackup: () -> Unit = {},
 ) {
+    // [omegabot 1.0.1] Omega-styled setup (replaces mibot's sparkle + 3 numbered
+    // cards): true-black canvas, Omega orb, skin accent, one progress bar.
+    val sk = com.omegabot.ui.LocalOmegaSkin.current
+    val reduce = com.omegabot.ui.LocalReduceMotion.current
+    val done = (if (hasProviders) 1 else 0) + (if (hasGroups) 1 else 0)
+    val progress by androidx.compose.animation.core.animateFloatAsState(
+        done / 3f,
+        if (reduce) androidx.compose.animation.core.tween<Float>(0) else androidx.compose.animation.core.spring<Float>(dampingRatio = 0.8f, stiffness = 120f),
+        label = "landing",
+    )
     Column(
         modifier = Modifier
             .fillMaxSize()
-            // Bottom padding ≈ top-bar height so the content visually centers
-            // relative to the whole screen, not just the Scaffold inner area.
-            .padding(horizontal = 24.dp)
+            .padding(horizontal = 28.dp)
             .padding(bottom = 64.dp),
-        // [destiny/v7] Left aligned, no centred mascot, no iOS hero card.
         horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.Center,
     ) {
+        com.omegabot.ui.OmegaOrb(com.omegabot.ui.OrbState.IDLE, size = 72.dp)
+        Spacer(Modifier.height(20.dp))
         Text(
             text = stringResource(R.string.sessionlist_welcome_title),
-            style = MaterialTheme.typography.displaySmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground,
+            style = com.omegabot.ui.OmegaType.Title,
+            color = sk.ink,
         )
         Spacer(Modifier.height(6.dp))
         Text(
             text = stringResource(R.string.sessionlist_welcome_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Start,
+            style = com.omegabot.ui.OmegaType.Body,
+            color = sk.ink2,
         )
-        Spacer(Modifier.height(8.dp))
-        Box(
-            Modifier
-                .size(width = 28.dp, height = 2.dp)
-                .background(MaterialTheme.colorScheme.primary),
-        )
-
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(18.dp))
+        Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(sk.glass)) {
+            Box(Modifier.fillMaxWidth(progress).height(5.dp).clip(RoundedCornerShape(3.dp)).background(sk.accentBrush))
+        }
+        Spacer(Modifier.height(20.dp))
 
         Column(
-            verticalArrangement = Arrangement.spacedBy(0.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             SetupStepCard(
@@ -3613,7 +3617,6 @@ private fun OnboardingLanding(
                 isLocked = false,
                 onClick = { if (!hasProviders) onAddProvider() },
             )
-
             SetupStepCard(
                 number = 2,
                 title = stringResource(R.string.sessionlist_welcome_step2_title),
@@ -3626,7 +3629,6 @@ private fun OnboardingLanding(
                 isLocked = !hasProviders,
                 onClick = { if (hasProviders && !hasGroups) onSelectModels() },
             )
-
             SetupStepCard(
                 number = 3,
                 title = stringResource(R.string.sessionlist_welcome_step3_title),
@@ -3641,34 +3643,17 @@ private fun OnboardingLanding(
             )
         }
 
-        // [T-onboarding-restore-link] A side route for someone moving from
-        // another device (iOS parity: ContentView.emptyState). A footnote link,
-        // not a fourth card, so it does not compete with the three steps.
-        // Shown only until models are selected — after that this landing also
-        // greets returning users with no chats, whose path is Settings →
-        // Backup & Restore. Restore merges, so it is safe after step 1 too.
         if (!hasGroups) {
             Spacer(Modifier.height(12.dp))
-            Row(
+            Text(
+                text = stringResource(R.string.sessionlist_welcome_restore_backup),
+                style = com.omegabot.ui.OmegaType.Caption,
+                color = sk.accent,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .clickable(onClick = onRestoreBackup)
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Default.History,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = stringResource(R.string.sessionlist_welcome_restore_backup),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+                    .padding(vertical = 8.dp),
+            )
         }
     }
 }
@@ -3682,62 +3667,44 @@ private fun SetupStepCard(
     isLocked: Boolean,
     onClick: () -> Unit,
 ) {
+    val sk = com.omegabot.ui.LocalOmegaSkin.current
     val isEnabled = !isDone && !isLocked
-    val accent = MaterialTheme.colorScheme.primary
-    val dim = MaterialTheme.colorScheme.onSurfaceVariant
-
-    // [destiny/v7] Flat rows separated by a hairline — no elevated cards,
-    // no iOS green completion bubble, no oversized step circle.
-    Column(Modifier.fillMaxWidth()) {
-        Row(
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(if (sk.dark) sk.surface.copy(alpha = 0.86f) else Color.White.copy(alpha = 0.92f))
+            .clickable(enabled = isEnabled, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .clickable(enabled = isEnabled, onClick = onClick)
-                .padding(vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                .size(26.dp)
+                .clip(CircleShape)
+                .background(
+                    when {
+                        isDone -> sk.ok.copy(alpha = 0.2f)
+                        isEnabled -> sk.accent.copy(alpha = 0.2f)
+                        else -> sk.glass
+                    },
+                ),
+            contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = "%02d".format(number),
-                color = if (isLocked) dim.copy(alpha = 0.4f) else accent,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.width(22.dp),
-            )
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    color = if (isLocked) dim.copy(alpha = 0.6f)
-                    else MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = dim,
-                )
-            }
-            when {
-                isDone -> Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(16.dp),
-                )
-                isEnabled -> Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = dim.copy(alpha = 0.5f),
-                )
+            if (isDone) {
+                Icon(Icons.Default.Check, contentDescription = null, tint = sk.ok, modifier = Modifier.size(15.dp))
+            } else {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(if (isEnabled) sk.accent else sk.ink2))
             }
         }
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = com.omegabot.ui.OmegaType.Row, color = if (isDone || isLocked) sk.ink2 else sk.ink)
+            Text(subtitle, style = com.omegabot.ui.OmegaType.Caption, color = sk.ink2)
+        }
+        if (isEnabled) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = sk.ink2)
+        }
     }
 }
 

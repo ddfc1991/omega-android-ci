@@ -57,15 +57,27 @@ import com.openminis.app.sandbox.offload.SpeechOffloadHandler
 import com.openminis.app.sandbox.offload.WeatherOffloadHandler
 import com.openminis.app.service.SessionActivityTracker
 import com.openminis.app.ui.MinisImageFetcher
+import com.mibot.MikaHost
 import com.mibot.cap.web.PageKeeper
 import com.mibot.cap.web.SiteRegistry
 import com.mibot.cap.web.TabBudget
 import com.mibot.cap.web.WebOwner
 import com.mibot.cap.web.cdp.WebDevtools
+import com.mibot.settings.AppAccessStore
+import com.mibot.teach.TeachRuntime
 import kotlinx.coroutines.launch
 import java.io.File
 
-class MinisApp : com.mibot.MikaApp(), ImageLoaderFactory, WebOwner {
+class MinisApp : Application(), ImageLoaderFactory, WebOwner, MikaHost, com.mibot.cap.phone.PhoneServices.Owner {
+
+    // [mikova] Phone control owner (com.mibot.cap.phone.PhoneServices.Owner).
+    override val phone by lazy { com.mibot.cap.phone.PhoneServices(this) }
+    // [mikova/vd] Virtual-display pool singletons (AppNavigation route "mikova/vd").
+    val vdManager by lazy { com.openminis.app.mikova.vd.MikovaDisplayManager(this) }
+    val vdController by lazy { com.openminis.app.mikova.vd.MikovaVdController(this, vdManager) }
+    // [mikova/wechat] Bridge scope (WeChatBridgeService.start at end of onCreate).
+    private val mikovaBridgeScope = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
     /**
      * T-android-safemode-lateinit-crash: true once the heavy subsystem
      * block in [onCreate] has fully run (DB + every repository assigned).
@@ -251,6 +263,17 @@ class MinisApp : com.mibot.MikaApp(), ImageLoaderFactory, WebOwner {
     override val tabBudget: TabBudget by lazy { TabBudget() }
     override val pageKeeper: PageKeeper by lazy { PageKeeper(this, tabBudget) }
 
+    // [fork/mibot-merge] MikaHost wiring: the cap stack reads appAccess/teach via
+    // `application as? MikaHost`. appAccess is file-backed (no records => allow all),
+    // so the a11y event-denial check behaves like before (access was null) until the
+    // user actually configures per-app access. teachReady stays false (interface
+    // default) until the full Mika TeachRuntime is wired into the AgentLoop.
+    override val appAccess: AppAccessStore? by lazy {
+        runCatching { AppAccessStore(File(filesDir, "mika-app-access.json")) }.getOrNull()
+    }
+
+    override val teach: TeachRuntime by lazy { TeachRuntime() }
+
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         // T283: install ACRA before any app-level singleton runs so a crash
@@ -281,8 +304,6 @@ class MinisApp : com.mibot.MikaApp(), ImageLoaderFactory, WebOwner {
     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
     override fun onCreate() {
         super.onCreate()
-        // OpenBots:注册前台可见状态(5 模块用;AppForeground 数 onStart/onStop 的 Activity)。
-        registerActivityLifecycleCallbacks(foreground)
         // [T-oauth-wait-fgs] Before anything can start an OAuth callback server:
         // gives it a context to keep the process out of the freezer with.
         com.openminis.app.service.OAuthWaitKeepAlive.install(this)
@@ -631,11 +652,8 @@ class MinisApp : com.mibot.MikaApp(), ImageLoaderFactory, WebOwner {
         // constructor arguments. Setting it early keeps a failure in a
         // late, non-UI subsystem from permanently locking the user out
         // of an app whose UI dependencies are in fact ready.
+        com.openminis.app.mikova.wechat.WeChatBridgeService.start(this, mikovaBridgeScope)
         subsystemsInitialized = true
-        // [openbots] 5 模块模型接线:注入真工厂(proactive 判定/归纳、calls AI 总结等)。
-        // 放这里而不是 onCreate 尾部:providerRepository 等 lateinit 都已就位。
-        runCatching { providers.backend = com.mibot.proactive.MinisModelBackend(this) }
-            .onFailure { Log.w("MinisApp", "model backend inject failed: ${it.message}") }
         // [T-update-channels] Automatic update checks on each return to the
         // foreground, throttled (24 h stable / 6 h beta); off on store builds.
         runCatching { com.openminis.app.data.UpdateAutoChecker.install(this) }
@@ -654,6 +672,7 @@ class MinisApp : com.mibot.MikaApp(), ImageLoaderFactory, WebOwner {
         // file to read. Safe no-op on subsequent launches — never
         // overwrites existing user edits. Cache refresh primes the
         // synchronous metadata read-path (chat header / system prompt).
+        runCatching { com.omegabot.diag.OmegaDiagLog.init(this) }
         com.openminis.app.agent.SoulStore.ensureExists(this)
         com.openminis.app.agent.SoulStore.refreshCache(this)
 
@@ -788,8 +807,6 @@ class MinisApp : com.mibot.MikaApp(), ImageLoaderFactory, WebOwner {
         NativeOffloadServer.register("android-player", PlayerOffloadHandler())
         // [fork/mibot-v2] Account vault CLI offload.
         NativeOffloadServer.register("vault", com.openminis.app.mibot.vault.VaultOffloadHandler(this))
-        // [fork/mibot-v3] `mibot-vd`: background phone control from the sandbox.
-        NativeOffloadServer.register("mibot-vd", com.openminis.app.mibot.phone.VdOffloadHandler(this))
         // [fork/mibot-v5b2] `mibot-mail`: 临时邮箱 / AI 邮箱 from the sandbox.
         NativeOffloadServer.register("mibot-mail", com.openminis.app.mibot.mail.MailOffloadHandler(this))
         // Debug/CI builds: loopback mail platform + local demo console (labelled 演示 everywhere).
@@ -842,9 +859,9 @@ class MinisApp : com.mibot.MikaApp(), ImageLoaderFactory, WebOwner {
         // up the binder lifecycle listeners + StateFlow.
         NativeOffloadServer.register("android-shizuku-cli", ShizukuOffloadHandler(this))
         com.openminis.app.offload.ShizukuManager.init(this)
-        // [fork/mibot-v3] Background phone control: watchdog that reconnects the
-        // paired Wireless-Debugging helper (no-op until the user pairs).
-        runCatching { com.openminis.app.mibot.phone.MibotPhone.get(this).start() }
+        // [fork/mibot-merge] Mika cap.phone is the sole phone stack now; its helper
+        // watchdog/restore is driven by PhoneServices/BootRestoreHandler, not the
+        // deleted MibotPhone virtual-display entry point.
 
         // T-android-minis-debug-cli: shell-side CLI wrapper around the in-app
         // DebugServer (127.0.0.1:5321) JSON-RPC. DEBUG-only — Release builds

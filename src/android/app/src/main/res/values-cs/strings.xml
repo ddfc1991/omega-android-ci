@@ -1772,11 +1772,10 @@
     <string name="system_permissions_a11y_restricted_working">Povolování…</string>
     <string name="system_permissions_a11y_restricted_failed">Nezdařilo se – použij ruční postup níže</string>
     <string name="a11y_service_label">Přístupnost Omega</string>
-    <string name="notice_listener_label">Omega Notices</string>
     <string name="a11y_service_description">Umožňuje Omega číst strukturu UI na obrazovce, provádět klepnutí a gesta a přijímat systémové události pro agenty, kteří volají android-a11y-cli.</string>
     <string name="a11y_service_summary">Backend automatizace vrstvy UI pro Omega</string>
     <string name="back">Zpět</string>
-    <string name="sessionlist_welcome_title">Omega</string>
+    <string name="sessionlist_welcome_title">Vítej v Omega</string>
     <string name="sessionlist_welcome_subtitle">Tvůj první agent v zařízení je téměř připraven.</string>
     <string name="sessionlist_welcome_step1_title">Přidat poskytovatele</string>
     <string name="sessionlist_welcome_step1_subtitle">Nastav klíč API nebo se přihlas přes OAuth</string>

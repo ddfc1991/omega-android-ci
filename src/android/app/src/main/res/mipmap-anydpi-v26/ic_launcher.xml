@@ -1,23 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  destiny — launcher icon, AUTO (follows system light/dark)
-
-  @android:color/white has a -night variant (#07070A both ways),
-  and the foreground character is theme-independent, so auto looks
-  identical in both modes on purpose: the icon is a fixed brand asset,
-  not a UI surface. Only the pinned Light/Dark variants differ.
-
-  Layer contract (changed with the cloud mark): the FOREGROUND drawable
-  is the cloud character only, transparent elsewhere and centred in the
-  safe circle; the background below is a flat ink ground. Nothing is
-  punched out of the foreground, so the ground colour can change on its
-  own without editing the character.
-
-  No <inset> wrapper: the character is already drawn inside the 72dp
-  safe zone of its own 108dp canvas.
--->
+<!-- [omegabot] Omega launcher icon (omega_icon_cine.png, 72% of 108dp, black bg). -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@android:color/white" />
-    <foreground android:drawable="@drawable/ic_launcher_fg_miga" />
-    <monochrome android:drawable="@drawable/ic_launcher_monochrome_miga" />
+    <background android:drawable="@color/omega_icon_bg" />
+    <foreground android:drawable="@mipmap/omega_launcher_foreground" />
+    <monochrome android:drawable="@mipmap/omega_launcher_monochrome" />
 </adaptive-icon>

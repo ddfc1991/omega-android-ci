@@ -160,7 +160,7 @@
     <string name="battery_opt_section_footer">Uz izuzeće, Android neće uspavati aplikaciju usred zadatka. Provjerava se pri svakom povratku na ovaj zaslon.</string>
     <string name="battery_opt_row_title">Dopusti rad u pozadini</string>
     <string name="battery_opt_already_exempt">Već dopušteno</string>
-    <string name="battery_opt_request_subtitle">Dodirnite da dopustite Omega neprekinut rad</string>
+    <string name="battery_opt_request_subtitle">Dodirnite da dopustite Omegau neprekinut rad</string>
     <string name="rom_autostart_section_title">Dopuštenje za automatsko pokretanje</string>
     <string name="rom_autostart_section_footer">Neka Android sučelja (%1$s) zahtijevaju dodatno dopuštenje za automatsko pokretanje uz standardne postavke sustava. Bez njega Omega može biti zaustavljen već nekoliko minuta nakon odlaska u pozadinu.</string>
     <string name="rom_autostart_row_title">Otvori postavke automatskog pokretanja</string>
@@ -871,7 +871,7 @@
     <string name="shizuku_cap_service">service</string>
     <string name="shizuku_cap_service_desc">Pozivajte i pregledavajte usluge sustava</string>
     <string name="shizuku_install_footer">Instalirajte bilo koji od Shizuku (RikkaApps), AXManager (Axeron) ili Sui (RikkaApps) — sva tri provode isti protokol i potpuno su zamjenjivi. Shizuku i AXManager su obične aplikacije koje se aktiviraju bežičnim ADB-om. Sui je za uređaje koji već imaju root: instalira se kao Magisk/KernelSU modul, ne treba aplikaciju i ostaje aktivan nakon ponovnog pokretanja. Na KernelSU ili APatch, Sui dodatno zahtijeva Zygisk implementaciju (Zygisk Next / ReZygisk / NeoZygisk) — bez nje se Sui neće učitati. Instalirajte jedan pa se vratite ovamo.</string>
-    <string name="shizuku_start_footer">Otvorite aplikaciju upravitelja i pokrenite uslugu putem bežičnog ADB-a (bez računala) ili roota. Kad prikaže da radi, vratite se ovamo.\n\nKoristite AXManager? Omogućite i Postavke → \"AX-Permission Intercept\" unutar AXManagera — samo taj prekidač tjera AXManager da proslijedi svoj Shizuku-kompatibilni binder Omega.</string>
+    <string name="shizuku_start_footer">Otvorite aplikaciju upravitelja i pokrenite uslugu putem bežičnog ADB-a (bez računala) ili roota. Kad prikaže da radi, vratite se ovamo.\n\nKoristite AXManager? Omogućite i Postavke → \"AX-Permission Intercept\" unutar AXManagera — samo taj prekidač tjera AXManager da proslijedi svoj Shizuku-kompatibilni binder Omegau.</string>
     <string name="shizuku_grant_footer">Usluga radi. Dodirnite Ovlasti Omega za dodjelu pristupa. Sustavski dijalog aplikacije upravitelja tražit će potvrdu.</string>
     <string name="shizuku_grant_footer_sui">Sui radi. Dodirnite Ovlasti Omega za dodjelu pristupa — Sui će sam prikazati dijalog potvrde. Nema zasebne aplikacije upravitelja koju treba otvoriti.</string>
 
@@ -981,7 +981,7 @@
     <string name="storage_section_sessions">Sesije</string>
     <string name="storage_no_sessions">Nema sesija</string>
     <string name="storage_section_minis_files">Omega datoteke</string>
-    <string name="storage_no_minis_files">Nema Omega datoteka</string>
+    <string name="storage_no_minis_files">Nema minis datoteka</string>
     <string name="storage_section_media">Medijske datoteke</string>
     <string name="storage_no_media_files">Nema medijskih datoteka</string>
     <string name="storage_clear_session_footer">Uklanja sve datoteke koje je stvorila ova sesija. Sam razgovor bit će sačuvan.</string>
@@ -1000,7 +1000,7 @@
     <string name="usage_label_cache_hit_rate">Stopa pogodaka predmemorije</string>
     <string name="usage_detail_input">Ulaz</string>
     <string name="newer_db_title">Vaši podaci potječu iz novije verzije</string>
-    <string name="newer_db_body">Ova je kopija Omega starija od one koja je stvorila vaše podatke, pa ih ne može sigurno otvoriti.\n\nNišta nije izbrisano — vaši su razgovori netaknuti na ovom uređaju. Ponovno instalirajte noviju verziju Omega i sve će biti tu.</string>
+    <string name="newer_db_body">Ova je kopija Omegaa starija od one koja je stvorila vaše podatke, pa ih ne može sigurno otvoriti.\n\nNišta nije izbrisano — vaši su razgovori netaknuti na ovom uređaju. Ponovno instalirajte noviju verziju Omegaa i sve će biti tu.</string>
     <string name="newer_db_versions">Ova verzija podržava format podataka %1$d</string>
     <string name="newer_db_exit">Zatvori</string>
     <string name="usage_attr_unknown_session">Model nepoznat — zapis sesije je izbrisan</string>
@@ -1698,7 +1698,7 @@
     <!-- [T-android-voice-panel] Inline voice input panel (mirrors iOS InlineVoiceInputView) -->
     <string name="voice_panel_collapse">Sklopi glasovnu ploču</string>
     <string name="voice_panel_no_engine_title">Prepoznavanje govora nije dostupno</string>
-    <string name="voice_panel_no_engine_body">Glasovni unos treba mehanizam za prepoznavanje. Uključite govornu uslugu uređaja ili postavite pružatelja transkripcije u Omega.</string>
+    <string name="voice_panel_no_engine_body">Glasovni unos treba mehanizam za prepoznavanje. Uključite govornu uslugu uređaja ili postavite pružatelja transkripcije u Omegau.</string>
     <string name="voice_panel_no_engine_open_system">Postavke uređaja</string>
     <string name="voice_panel_no_engine_open_providers">Omega pružatelji</string>
     <string name="voice_panel_expand">Proširi glasovnu ploču</string>
@@ -1773,7 +1773,7 @@
     <string name="system_permissions_a11y_row">Omega usluga pristupačnosti</string>
     <string name="system_permissions_a11y_enabled">Omogućeno — android-a11y-cli je spreman</string>
     <string name="system_permissions_a11y_disabled">Onemogućeno — dodirnite za uključivanje u Postavkama sustava</string>
-    <string name="system_permissions_a11y_footer">Potrebno alatu android-a11y-cli za čitanje stabla sučelja, slanje gesta i praćenje događaja. Bez toga Agenti ne mogu upravljati drugim aplikacijama. Na sljedećem zaslonu uključite prekidač ispod Omega.</string>
+    <string name="system_permissions_a11y_footer">Potrebno alatu android-a11y-cli za čitanje stabla sučelja, slanje gesta i praćenje događaja. Bez toga Agenti ne mogu upravljati drugim aplikacijama. Na sljedećem zaslonu uključite prekidač ispod Omegaa.</string>
     <string name="system_permissions_a11y_oem_header">Uslugu stalno nešto zaustavlja?</string>
     <string name="system_permissions_a11y_oem_footer">%1$s može prikazati \"ova usluga nije uspjela\" i zaustaviti uslugu pristupačnosti u pozadini. Dodajte aplikaciju na popis dopuštenog automatskog pokretanja i uklonite ograničenje baterije kako bi ostala povezana.</string>
     <string name="system_permissions_a11y_oem_autostart">Dodaj na popis automatskog pokretanja</string>
@@ -1781,21 +1781,20 @@
     <string name="system_permissions_a11y_oem_battery">Ukloni ograničenje pozadinskog rada / baterije</string>
     <string name="system_permissions_a11y_oem_battery_sub">Postavite potrošnju baterije na \"Bez ograničenja\"</string>
     <string name="system_permissions_a11y_restricted_header">Prekidač je zasivljen? (\"Ograničena postavka\")</string>
-    <string name="system_permissions_a11y_restricted_footer">Android blokira prekidač pristupačnosti za aplikacije instalirane iz preuzete APK datoteke. To je sigurnosna politika sustava, a ne greška Omega — s vašom instalacijom sve je u redu. Dopuštanje ograničenih postavki samo ponovno omogućuje prekidač; samo po sebi ne odobrava ništa, a i dalje sami odlučujete hoćete li uslugu uključiti.</string>
+    <string name="system_permissions_a11y_restricted_footer">Android blokira prekidač pristupačnosti za aplikacije instalirane iz preuzete APK datoteke. To je sigurnosna politika sustava, a ne greška Omegaa — s vašom instalacijom sve je u redu. Dopuštanje ograničenih postavki samo ponovno omogućuje prekidač; samo po sebi ne odobrava ništa, a i dalje sami odlučujete hoćete li uslugu uključiti.</string>
     <string name="system_permissions_a11y_restricted_manual">Dopusti ograničene postavke</string>
     <string name="system_permissions_a11y_restricted_manual_sub">Podaci o aplikaciji → izbornik ⋮ (gore desno) → Dopusti ograničene postavke</string>
     <string name="system_permissions_a11y_restricted_shizuku">Dopusti ograničene postavke putem Shizukua</string>
-    <string name="system_permissions_a11y_restricted_shizuku_sub">Jedan dodir — briše oznaku bez izlaska iz Omega</string>
+    <string name="system_permissions_a11y_restricted_shizuku_sub">Jedan dodir — briše oznaku bez izlaska iz Omegaa</string>
     <string name="system_permissions_a11y_restricted_working">Dopuštam…</string>
     <string name="system_permissions_a11y_restricted_failed">Nije uspjelo — upotrijebite ručne korake u nastavku</string>
     <string name="a11y_service_label">Omega pristupačnost</string>
-    <string name="notice_listener_label">Omega Notices</string>
-    <string name="a11y_service_description">Omogućuje Omega čitanje strukture sučelja na zaslonu, izvođenje dodira i gesta te primanje sustavskih događaja u ime Agenata koji pozivaju android-a11y-cli.</string>
-    <string name="a11y_service_summary">Pozadinski sustav za automatizaciju sučelja u Omega</string>
+    <string name="a11y_service_description">Omogućuje Omegau čitanje strukture sučelja na zaslonu, izvođenje dodira i gesta te primanje sustavskih događaja u ime Agenata koji pozivaju android-a11y-cli.</string>
+    <string name="a11y_service_summary">Pozadinski sustav za automatizaciju sučelja u Omegau</string>
     <string name="back">Natrag</string>
 
     <!-- Welcome / onboarding (T332) -->
-    <string name="sessionlist_welcome_title">Omega</string>
+    <string name="sessionlist_welcome_title">Dobro došli u Omega</string>
     <string name="sessionlist_welcome_subtitle">Vaš prvi Agent na uređaju gotovo je spreman.</string>
     <string name="sessionlist_welcome_step1_title">Dodajte pružatelja usluge</string>
     <string name="sessionlist_welcome_step1_subtitle">Postavite API ključ ili se prijavite putem OAutha</string>
@@ -1823,7 +1822,7 @@
     <string name="webapp_pin_success">Dodano na početni zaslon</string>
     <string name="webapp_source_missing_title">Izvorna datoteka više ne postoji</string>
     <string name="webapp_source_missing_body">Datoteka na kojoj se temelji ovaj prečac premještena je ili izbrisana.</string>
-    <string name="webapp_open_in_minis">Otvori u Omega</string>
+    <string name="webapp_open_in_minis">Otvori u Omegau</string>
     <!-- T-pwa-preview-polish: floating toolbar -->
     <string name="webapp_action_close">Zatvori</string>
     <string name="webapp_action_fullscreen">Cijeli zaslon</string>
@@ -1861,7 +1860,7 @@
     <string name="crash_freq_dialog_dismiss">Ne sada</string>
     <string name="crash_safe_mode_restart_needed">Omega se mora ponovno pokrenuti da dovrši oporavak. Dodirnite ikonu aplikacije ponovno.</string>
     <string name="crash_freq_email_subject">Omega izvještaj o rušenju %1$s</string>
-    <string name="crash_freq_email_body">Priložen je zip sa zapisima o rušenju. Model uređaja, verzija Omega i vremenska oznaka nalaze se unutra.</string>
+    <string name="crash_freq_email_body">Priložen je zip sa zapisima o rušenju. Model uređaja, verzija Omegaa i vremenska oznaka nalaze se unutra.</string>
     <string name="crash_freq_share_chooser">Pošalji zapise o rušenju</string>
     <string name="crash_freq_pick_files_title">Otkriveno je više nedavnih rušenja — želite li razvijatelju poslati zapise u nastavku?</string>
     <string name="crash_freq_pick_continue">Nastavi</string>
@@ -2018,7 +2017,7 @@
     <string name="selection_copy_as_markdown">Kopiraj kao Markdown</string>
     <string name="selection_copy_as_rich_text">Kopiraj kao obogaćeni tekst</string>
     <string name="selection_copy_as_plain_text">Kopiraj kao obični tekst</string>
-    <string name="chat_input_placeholder_hint_5">U Omega tipka Return može slati poruku ili umetati novi redak</string>
+    <string name="chat_input_placeholder_hint_5">U Omegau tipka Return može slati poruku ili umetati novi redak</string>
     <!-- [T-android-compact-progress] Live status while a compaction runs. -->
     <string name="compact_progress">Sažimam… proteklo %1$d s</string>
     <string name="compact_progress_split">Sažimam… %1$d s · sažimanje u dijelovima (%2$d/%3$d)</string>
@@ -2178,7 +2177,7 @@
     <string name="user_ask_seconds_left">Još %1$d s</string>
     <string name="user_ask_selected">Odabrano: %1$s</string>
     <string name="user_ask_answered_with">Odgovor: %1$s</string>
-    <string name="user_ask_left_to_minis">Prepušteno Omega</string>
+    <string name="user_ask_left_to_minis">Prepušteno Omegau</string>
     <string name="user_ask_allowed_once">Dopušteno jednom</string>
     <string name="user_ask_cancelled">Otkazano</string>
     <string name="user_ask_timed_out">Isteklo vrijeme</string>

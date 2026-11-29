@@ -10,7 +10,7 @@
   resolve the app's theme attributes — see ic_shortcut_voice_chat for the fix.
 -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@android:color/white" />
+    <background android:drawable="@color/ic_launcher_background" />
     <foreground>
         <inset
             android:drawable="@drawable/ic_shortcut_voice_chat"

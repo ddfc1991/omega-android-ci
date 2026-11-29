@@ -6,6 +6,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -142,63 +144,15 @@ private val DarkColorScheme = darkColorScheme(
 @Composable
 fun minisFabColor(): Color = LocalChatPalette.current.fabAccent
 
-// [destiny/v7] Editorial Minimalism shape scale. The V7 design uses hairline
-// dividers and flat sections instead of stacked rounded cards, so the global
-// M3 shapes are pulled in — only sheets/dialogs keep a visible corner.
+// App-wide shape system — larger corners for a modern, friendly feel
+// DropdownMenu uses extraSmall, Dialog uses extraLarge, BottomSheet uses extraLarge
 private val MinisShapes = Shapes(
-    extraSmall = RoundedCornerShape(4.dp),    // DropdownMenu, Tooltip, OutlinedTextField default
-    small = RoundedCornerShape(8.dp),         // Chip, TextField
-    medium = RoundedCornerShape(10.dp),       // Card, Snackbar
-    large = RoundedCornerShape(12.dp),        // NavigationDrawer
-    extraLarge = RoundedCornerShape(14.dp),   // Dialog, BottomSheet
+    extraSmall = RoundedCornerShape(12.dp),   // DropdownMenu, Tooltip, OutlinedTextField default
+    small = RoundedCornerShape(12.dp),        // Chip, TextField
+    medium = RoundedCornerShape(20.dp),       // Card, Snackbar
+    large = RoundedCornerShape(24.dp),        // NavigationDrawer
+    extraLarge = RoundedCornerShape(28.dp),   // Dialog, BottomSheet
 )
-
-/** [destiny/omega-skin] Material scheme derived from the user's skin. */
-fun skinColorScheme(skin: Skin) = (if (skin.isDark) darkColorScheme() else lightColorScheme()).copy(
-    primary = skin.accent,
-    onPrimary = skin.onAccent,
-    primaryContainer = skin.accent.copy(alpha = 0.18f),
-    onPrimaryContainer = skin.text,
-    secondary = skin.text2,
-    onSecondary = skin.bg,
-    tertiary = skin.accent,
-    onTertiary = skin.onAccent,
-    background = skin.bg,
-    onBackground = skin.text,
-    surface = skin.surface,
-    onSurface = skin.text,
-    surfaceVariant = skin.surface,
-    onSurfaceVariant = skin.text2,
-    outline = skin.text2.copy(alpha = 0.35f),
-    outlineVariant = skin.text2.copy(alpha = 0.18f),
-    inverseSurface = skin.text,
-    inverseOnSurface = skin.bg,
-)
-
-/** [destiny/omega-skin] Chat palette derived from the user's skin. */
-fun skinChatPalette(skin: Skin): ChatPalette {
-    // [claude] Claude skin 用专用 Claude palette（中性气泡，非 accent 色）。
-    if (skin.id == "claude") return ClaudeDarkChatPalette
-    val base = if (skin.isDark) DarkChatPalette else LightChatPalette
-    return base.copy(
-        isDark = skin.isDark,
-        background = skin.bg,
-        secondaryBg = skin.surface,
-        inputBg = skin.surface,
-        inputIconBg = skin.surface,
-        primaryText = skin.text,
-        secondaryText = skin.text2,
-        tertiaryText = skin.text2.copy(alpha = 0.6f),
-        userBubble = skin.accent,
-        toolBg = skin.surface,
-        toolCapsuleBg = skin.surface,
-        sendButton = skin.accent,
-        link = skin.accent,
-        thinking = skin.accent,
-        sheetHeaderBg = skin.surface,
-        fabAccent = skin.accent,
-    )
-}
 
 @Composable
 fun MinisTheme(
@@ -207,19 +161,38 @@ fun MinisTheme(
     // [fork/mibot-v2] Mibot design system: translucent surfaces over the
     // shared sky backdrop, brick-red accent. False = the stock palette.
     mibot: Boolean = false,
-    // [destiny/omega-skin] The selected skin drives EVERY page (Hermes frame,
-    // Mibot component pages, chat) so the whole app reads as one product.
-    skin: Skin = SkinStore.current.value,
     content: @Composable () -> Unit,
 ) {
+    // [omegabot] Omega skins drive the whole app while the glass/Mibot system is on.
+    val omegaCtx = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.remember(omegaCtx) { com.omegabot.ui.OmegaPrefs.init(omegaCtx); 0 }
+    val omegaSkin by com.omegabot.ui.OmegaPrefs.skin.collectAsState()
+    val reduceMotion = androidx.compose.runtime.remember(omegaCtx) { com.omegabot.ui.OmegaPrefs.reduceMotion(omegaCtx) }
+    val effectiveDark = if (mibot) omegaSkin.dark else darkTheme
     val colorScheme = when {
-        mibot -> skinColorScheme(skin)
+        mibot -> com.omegabot.ui.animatedScheme(com.omegabot.ui.omegaColorScheme(omegaSkin), reduceMotion)
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
     }
     val typography = if (mibot) mibotTypography(fontScale) else scaledTypography(fontScale)
     val chatPalette = when {
-        mibot -> skinChatPalette(skin)
+        // [omegabot 1.0.1] Chat follows the active Omega skin: true-black canvas
+        // on dark skins, Paper's warm white, and the skin accent (not a fixed
+        // cinnabar/purple) for send, links and highlights.
+        mibot && effectiveDark -> MibotDarkChatPalette.copy(
+            background = androidx.compose.ui.graphics.Color.Black,
+            sendButton = omegaSkin.accent,
+            link = omegaSkin.accent,
+            toastBg = omegaSkin.accent.copy(alpha = 0.18f),
+            fabAccent = omegaSkin.accent,
+        )
+        mibot -> MibotLightChatPalette.copy(
+            background = omegaSkin.bg,
+            sendButton = omegaSkin.accent,
+            link = omegaSkin.accent2,
+            toastBg = omegaSkin.accent2.copy(alpha = 0.18f),
+            fabAccent = omegaSkin.accent,
+        )
         darkTheme -> DarkChatPalette
         else -> LightChatPalette
     }
@@ -238,7 +211,9 @@ fun MinisTheme(
         CompositionLocalProvider(
             LocalChatPalette provides chatPalette,
             LocalMibotActive provides mibot,
-            LocalMibotDark provides darkTheme,
+            LocalMibotDark provides effectiveDark,
+            com.omegabot.ui.LocalOmegaSkin provides omegaSkin,
+            com.omegabot.ui.LocalReduceMotion provides reduceMotion,
             androidx.compose.ui.platform.LocalDensity provides capped,
             content = content,
         )
@@ -254,26 +229,24 @@ val LocalMibotActive = androidx.compose.runtime.staticCompositionLocalOf { false
 /** [fork/mibot-v2] Whether the app is currently rendering its dark variant. */
 val LocalMibotDark = androidx.compose.runtime.staticCompositionLocalOf { false }
 
-// [destiny/v7] Native port of the V7 design source (mibot-v7.html).
-// Editorial Minimalism: near-black #0A0A0B / ivory #F2F0EB / one copper
-// accent #C8926A, hairline dividers, flat sections, no frosted cards.
-// Light is warm porcelain #FAF9F5 with the copper pressed darker so text
-// still clears WCAG AA. Semantic colours stay muted — a status is a dot plus
-// a sentence, never a coloured badge.
+// [fork/mibot-v5] Mibot palettes — refined, restrained system.
+// Dark = neutral cool graphite (#0E1014 base, layered glass at 6–10 % white);
+// light = warm porcelain. ONE accent (deep cinnabar), used sparingly; every
+// other role is neutral. Contrast (WCAG AA, checked on the frosted card fill):
+//   light accent #AE4530 on card 5.5, white on accent 5.7, on tonal 4.8
+//   dark  accent #E07E66 on glass 5.5, #1A0F0B on accent 6.6
+//   onSurfaceVariant: light #5C606A 6.1, dark #9EA3AD 6.2
+// `background` stays transparent so every stock Scaffold shows the shared
+// backdrop; cards/sheets are frosted and dialogs stay opaque.
 object MibotPalette {
-    // [destiny/omega-hermes-unify] Hermes HQ accent everywhere: iOS blue.
-    // Was Mibot's cinnabar/tan, which read as a different app next to the
-    // Hermes-black main frame.
-    val AccentLight = Color(0xFF007AFF)
-    val AccentDark = Color(0xFF0A84FF)
+    val AccentLight = Color(0xFFAE4530)
+    val AccentDark = Color(0xFFE07E66)
     val InkLight = Color(0xFF1B1D22)
     val InkMutedLight = Color(0xFF5C606A)
-    val InkDark = Color(0xFFF2F0EB)
-    val InkMutedDark = Color(0xFFA3A099)
-    val Porcelain = Color(0xFFFAF9F5)
-    val Graphite = Color(0xFF0A0A0B)
-    val HairlineDark = Color(0xFF26262C)
-    val HairlineLight = Color(0xFFD8D3C9)
+    val InkDark = Color(0xFFE8EAEE)
+    val InkMutedDark = Color(0xFF9EA3AD)
+    val Porcelain = Color(0xFFF3F0EA)
+    val Graphite = Color(0xFF0E1014)
     // Muted semantic colours (text-safe on the card fill in each theme).
     val SuccessLight = Color(0xFF456E53)
     val WarnLight = Color(0xFF87591A)
@@ -296,19 +269,21 @@ val MibotLightColorScheme = lightColorScheme(
     onTertiary = Color.White,
     tertiaryContainer = Color(0xFFE2E7EC),
     onTertiaryContainer = Color(0xFF17232D),
-    background = MibotPalette.Porcelain,
+    background = Color.Transparent,
     onBackground = MibotPalette.InkLight,
-    surface = MibotPalette.Porcelain,
+    // [fork/frost] was 0x8C (0.55): stock Surfaces / sheets / pills read as
+    // see-through over the sky; now ≥ the frost scrim so text stays legible.
+    surface = Color(0xC7FFFFFF),
     onSurface = MibotPalette.InkLight,
-    surfaceVariant = Color(0xFFF3F1EB),
+    surfaceVariant = Color(0xD9FFFFFF),
     onSurfaceVariant = MibotPalette.InkMutedLight,
-    surfaceContainerLowest = MibotPalette.Porcelain,
-    surfaceContainerLow = Color(0xFFF6F4EF),
-    surfaceContainer = Color(0xFFF3F1EB),
-    surfaceContainerHigh = Color(0xFFEDEAE3),
-    surfaceContainerHighest = Color(0xFFE7E3DA),
-    outline = MibotPalette.HairlineLight,
-    outlineVariant = MibotPalette.HairlineLight,
+    surfaceContainerLowest = Color(0xC7FFFFFF),
+    surfaceContainerLow = Color(0xE0FCFBF9),
+    surfaceContainer = Color(0xEDFAF9F6),
+    surfaceContainerHigh = Color(0xF5F7F5F1),
+    surfaceContainerHighest = Color(0xFFF1EEE9),
+    outline = Color(0xFF9EA1A8),
+    outlineVariant = Color(0x2E1B1D22),
     inverseSurface = Color(0xFF26282D),
     inverseOnSurface = Color(0xFFF1EFEB),
     error = MibotPalette.ErrorLight,
@@ -327,32 +302,22 @@ val MibotDarkColorScheme = darkColorScheme(
     onTertiary = Color(0xFF15202A),
     tertiaryContainer = Color(0xFF243039),
     onTertiaryContainer = Color(0xFFDCE5EC),
-    background = MibotPalette.Graphite,
+    background = Color.Transparent,
     onBackground = MibotPalette.InkDark,
-    surface = Color(0xFF131316),
+    surface = Color(0xB80E1014), // [fork/frost] was 0x8C
     onSurface = MibotPalette.InkDark,
-    surfaceVariant = Color(0xFF1A1A1E),
+    surfaceVariant = Color(0xCC1A1C21),
     onSurfaceVariant = MibotPalette.InkMutedDark,
-    surfaceContainerLowest = MibotPalette.Graphite,
-    surfaceContainerLow = Color(0xFF101013),
-    surfaceContainer = Color(0xFF131316),
-    surfaceContainerHigh = Color(0xFF1A1A1E),
-    surfaceContainerHighest = Color(0xFF222226),
-    outline = MibotPalette.HairlineDark,
-    outlineVariant = MibotPalette.HairlineDark,
+    surfaceContainerLowest = Color(0xB80B0C10),
+    surfaceContainerLow = Color(0xE0181A1F),
+    surfaceContainer = Color(0xEB1B1D22),
+    surfaceContainerHigh = Color(0xF2212328),
+    surfaceContainerHighest = Color(0xFF282A30),
+    outline = Color(0xFF7E838D),
+    outlineVariant = Color(0x29FFFFFF),
     inverseSurface = MibotPalette.InkDark,
     inverseOnSurface = Color(0xFF1A1C21),
     error = MibotPalette.ErrorDark,
-)
-
-// [destiny/omega-hermes-chat] Hermes HQ accent (iOS blue #0A84FF) replacing
-// Mibot's cinnabar for the full-screen chat page, so the "选择模型" chip and
-// any other MaterialTheme.primary element inside chat reads Hermes blue.
-val HermesDarkColorScheme = MibotDarkColorScheme.copy(
-    primary = Color(0xFF0A84FF),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFF0A3A66),
-    onPrimaryContainer = Color(0xFFFFFFFF),
 )
 
 /**
@@ -394,10 +359,10 @@ private fun TextStyle.bidi(): TextStyle =
     copy(textDirection = TextDirection.Content, textAlign = TextAlign.Left)
 
 /**
- * [destiny/v7] Native port of the V7 type scale. Hierarchy comes from a wide
- * weight spread (29/700, 21/650, 16/600, 14/400, 10/650) rather than from
- * eleven nearly identical font sizes. The user's font-size setting still
- * scales it and MIBOT_MAX_FONT_SCALE still caps it.
+ * [fork/mibot-v3] Compact Mibot type scale (see MibotType): body 14–14.5sp,
+ * secondary 12–12.5sp, titles 15–18sp, headlines 20–24sp. One family (system
+ * sans → Roboto / Noto Sans CJK SC), weights 400/500/600. The user's font-size
+ * setting still scales it.
  */
 private fun mibotTypography(factor: Float): Typography {
     val base = Typography()
@@ -407,24 +372,23 @@ private fun mibotTypography(factor: Float): Typography {
     ).scale(factor).bidi()
     val n = androidx.compose.ui.text.font.FontWeight.Normal
     val md = androidx.compose.ui.text.font.FontWeight.Medium
-    val sb = androidx.compose.ui.text.font.FontWeight(650)
-    val b = androidx.compose.ui.text.font.FontWeight.Bold
+    val sb = androidx.compose.ui.text.font.FontWeight.SemiBold
     return Typography(
-        displayLarge = base.displayLarge.m(29f, 36f, b),
-        displayMedium = base.displayMedium.m(26f, 33f, b),
-        displaySmall = base.displaySmall.m(23f, 30f, sb),
-        headlineLarge = base.headlineLarge.m(21f, 28f, sb),
-        headlineMedium = base.headlineMedium.m(19f, 26f, sb),
-        headlineSmall = base.headlineSmall.m(17f, 24f, sb),
-        titleLarge = base.titleLarge.m(16f, 22f, md),
+        displayLarge = base.displayLarge.m(34f, 40f, n),
+        displayMedium = base.displayMedium.m(30f, 36f, n),
+        displaySmall = base.displaySmall.m(26f, 32f, n),
+        headlineLarge = base.headlineLarge.m(24f, 30f, sb),
+        headlineMedium = base.headlineMedium.m(22f, 28f, sb),
+        headlineSmall = base.headlineSmall.m(20f, 26f, sb),
+        titleLarge = base.titleLarge.m(17f, 23f, sb),
         titleMedium = base.titleMedium.m(14.5f, 20f, md),
         titleSmall = base.titleSmall.m(13.5f, 19f, md),
         bodyLarge = base.bodyLarge.m(14f, 20f, n),
         bodyMedium = base.bodyMedium.m(14f, 20f, n),
-        bodySmall = base.bodySmall.m(12.5f, 17f, n),
-        labelLarge = base.labelLarge.m(13f, 18f, md),
-        labelMedium = base.labelMedium.m(11.5f, 16f, md),
-        labelSmall = base.labelSmall.m(10f, 14f, sb),
+        bodySmall = base.bodySmall.m(12f, 17f, n),
+        labelLarge = base.labelLarge.m(13.5f, 18f, md),
+        labelMedium = base.labelMedium.m(12f, 16f, md),
+        labelSmall = base.labelSmall.m(11f, 15f, md),
     )
 }
 

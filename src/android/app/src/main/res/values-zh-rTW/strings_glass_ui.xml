@@ -16,7 +16,7 @@
     <string name="glass_report_bug">一鍵回報 Bug</string>
     <string name="glass_coming_soon">即將推出</string>
     <string name="glass_bots_desc">用自然語言或角色卡建立 Bot，並讓它們在群聊中協作。</string>
-    <string name="glass_feed_desc">Destiny 根據你的興趣整理並排序的一條動態流，每則都可以按讚、討論或刪除。</string>
+    <string name="glass_feed_desc">Omega 根據你的興趣整理並排序的一條動態流，每則都可以按讚、討論或刪除。</string>
     <string name="glass_backdrop_title">背景與毛玻璃</string>
     <string name="glass_backdrop_subtitle">毛玻璃側邊欄、照片或氛圍背景</string>
     <string name="glass_enable">毛玻璃介面</string>
@@ -31,7 +31,7 @@
     <string name="glass_pick_photo">選擇照片…</string>
     <string name="glass_dim">背景暗度</string>
     <string name="glass_photo_failed">無法載入該圖片</string>
-    <string name="glass_bug_subject">Destiny 問題回報</string>
+    <string name="glass_bug_subject">Omega 問題回報</string>
     <string name="glass_bug_chooser">傳送問題回報</string>
     <string name="glass_bug_body_hint">請描述發生了什麼：</string>
     <string name="glass_tab_ideas">點子</string>

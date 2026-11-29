@@ -210,7 +210,7 @@ fun MailLedgerScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                 Box(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(8.dp)).background(MibotTokens.tile()).padding(10.dp)) { Mono(cliOut) }
             }
         }
-        MibotFootnote("临时邮箱平台只能收信；公开收件箱（Maildrop / Inboxes / TempMail.plus）任何人都能读，别用于重要账号。有的服务会拒绝一次性邮箱域名，Mibot 会如实告诉你。不解验证码，不接短信接码平台。")
+        MibotFootnote("临时邮箱平台只能收信；公开收件箱（Maildrop / Inboxes / TempMail.plus）任何人都能读，别用于重要账号。有的服务会拒绝一次性邮箱域名，Omega 会如实告诉你。不解验证码，不接短信接码平台。")
     }
 }
 

@@ -118,6 +118,151 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
     /** 「用电脑启动」的脚本:跟着助手在不在重写。 */
     val usbScript = UsbStartScript(app, hub)
 
+    /**
+     * [omegabot 1.0.2] Outcome of one Shizuku launch attempt. [reason] is a short
+     * Chinese sentence for the UI (empty when [ok]); [stage] is the last step
+     * reached, also written to the 诊断日志.
+     */
+    data class HelperLaunchResult(val ok: Boolean, val reason: String, val stage: String)
+
+    /** Kept for existing callers: true when the helper handed its binder over. */
+    suspend fun launchHelperViaShizuku(): Boolean = launchHelperViaShizukuDetailed().ok
+
+    /**
+     * [omegabot 1.0.2] Start the built-in helper as the shell user (uid 2000) through
+     * Shizuku: `sh -c 'id -u; read n; (echo $n | CLASSPATH=<apk> setsid app_process
+     * /system/bin --nice-name=<pkg>:helper com.mibot.shell.HelperMain <pkg> <uid> <pin> &); read _'`.
+     * The one-time nonce is written to stdin only after the shell printed 2000; the
+     * helper then calls our `<pkg>.helper` provider and [hub] gets its binder.
+     *
+     * Always returns within [deadlineMs] (+~3 s for the failure probe): every
+     * blocking Shizuku/binder/pipe call runs on its own daemon thread, so a call
+     * that never returns cannot pin the caller (runInterruptible cannot interrupt
+     * a binder transaction or a pipe read). On a handoff timeout a second
+     * short-lived Shizuku process probes why: SELinux mode, whether the APK is
+     * readable by shell, and whether the entry class loads in app_process
+     * (a ClassNotFoundException was the 1.0.1 root cause).
+     */
+    suspend fun launchHelperViaShizukuDetailed(deadlineMs: Long = 8_000L): HelperLaunchResult = withContext(Dispatchers.IO) {
+        val diag = com.omegabot.diag.OmegaDiagLog
+        diag.init(app)
+        if (hub.shell.value != null) return@withContext HelperLaunchResult(true, "", "already_running")
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        fun left() = deadlineMs - (android.os.SystemClock.elapsedRealtime() - t0)
+        fun fail(stage: String, reason: String, extra: String = ""): HelperLaunchResult {
+            lastHelperLaunchStage = "shizuku_$stage"
+            diag.log("helper", "FAIL stage=$stage reason=$reason ${extra.take(1500)}".trim())
+            return HelperLaunchResult(false, reason, stage)
+        }
+        diag.log("helper", "launch via Shizuku: sdk=${Build.VERSION.SDK_INT} appUid=${Process.myUid()} apk=${app.applicationInfo.sourceDir}")
+        val ping = runCatching { rikka.shizuku.Shizuku.pingBinder() }.getOrDefault(false)
+        if (!ping) return@withContext fail("no_binder", "Shizuku 没有在运行：打开 Shizuku 应用，用无线调试重新启动它")
+        val perm = runCatching { rikka.shizuku.Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED }.getOrDefault(false)
+        if (!perm) return@withContext fail("no_permission", "Omega 还没有获得 Shizuku 授权")
+        val serverUid = runCatching { rikka.shizuku.Shizuku.getUid() }.getOrDefault(-1)
+        val serverVer = runCatching { rikka.shizuku.Shizuku.getVersion() }.getOrDefault(-1)
+        diag.log("helper", "shizuku server uid=$serverUid version=$serverVer")
+        if (serverUid == 0) {
+            // Root-mode Shizuku: its processes are uid 0 and the helper handoff only accepts
+            // uid 2000. Drop to shell with su when the device has it.
+            diag.log("helper", "Shizuku runs as root; will wrap the launch in su 2000")
+        } else if (serverUid != -1 && serverUid != HelperHandoff.SHELL_UID) {
+            return@withContext fail("server_uid", "Shizuku 以 uid $serverUid 运行，手机助手需要 adb（shell，uid 2000）模式的 Shizuku")
+        }
+        val pin = runCatching { ownCertPin(app) }.getOrElse { return@withContext fail("cert", "读不到 Omega 自己的签名证书：${it.message}") }
+        val inner = HelperHandoff.rootCommand(app.applicationInfo.sourceDir, app.packageName, Process.myUid(), pin)
+        val command = if (serverUid == 0) "su 2000 -c " + shQuote(inner) else inner
+        lastHelperLaunchStage = "shizuku_spawning"
+        val p = onDaemon(2_500L) { shizukuNewProcess(arrayOf("sh", "-c", command)) }
+            .getOrElse { return@withContext fail("spawn", "Shizuku 没能启动进程（${it.javaClass.simpleName}：${it.message ?: "超时"}）。请把 Shizuku 更新到 13 以上") }
+        val before = hub.shell.value
+        var stdin: java.io.OutputStream? = null
+        try {
+            lastHelperLaunchStage = "shizuku_reading_uid"
+            val uid = onDaemon(minOf(4_000L, left().coerceAtLeast(500))) { RootShell.readUid(p, 3_800L) }.getOrNull()
+            diag.log("helper", "shell uid read: $uid (${android.os.SystemClock.elapsedRealtime() - t0} ms)")
+            if (uid == null) {
+                val err = onDaemon(800L) { p.errorStream.bufferedReader().readText() }.getOrNull().orEmpty()
+                return@withContext fail("uid_timeout", if (serverUid == 0) "Shizuku 是 root 模式，但 su 2000 没有响应" else "Shizuku 起的 shell 没有回应（4 秒内没读到 uid）", err)
+            }
+            if (uid != HelperHandoff.SHELL_UID) {
+                return@withContext fail("wrong_uid", "Shizuku 的进程身份是 uid $uid，手机助手只接受 shell（uid 2000）。请用无线调试（adb）方式启动 Shizuku")
+            }
+            lastHelperLaunchStage = "shizuku_writing_nonce"
+            // ONE stream object: every Process.getOutputStream() on a Shizuku process is a fresh
+            // binder call and a fresh fd; writing to one and closing another (1.0.1) left the
+            // pipe open forever.
+            val nonceLine = HelperHandoff.stdinLine(hub.issueLaunchNonce())
+            onDaemon(1_500L) { val o = p.outputStream; o.write(nonceLine); o.flush(); stdin = o }
+                .getOrElse { return@withContext fail("nonce", "没能把启动口令交给助手：${it.message}") }
+            lastHelperLaunchStage = "shizuku_waiting_handoff"
+            val wait = left().coerceAtLeast(1_000L)
+            val got = withTimeoutOrNull(wait) { hub.shell.first { s -> s != null && s !== before } } != null
+            diag.log("helper", "handoff ${if (got) "received" else "timeout"} after ${android.os.SystemClock.elapsedRealtime() - t0} ms, lastRejection=${hub.lastHandoffRejection}")
+            if (got) {
+                lastHelperLaunchStage = "shizuku_handoff_received"
+                return@withContext HelperLaunchResult(true, "", "handoff_received")
+            }
+            val rejected = hub.lastHandoffRejection
+            if (rejected != null) return@withContext fail("rejected", "助手启动了，但交接被拒绝（$rejected）。重开 Omega 后再试一次")
+            val probe = probeHelperFailure(serverUid == 0)
+            return@withContext fail("handoff_timeout", probe.first, probe.second)
+        } finally {
+            val o = stdin
+            onDaemon(1_000L) { runCatching { o?.close() }; runCatching { p.waitFor(300, TimeUnit.MILLISECONDS) }; Unit }
+        }
+    }
+
+    /** Why did the helper not hand off? Runs one bounded Shizuku process and classifies its output. */
+    private fun probeHelperFailure(viaSu: Boolean): Pair<String, String> {
+        val apk = app.applicationInfo.sourceDir
+        val script = "echo selinux=\$(getenforce 2>&1); id; ls -l ${shQuote(apk)} 2>&1; " +
+            "CLASSPATH=${shQuote(apk)} app_process /system/bin ${HelperHandoff.HELPER_CLASS} </dev/null 2>&1 | head -n 12; echo exit=\$?"
+        val cmd = if (viaSu) "su 2000 -c " + shQuote(script) else script
+        val out = runCatching {
+            onDaemon(3_000L) {
+                val p = shizukuNewProcess(arrayOf("sh", "-c", cmd))
+                val text = p.inputStream.bufferedReader().readText()
+                runCatching { p.waitFor(200, TimeUnit.MILLISECONDS) }
+                text
+            }.getOrThrow()
+        }.getOrElse { "probe failed: ${it.javaClass.simpleName} ${it.message}" }
+        com.omegabot.diag.OmegaDiagLog.log("helper", "probe output:\n$out")
+        val reason = when {
+            out.contains("ClassNotFoundException") || out.contains("NoClassDefFoundError") ->
+                "手机助手的入口类加载失败（ClassNotFound）。这是安装包问题，请更新 Omega"
+            out.contains("No such file") || (out.contains("Permission denied") && out.contains(apk)) ->
+                "shell 读不到 Omega 的安装包（${apk.substringAfterLast('/')}），请重新安装 Omega 后再试"
+            out.contains("avc:") || out.contains("Permission denied") ->
+                "系统 SELinux 拦下了手机助手（${out.lineSequence().firstOrNull { it.startsWith("selinux=") }?.removePrefix("selinux=") ?: "未知模式"}）"
+            out.startsWith("probe failed") -> "手机助手 10 秒内没有回连，诊断进程也没能运行"
+            else -> "手机助手 10 秒内没有回连 Omega。可在 设置 → 诊断日志 导出详情"
+        }
+        return reason to out
+    }
+
+    /** Shizuku.newProcess is private in API 13; it is the documented-but-hidden way to spawn as the Shizuku uid. */
+    private fun shizukuNewProcess(cmd: Array<String>): java.lang.Process {
+        val m = rikka.shizuku.Shizuku::class.java.getDeclaredMethod(
+            "newProcess", Array<String>::class.java, Array<String>::class.java, String::class.java,
+        )
+        m.isAccessible = true
+        return m.invoke(null, cmd, null, null) as? java.lang.Process
+            ?: throw IllegalStateException("newProcess returned null")
+    }
+
+    /** Run [block] on its own daemon thread and give up after [timeoutMs] (the thread may linger; we do not wait for it). */
+    private fun <T> onDaemon(timeoutMs: Long, block: () -> T): Result<T> = runCatching {
+        try {
+            RootShell.onThread(block).get(timeoutMs, TimeUnit.MILLISECONDS)
+        } catch (e: ExecutionException) {
+            val c = e.cause
+            throw if (c is java.lang.reflect.InvocationTargetException) (c.targetException ?: c) else (c ?: e)
+        }
+    }
+
+    private fun shQuote(s: String) = "'" + s.replace("'", "'\\''") + "'"
+
     /** 有人要用助手却没有:看门狗起一个(配对过才行),脚本也备好给电脑用。 */
     fun need() {
         engine.need()
