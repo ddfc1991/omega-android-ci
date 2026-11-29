@@ -471,6 +471,7 @@ fun VdScreen(onBack: () -> Unit) {
                                 previewLoading = sid
                                 val jpg = runCatching { VdScreenPool.screenshot(sid, 720) }.getOrNull()
                                 previewBmp = jpg?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }
+                                if (previewBmp != null) previewId = sid
                                 previewLoading = if (previewBmp == null) -2 else -1
                             }
                         })
