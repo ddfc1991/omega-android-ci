@@ -276,6 +276,14 @@ class MinisApp : Application(), ImageLoaderFactory, WebOwner, MikaHost, com.mibo
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
+        // [omega-1.0.2] Install the process-wide UI text source before anything
+        // can call com.mibot.i18n.tr(). Nothing installed it after the merge, so
+        // the first tr() call (ParallelCapability.detect via the 多屏 tab's
+        // MikovaDisplayManager.maxScreens) threw "UiText.source is not installed".
+        // Done here (not onCreate) so it also holds in the safe-mode early return
+        // and in every secondary process (:acra etc.). Resources are read on each
+        // call, so a language switch is picked up.
+        com.mibot.i18n.UiText.source = com.mibot.i18n.ResourceTexts { this.resources }
         // T283: install ACRA before any app-level singleton runs so a crash
         // anywhere from onCreate forward is captured. CrashFileSender
         // (registered via META-INF/services/org.acra.sender.ReportSenderFactory)

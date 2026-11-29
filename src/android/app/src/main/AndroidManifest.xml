@@ -713,9 +713,15 @@
             android:exported="false" />
         <provider
             android:name="com.mibot.cap.phone.shell.HandoffProvider"
-            android:authorities="${applicationId}.handoff"
-            android:exported="false"
+            android:authorities="${applicationId}.helper"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"
             android:grantUriPermissions="true" />
+        <!-- [omegabot 1.0.2] Authority must be HelperHandoff.authority(pkg) = "<pkg>.helper"
+             (the merge left ".handoff", so the helper's getContentProviderExternal found
+             nothing and it exited with status 1). Exported so the shell-uid helper may
+             open it; INTERACT_ACROSS_USERS_FULL (shell/system only) keeps normal apps out,
+             and HelperHub.offer still requires uid 2000 + the one-time nonce. -->
         <receiver
             android:name="com.mibot.cap.phone.setup.BootRestoreHandler"
             android:exported="false">

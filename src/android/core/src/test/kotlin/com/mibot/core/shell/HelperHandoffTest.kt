@@ -215,7 +215,7 @@ class HelperHandoffTest {
         // 等 setsid 生效再返回,并说清结果和怎么确认
         assertTrue(script.contains("\nsleep 2\n"))
         assertTrue(script.contains("if pidof 'com.mibot:helper' >/dev/null 2>&1; then"))
-        assertTrue(script.contains("Mika helper starting... Open Mika to confirm"))
+        assertTrue(script.contains("Omega helper starting... Open Omega to confirm"))
         assertTrue(script.contains("adb shell sh /sdcard/Android/data/com.mibot/files/usb-start.sh"))
         assertTrue(script.endsWith("fi\n"))
     }
