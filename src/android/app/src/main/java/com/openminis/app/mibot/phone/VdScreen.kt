@@ -118,6 +118,15 @@ fun VdScreen(onBack: () -> Unit) {
     val source by VdController.previewSource.collectAsState()
     val frame by source.collectAsState()
 
+    // [fork/vd-pool-ui] Pool screen state (real API: VdScreenPool object)
+    val poolIds by VdScreenPool.ids.collectAsState()
+    val poolActive by VdScreenPool.activeId.collectAsState()
+    var poolMsg by remember { mutableStateOf<String?>(null) }
+    var poolPkg by remember { mutableStateOf("") }
+    var previewBmp by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var previewId by remember { mutableIntStateOf(-1) }
+    var previewLoading by remember { mutableIntStateOf(-1) }
+
     // Re-read the system toggles whenever the page resumes.
     var tick by remember { mutableIntStateOf(0) }
     val owner = LocalLifecycleOwner.current
@@ -420,8 +429,97 @@ fun VdScreen(onBack: () -> Unit) {
             "Safety: only Mibot's own hidden display is ever touched — never your screen (display 0); apps you are using aren't pulled away; payment, login, password and code steps ask first; stop any time from the notification. Adapted from Mika (Apache-2.0).",
         ))
 
+        // ---------------------------------------------------------- pool
+        MibotSectionHeader(t("多屏池", "Screen pool"))
+        MibotCard(padding = androidx.compose.foundation.layout.PaddingValues(MibotSpace.M)) {
+            Text(
+                t("主屏之外的额外隐藏屏，每块屏可独立运行一个 app，互不干扰；上限 ${VdScreenPool.MAX_SCREENS} 块。",
+                  "Extra hidden displays besides the primary one — each runs its own app independently; up to ${VdScreenPool.MAX_SCREENS}."),
+                fontSize = MibotType.Secondary, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(MibotSpace.M))
+            if (poolIds.isEmpty()) {
+                Text(t("还没有池屏，点下方「新建」创建", "No pool screens yet — tap Create below"),
+                    fontSize = MibotType.Secondary, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                poolIds.forEach { sid ->
+                    val isActive = sid == poolActive
+                    val top = remember(tick, poolIds) { runCatching { VdScreenPool.topActivity(ctx, sid) }.getOrNull() }
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("屏 #$sid", fontSize = MibotType.Body, color = MaterialTheme.colorScheme.onSurface)
+                                if (isActive) {
+                                    Spacer(Modifier.width(6.dp))
+                                    StatusChip(t("活动", "active"), ChipKind.OK)
+                                }
+                            }
+                            Text(top ?: t("空闲", "idle"), fontSize = MibotType.Secondary,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (!isActive) {
+                            MibotButton(t("选中", "Select"), tonal = true, onClick = {
+                                poolMsg = VdScreenPool.select(sid)
+                            })
+                            Spacer(Modifier.width(6.dp))
+                        }
+                        MibotButton(t("预览", "View"), tonal = true, onClick = {
+                            scope.launch {
+                                previewLoading = sid
+                                val jpg = runCatching { VdScreenPool.screenshot(sid, 720) }.getOrNull()
+                                previewBmp = jpg?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }
+                                previewLoading = if (previewBmp == null) -2 else -1
+                            }
+                        })
+                        Spacer(Modifier.width(6.dp))
+                        MibotButton(t("关闭", "Close"), onClick = {
+                            if (previewBmp != null && previewId == sid) { previewBmp = null; previewId = -1 }
+                            poolMsg = VdScreenPool.close(sid)
+                        })
+                    }
+                }
+            }
+            Spacer(Modifier.height(MibotSpace.S))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MibotButton(t("新建屏", "Create"), onClick = {
+                    scope.launch { poolMsg = VdScreenPool.create(ctx) }
+                })
+                Spacer(Modifier.width(MibotSpace.S))
+                Box(Modifier.weight(1f)) { SmallField(poolPkg, { poolPkg = it }, t("包名，如 com.android.settings", "package, e.g. com.android.settings")) }
+                Spacer(Modifier.width(MibotSpace.S))
+                MibotButton(t("启动", "Launch"), enabled = poolActive != -1 && poolPkg.isNotBlank(), onClick = {
+                    scope.launch { poolMsg = VdScreenPool.launch(ctx, poolActive, poolPkg.trim()) }
+                })
+            }
+            if (previewBmp != null) {
+                Spacer(Modifier.height(MibotSpace.M))
+                Text(t("屏 #$previewId 预览", "Preview of screen #$previewId"), fontSize = MibotType.Secondary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(4.dp))
+                val bmp = previewBmp
+                if (bmp != null && !bmp.isRecycled) {
+                    Image(bmp.asImageBitmap(), null, Modifier.fillMaxWidth().clip(RoundedCorner),
+                        contentScale = ContentScale.FillWidth)
+                }
+            } else if (previewLoading > 0) {
+                Text(t("正在截取屏 #$previewLoading…", "Capturing screen #$previewLoading…"), fontSize = MibotType.Secondary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else if (previewLoading == -2) {
+                Text(t("该屏还没有画面", "No frame on that screen yet"), fontSize = MibotType.Secondary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            poolMsg?.let {
+                Spacer(Modifier.height(MibotSpace.S))
+                Text(it, fontSize = MibotType.Secondary, fontFamily = FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+
         // ---------------------------------------------------------- log
-        MibotSectionHeader(t("日志", "Log"))
+
         MibotCard(padding = androidx.compose.foundation.layout.PaddingValues(MibotSpace.M)) {
             if (log.isEmpty()) {
                 Text(t("还没有记录", "Nothing yet"), fontSize = MibotType.Secondary, color = MaterialTheme.colorScheme.onSurfaceVariant)
