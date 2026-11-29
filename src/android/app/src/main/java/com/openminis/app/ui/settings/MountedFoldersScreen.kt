@@ -160,7 +160,7 @@ fun MountedFoldersScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            com.omegabot.ui.OmegaAppBar(
                 title = { Text(stringResource(R.string.settings_mount_external_folders)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -263,7 +263,7 @@ fun MountedFoldersScreen(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
                                         .background(MaterialTheme.colorScheme.errorContainer)
                                         .padding(horizontal = 16.dp),
                                     contentAlignment = Alignment.CenterEnd,
@@ -279,7 +279,7 @@ fun MountedFoldersScreen(
                         ) {
                             Surface(
                                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 MountRow(entry = entry, onClick = { onMountClick(entry.id) })
@@ -290,7 +290,7 @@ fun MountedFoldersScreen(
                         item {
                             Text(
                                 text = stringResource(R.string.mount_folders_limit_reached),
-                                color = Color(0xFFFF9500),
+                                color = com.omegabot.ui.OmegaTokens.warn,
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
                             )
@@ -410,7 +410,7 @@ private fun InfoBanner() {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp)
-            .clip(RoundedCornerShape(12.dp)),
+            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)),
     ) {
         Text(
             text = stringResource(R.string.mount_folders_info_banner),
@@ -429,7 +429,7 @@ private fun AllFilesAccessBanner(onClick: () -> Unit) {
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .padding(bottom = 12.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
             .clickable(onClick = onClick),
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -520,7 +520,7 @@ private fun ListHeader(count: Int, atCapacity: Boolean) {
         Text(
             text = "$count / ${MountedFoldersStore.MAX_MOUNTS}",
             style = MaterialTheme.typography.labelSmall,
-            color = if (atCapacity) Color(0xFFFF9500) else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (atCapacity) com.omegabot.ui.OmegaTokens.warn else MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = FontFamily.Monospace,
         )
     }
@@ -541,7 +541,7 @@ private fun MountRow(
         Icon(
             imageVector = Icons.Outlined.Folder,
             contentDescription = null,
-            tint = Color(0xFF007AFF),
+            tint = com.omegabot.ui.OmegaTokens.accent,
             modifier = Modifier.size(28.dp),
         )
         Spacer(Modifier.width(12.dp))
@@ -589,9 +589,9 @@ private fun MountRow(
 @Composable
 private fun AccessBadge(entry: MountedFoldersStore.Entry) {
     val (text, color) = when {
-        !entry.isWritable -> stringResource(R.string.mount_badge_readonly) to Color(0xFFFF9500)
-        !entry.userAllowWrite -> stringResource(R.string.mount_badge_locked) to Color(0xFFAF52DE)
-        else -> stringResource(R.string.mount_badge_rw) to Color(0xFF34C759)
+        !entry.isWritable -> stringResource(R.string.mount_badge_readonly) to com.omegabot.ui.OmegaTokens.warn
+        !entry.userAllowWrite -> stringResource(R.string.mount_badge_locked) to com.omegabot.ui.OmegaTokens.accent2
+        else -> stringResource(R.string.mount_badge_rw) to com.omegabot.ui.OmegaTokens.ok
     }
     Surface(
         shape = RoundedCornerShape(8.dp),

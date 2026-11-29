@@ -78,7 +78,7 @@ fun BackdropSettingsScreen(onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            com.omegabot.ui.OmegaAppBar(
                 title = { Text(stringResource(R.string.glass_backdrop_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -100,7 +100,7 @@ fun BackdropSettingsScreen(onBack: () -> Unit) {
                 Modifier
                     .fillMaxWidth()
                     .height(180.dp)
-                    .clip(RoundedCornerShape(24.dp)),
+                    .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Large)),
             ) {
                 GlassStyleTheme { GlassScreenBackdrop() }
             }
@@ -164,7 +164,7 @@ private fun ChoiceRow(selected: Boolean, title: Int, desc: Int, onClick: () -> U
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

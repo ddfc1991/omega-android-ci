@@ -93,7 +93,7 @@ fun MountDetailScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            com.omegabot.ui.OmegaAppBar(
                 title = { Text(stringResource(R.string.mount_detail_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -159,7 +159,7 @@ fun MountDetailScreen(
             Spacer(Modifier.height(20.dp))
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
@@ -190,7 +190,7 @@ fun MountDetailScreen(
             Spacer(Modifier.height(20.dp))
             ActionRow(
                 icon = Icons.Outlined.Folder,
-                tint = Color(0xFF007AFF),
+                tint = com.omegabot.ui.OmegaTokens.accent,
                 label = stringResource(R.string.mount_detail_browse_files),
                 onClick = onBrowseFiles,
             )
@@ -240,7 +240,7 @@ fun MountDetailScreen(
 private fun HeaderCard(entry: MountedFoldersStore.Entry) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -251,7 +251,7 @@ private fun HeaderCard(entry: MountedFoldersStore.Entry) {
                 modifier = Modifier
                     .size(36.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFFFF9500)),
+                    .background(com.omegabot.ui.OmegaTokens.warn),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -303,7 +303,7 @@ private fun ActionRow(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),

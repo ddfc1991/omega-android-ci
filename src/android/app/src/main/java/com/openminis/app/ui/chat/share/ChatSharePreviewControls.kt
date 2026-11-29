@@ -212,7 +212,7 @@ internal fun ChatShareToast(message: ChatShareToastMessage?, onDone: (ChatShareT
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .widthIn(max = 520.dp)
-                .clip(RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card))
                 .background(Color.Black.copy(alpha = 0.8f))
                 .padding(horizontal = 16.dp, vertical = 10.dp),
         ) {

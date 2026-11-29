@@ -95,14 +95,14 @@ internal fun ChatSearchBar(controller: ChatSearchController, modifier: Modifier 
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .padding(bottom = 6.dp)
-                    .background(ChatColors.toolCapsuleBg, RoundedCornerShape(12.dp))
+                    .background(ChatColors.toolCapsuleBg, RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
                     .padding(horizontal = 12.dp, vertical = 5.dp),
             )
         }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(ChatColors.inputBg, RoundedCornerShape(20.dp))
+                .background(ChatColors.inputBg, RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card))
                 .padding(start = 12.dp, end = 4.dp)
                 .height(52.dp),
             verticalAlignment = Alignment.CenterVertically,

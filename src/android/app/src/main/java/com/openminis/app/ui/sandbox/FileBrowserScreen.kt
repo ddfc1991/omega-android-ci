@@ -117,7 +117,7 @@ fun FileBrowserScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            com.omegabot.ui.OmegaAppBar(
                 title = { Text(stringResource(R.string.filebrowser_title)) },
                 navigationIcon = {
                     IconButton(onClick = handleBack) {

@@ -68,7 +68,7 @@ fun ScheduledTaskRunsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            com.omegabot.ui.OmegaAppBar(
                 title = {
                     Column {
                         Text(

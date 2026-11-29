@@ -163,7 +163,7 @@ fun UnifiedModelPickerSheet(
     }
 
     val cardColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    val cardShape = RoundedCornerShape(14.dp)
+    val cardShape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -347,7 +347,7 @@ fun UnifiedModelPickerSheet(
                                     if (groupSelected) Icons.Default.CheckCircle
                                     else Icons.Default.RadioButtonUnchecked,
                                     contentDescription = null,
-                                    tint = if (groupSelected) Color(0xFF34C759)
+                                    tint = if (groupSelected) com.omegabot.ui.OmegaTokens.ok
                                     else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
                                     modifier = Modifier.size(22.dp),
                                 )
@@ -355,7 +355,7 @@ fun UnifiedModelPickerSheet(
                                 Icon(
                                     Icons.Default.Layers,
                                     contentDescription = null,
-                                    tint = Color(0xFF007AFF),
+                                    tint = com.omegabot.ui.OmegaTokens.accent,
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Spacer(Modifier.width(10.dp))
@@ -871,7 +871,7 @@ private fun SelectionMark(selected: Boolean) {
     Icon(
         if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
         contentDescription = null,
-        tint = if (selected) Color(0xFF007AFF)
+        tint = if (selected) com.omegabot.ui.OmegaTokens.accent
         else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
         modifier = Modifier.size(20.dp),
     )

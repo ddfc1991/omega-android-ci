@@ -292,7 +292,7 @@ private fun ChatShareSelectionContent(request: ChatShareRequest, onDismiss: () -
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
                     .background(if (enabled) accent else accent.copy(alpha = 0.35f))
                     .clickable(enabled = enabled) {
                         previewState = ChatSharePreviewState()

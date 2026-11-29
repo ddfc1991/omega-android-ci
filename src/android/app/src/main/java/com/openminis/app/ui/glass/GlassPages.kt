@@ -119,7 +119,7 @@ fun GlassBotsPage() {
         items(bots) { (name, desc, color) ->
             Card(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card),
                 colors = cardColors(),
             ) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {

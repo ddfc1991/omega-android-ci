@@ -87,8 +87,8 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-private val StatusGreen = Color(0xFF34C759)
-private val StatusRed = Color(0xFFFF3B30)
+private val StatusGreen = com.omegabot.ui.OmegaTokens.ok
+private val StatusRed = com.omegabot.ui.OmegaTokens.bad
 
 /**
  * [T-scheduled-task-detail] The page a scheduled-task card opens: the task's
@@ -263,7 +263,7 @@ private fun ActionCardButton(icon: ImageVector, label: String, color: Color, onC
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
             .background(ChatColors.secondaryBg)
             .clickable(onClick = onClick)
             .padding(vertical = 12.dp),
@@ -281,7 +281,7 @@ private fun SectionCard(title: String? = null, badge: String? = null, content: @
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
             .background(ChatColors.secondaryBg)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),

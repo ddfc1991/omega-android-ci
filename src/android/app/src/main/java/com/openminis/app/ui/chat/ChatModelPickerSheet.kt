@@ -590,7 +590,7 @@ internal fun ModelPickerSheet(
                                 .padding(horizontal = 16.dp, vertical = 6.dp)
                                 .background(
                                     MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    RoundedCornerShape(14.dp),
+                                    RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
                                 ),
                         ) {
                             // [T-android-modelpicker-group-edit] Section header
@@ -682,7 +682,7 @@ internal fun ModelPickerSheet(
                                     Icon(
                                         if (isSelected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
                                         contentDescription = null,
-                                        tint = if (isSelected) Color(0xFF34C759)
+                                        tint = if (isSelected) com.omegabot.ui.OmegaTokens.ok
                                         else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
                                         modifier = Modifier.size(22.dp),
                                     )
@@ -698,7 +698,7 @@ internal fun ModelPickerSheet(
                                     Icon(
                                         Icons.Default.Layers,
                                         contentDescription = null,
-                                        tint = Color(0xFF007AFF),
+                                        tint = com.omegabot.ui.OmegaTokens.accent,
                                         modifier = Modifier.size(18.dp),
                                     )
                                     Spacer(Modifier.width(10.dp))
@@ -778,10 +778,10 @@ internal fun ModelPickerSheet(
                                             fontSize = 9.sp,
                                             lineHeight = 11.sp,
                                             fontWeight = FontWeight.Medium,
-                                            color = Color(0xFF007AFF),
+                                            color = com.omegabot.ui.OmegaTokens.accent,
                                             modifier = Modifier
                                                 .background(
-                                                    Color(0xFF007AFF).copy(alpha = 0.1f),
+                                                    com.omegabot.ui.OmegaTokens.accent.copy(alpha = 0.1f),
                                                     RoundedCornerShape(50),
                                                 )
                                                 .padding(horizontal = 5.dp, vertical = 1.dp),
@@ -889,7 +889,7 @@ internal fun ModelPickerSheet(
                                                 Icon(
                                                     if (isActive) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
                                                     contentDescription = null,
-                                                    tint = if (isActive) Color(0xFF007AFF)
+                                                    tint = if (isActive) com.omegabot.ui.OmegaTokens.accent
                                                     else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f),
                                                     modifier = Modifier.size(17.dp),
                                                 )
@@ -992,7 +992,7 @@ internal fun ModelPickerSheet(
                                     .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = if (isCollapsed) 6.dp else 0.dp)
                                     .background(
                                         MaterialTheme.colorScheme.surfaceContainerHigh,
-                                        if (isCollapsed) RoundedCornerShape(14.dp)
+                                        if (isCollapsed) RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)
                                         else RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
                                     ),
                             ) {
@@ -1125,7 +1125,7 @@ internal fun ModelPickerSheet(
                                             Icon(
                                                 if (selectedEntry != null) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
                                                 contentDescription = null,
-                                                tint = if (selectedEntry != null) Color(0xFF007AFF)
+                                                tint = if (selectedEntry != null) com.omegabot.ui.OmegaTokens.accent
                                                 else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
                                                 modifier = Modifier.size(20.dp),
                                             )
@@ -1203,7 +1203,7 @@ internal fun ModelPickerSheet(
                                                 Icons.Default.KeyboardArrowDown,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(16.dp),
-                                                tint = Color(0xFF007AFF),
+                                                tint = com.omegabot.ui.OmegaTokens.accent,
                                             )
                                             Spacer(Modifier.width(4.dp))
                                             Text(
@@ -1213,7 +1213,7 @@ internal fun ModelPickerSheet(
                                                     entries.size,
                                                 ),
                                                 style = MaterialTheme.typography.labelMedium,
-                                                color = Color(0xFF007AFF),
+                                                color = com.omegabot.ui.OmegaTokens.accent,
                                             )
                                         }
                                         }
@@ -1257,7 +1257,7 @@ internal fun ModelPickerSheet(
                                             Icon(
                                                 if (isSelected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
                                                 contentDescription = null,
-                                                tint = if (isSelected) Color(0xFF007AFF)
+                                                tint = if (isSelected) com.omegabot.ui.OmegaTokens.accent
                                                 else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
                                                 modifier = Modifier.size(20.dp),
                                             )
@@ -1487,7 +1487,7 @@ private fun QuickTestButton(onClick: () -> Unit) {
         Icon(
             Icons.Default.Bolt,
             contentDescription = stringResource(R.string.model_picker_quick_test),
-            tint = Color(0xFF007AFF),
+            tint = com.omegabot.ui.OmegaTokens.accent,
             modifier = Modifier.size(17.dp),
         )
     }
@@ -1507,6 +1507,6 @@ private fun providerDotColor(providerType: ProviderType?): Color = when (provide
     // the neutral gray used for "no provider".
     ProviderType.openAIResponses -> Color(0xFF4CAF50)
     ProviderType.antigravity,
-    ProviderType.unsupported -> Color(0xFF8E8E93)
-    null -> Color(0xFF8E8E93)                    // gray
+    ProviderType.unsupported -> com.omegabot.ui.OmegaTokens.ink2
+    null -> com.omegabot.ui.OmegaTokens.ink2                    // gray
 }

@@ -144,7 +144,7 @@ fun ModelGroupDetailScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
+            com.omegabot.ui.OmegaAppBar(
                 title = { Text(group.name, fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -448,7 +448,7 @@ fun ModelGroupDetailScreen(
                             )
                         },
                         icon = Icons.Default.Psychology,
-                        iconColor = Color(0xFFAF52DE),
+                        iconColor = com.omegabot.ui.OmegaTokens.accent2,
                         showDivider = reasoningEnabled,
                     )
                     if (reasoningEnabled) {
@@ -583,7 +583,7 @@ fun ModelGroupDetailScreen(
                             }
                         },
                         icon = Icons.Default.Memory,
-                        iconColor = Color(0xFF5856D6),
+                        iconColor = com.omegabot.ui.OmegaTokens.accent2,
                         showDivider = contextEnabled,
                     )
                     if (contextEnabled) {

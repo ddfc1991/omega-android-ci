@@ -308,9 +308,9 @@ import com.openminis.app.ui.components.MinisTextButton
 import com.openminis.app.ui.components.safeLaunchPicker
 
 // iOS ChatColors equivalent
-internal val ToolCheckColor = Color(0xFF34C759) // iOS .green
-internal val ToolErrorColor = Color(0xFFFF3B30) // iOS .red
-internal val ToolCancelColor = Color(0xFFFFCC00) // iOS .yellow
+internal val ToolCheckColor = com.omegabot.ui.OmegaTokens.ok // iOS .green
+internal val ToolErrorColor = com.omegabot.ui.OmegaTokens.bad // iOS .red
+internal val ToolCancelColor = com.omegabot.ui.OmegaTokens.warn // iOS .yellow
 // Memory tool accent — matches iOS `.pink` on SF Symbols.
 internal val ToolMemoryAccent = Color(0xFFFF2D55)
 // Sparkle gradient colors (iOS uses linear gradient)
@@ -5348,7 +5348,7 @@ fun ChatScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(vertical = 12.dp)
-                                    .clip(RoundedCornerShape(16.dp))
+                                    .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
                                     .clickable { viewModel.loadOlderMessages() }
                                     .padding(vertical = 8.dp, horizontal = 12.dp),
                                 contentAlignment = Alignment.Center,
@@ -7439,7 +7439,7 @@ fun ChatScreen(
                         if (editingId != null) {
                             Spacer(modifier = Modifier.width(8.dp))
                             Surface(
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
                                 color = ChatColors.inputBg,
                                 modifier = Modifier.clickable {
                                     viewModel.cancelEdit()
@@ -8769,7 +8769,7 @@ private fun SpeedTierNavBadge(tier: com.openminis.app.data.SpeedTier, textSize: 
     Icon(
         com.openminis.app.ui.components.SpeedTierIcons.forTier(tier),
         contentDescription = speedTierLabel(tier),
-        tint = Color(0xFFFF9500),
+        tint = com.omegabot.ui.OmegaTokens.warn,
         modifier = Modifier.size(boxDp),
     )
 }

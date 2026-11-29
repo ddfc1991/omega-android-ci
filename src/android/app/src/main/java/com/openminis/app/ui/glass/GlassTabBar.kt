@@ -260,7 +260,7 @@ private fun GlassTabBar(
     val selectedColor = MaterialTheme.colorScheme.primary
     val idleColor = MaterialTheme.colorScheme.onSurfaceVariant
     val dark = style == GlassStyle.DUSK
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Large)
     val rim = Brush.verticalGradient(
         listOf(
             Color.White.copy(alpha = if (dark) 0.22f else 0.85f),
@@ -306,7 +306,7 @@ private fun GlassTabBar(
                     Box(
                         Modifier
                             .size(width = 48.dp, height = 28.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
                             .background(if (selected) selectedColor.copy(alpha = if (dark) 0.20f else 0.12f) else Color.Transparent),
                         contentAlignment = Alignment.Center,
                     ) {

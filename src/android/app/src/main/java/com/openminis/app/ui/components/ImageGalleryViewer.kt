@@ -253,7 +253,7 @@ fun ImageGalleryViewer(
                                     .padding(bottom = 12.dp)
                                     .background(
                                         color = Color.Black.copy(alpha = 0.55f),
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
                                     )
                                     .padding(horizontal = 12.dp, vertical = 6.dp),
                             ) {
@@ -268,7 +268,7 @@ fun ImageGalleryViewer(
                             }
                         }
 
-                        val pillShape = RoundedCornerShape(32.dp)
+                        val pillShape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Sheet)
                         Row(
                             modifier = Modifier
                                 .background(color = Color(0xFF3A3A3C), shape = pillShape)

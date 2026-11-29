@@ -55,7 +55,7 @@ fun SharedFoldersScreen(
 ) {
     Scaffold(
         topBar = {
-            TopAppBar(
+            com.omegabot.ui.OmegaAppBar(
                 title = { Text(stringResource(R.string.shared_folders_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -78,7 +78,7 @@ fun SharedFoldersScreen(
                 items(SharedFolderRegistry.entries, key = { it.id }) { folder ->
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp),
@@ -98,7 +98,7 @@ private fun InfoBanner() {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp)
-            .clip(RoundedCornerShape(12.dp)),
+            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)),
     ) {
         Text(
             text = stringResource(R.string.shared_folders_info_banner),
@@ -156,9 +156,9 @@ private fun SharedFolderRow(
 @Composable
 private fun AccessBadge(writable: Boolean) {
     val (textRes, color) = if (writable) {
-        R.string.mount_badge_rw to Color(0xFF34C759)
+        R.string.mount_badge_rw to com.omegabot.ui.OmegaTokens.ok
     } else {
-        R.string.mount_badge_readonly to Color(0xFFFF9500)
+        R.string.mount_badge_readonly to com.omegabot.ui.OmegaTokens.warn
     }
     Surface(
         shape = RoundedCornerShape(8.dp),
@@ -191,7 +191,7 @@ internal object SharedFolderRegistry {
             linuxPath = "/var/minis/shared",
             writable = true,
             icon = Icons.Outlined.Folder,
-            iconColor = Color(0xFF007AFF),
+            iconColor = com.omegabot.ui.OmegaTokens.accent,
         ),
         SharedFolderEntry(
             id = "skills",
@@ -199,7 +199,7 @@ internal object SharedFolderRegistry {
             linuxPath = "/var/minis/skills",
             writable = false,
             icon = Icons.Outlined.AutoAwesome,
-            iconColor = Color(0xFFAF52DE),
+            iconColor = com.omegabot.ui.OmegaTokens.accent2,
         ),
         SharedFolderEntry(
             id = "memory",

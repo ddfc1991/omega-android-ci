@@ -60,7 +60,7 @@ fun CopilotDisclaimerDialog(
             Icon(
                 Icons.Default.Warning,
                 contentDescription = null,
-                tint = Color(0xFFFF9500),
+                tint = com.omegabot.ui.OmegaTokens.warn,
                 modifier = Modifier.size(36.dp),
             )
         },

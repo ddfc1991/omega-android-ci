@@ -245,7 +245,7 @@ fun OmegaToastHost(modifier: Modifier = Modifier, bottomPadding: Dp = 84.dp) {
                 OmegaToastData.Tone.BAD -> s.bad
                 OmegaToastData.Tone.NEUTRAL -> s.accent
             }
-            val shape = RoundedCornerShape(22.dp)
+            val shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card)
             Row(
                 Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(shape)
                     .background(if (s.dark) s.surface2.copy(alpha = 0.96f) else Color.White.copy(alpha = 0.97f))
@@ -258,7 +258,7 @@ fun OmegaToastHost(modifier: Modifier = Modifier, bottomPadding: Dp = 84.dp) {
                 if (d.actionLabel != null) {
                     Text(
                         d.actionLabel, style = OmegaType.Row.copy(fontWeight = FontWeight.Bold), color = s.accent,
-                        modifier = Modifier.clip(RoundedCornerShape(14.dp)).pressable {
+                        modifier = Modifier.clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)).pressable {
                             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                             OmegaToast.dismiss(d.id, actionTaken = true)
                         }.padding(horizontal = 12.dp, vertical = 6.dp),

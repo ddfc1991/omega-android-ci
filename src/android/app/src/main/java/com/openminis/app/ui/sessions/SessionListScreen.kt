@@ -206,22 +206,22 @@ private data class CategoryStyle(val icon: ImageVector, val color: Color)
 private fun categoryStyle(category: String?): CategoryStyle {
     return when (category?.lowercase()) {
         "code"         -> CategoryStyle(Icons.Outlined.Code, Color(0xFFF09A37))
-        "writing"      -> CategoryStyle(Icons.Outlined.Description, Color(0xFF3478F6))
-        "research"     -> CategoryStyle(Icons.Outlined.Language, Color(0xFF30B0C7))
-        "analysis"     -> CategoryStyle(Icons.Outlined.BarChart, Color(0xFF5856D6))
+        "writing"      -> CategoryStyle(Icons.Outlined.Description, com.omegabot.ui.OmegaTokens.accent)
+        "research"     -> CategoryStyle(Icons.Outlined.Language, com.omegabot.ui.OmegaTokens.accent2)
+        "analysis"     -> CategoryStyle(Icons.Outlined.BarChart, com.omegabot.ui.OmegaTokens.accent2)
         "creative"     -> CategoryStyle(Icons.Outlined.Brush, Color(0xFFFF2D55))
-        "chat"         -> CategoryStyle(Icons.Outlined.Forum, Color(0xFF34C759))
+        "chat"         -> CategoryStyle(Icons.Outlined.Forum, com.omegabot.ui.OmegaTokens.ok)
         "math"         -> CategoryStyle(Icons.Outlined.Calculate, Color(0xFF9B59B6))
         "translation"  -> CategoryStyle(Icons.Outlined.Translate, Color(0xFF00BCD4))
-        "health"       -> CategoryStyle(Icons.Outlined.Favorite, Color(0xFFFF3B30))
+        "health"       -> CategoryStyle(Icons.Outlined.Favorite, com.omegabot.ui.OmegaTokens.bad)
         "finance"      -> CategoryStyle(Icons.Outlined.Payments, Color(0xFF00C7BE))
         "travel"       -> CategoryStyle(Icons.Outlined.Map, Color(0xFFF09A37))
-        "education"    -> CategoryStyle(Icons.Outlined.Book, Color(0xFF3478F6))
+        "education"    -> CategoryStyle(Icons.Outlined.Book, com.omegabot.ui.OmegaTokens.accent)
         "design"       -> CategoryStyle(Icons.Outlined.Palette, Color(0xFFFF2D55))
-        "productivity" -> CategoryStyle(Icons.Outlined.CalendarMonth, Color(0xFFFFCC00))
+        "productivity" -> CategoryStyle(Icons.Outlined.CalendarMonth, com.omegabot.ui.OmegaTokens.warn)
         "support"      -> CategoryStyle(Icons.Outlined.Settings, Color(0xFF8B6914))
-        "other"        -> CategoryStyle(Icons.Outlined.GridView, Color(0xFF8E8E93))
-        else           -> CategoryStyle(Icons.Outlined.Forum, Color(0xFF8E8E93))
+        "other"        -> CategoryStyle(Icons.Outlined.GridView, com.omegabot.ui.OmegaTokens.ink2)
+        else           -> CategoryStyle(Icons.Outlined.Forum, com.omegabot.ui.OmegaTokens.ink2)
     }
 }
 
@@ -979,7 +979,7 @@ fun SessionListScreen(
         // [fork/glass-ui] Transparent over the backdrop when glass is on.
         containerColor = if (onOpenDrawer != null) Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
+            com.omegabot.ui.OmegaAppBar(
                 colors = if (onOpenDrawer != null) {
                     TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
@@ -1459,13 +1459,13 @@ fun SessionListScreen(
                                 .padding(top = 8.dp, start = 24.dp, end = 24.dp)
                                 .widthIn(max = 320.dp)
                                 .height(48.dp)
-                                .shadow(8.dp, RoundedCornerShape(24.dp))
-                                .clip(RoundedCornerShape(24.dp))
+                                .shadow(8.dp, RoundedCornerShape(com.omegabot.ui.OmegaRadius.Large))
+                                .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Large))
                                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
                                 .border(
                                     0.5.dp,
                                     MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                    RoundedCornerShape(24.dp),
+                                    RoundedCornerShape(com.omegabot.ui.OmegaRadius.Large),
                                 )
                                 .padding(start = 10.dp, end = 8.dp),
                         ) {
@@ -1474,7 +1474,7 @@ fun SessionListScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(16.dp))
+                                    .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
                                     .clickable(enabled = headerIdx != null) {
                                         scope.launch {
                                             headerIdx?.let { listState.animateScrollToItem(it) }
@@ -2834,7 +2834,7 @@ private fun FolderCard(
                     if (isExpandedWithRows) {
                         RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
                     } else {
-                        RoundedCornerShape(16.dp)
+                        RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)
                     },
                 )
                 // detectTapGestures instead of combinedClickable so the
@@ -3150,7 +3150,7 @@ private fun SessionRow(
                 if (!inFolder) {
                     Modifier
                         .padding(horizontal = LIST_GUTTER)
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
                 } else {
                     Modifier
                 }
@@ -3489,7 +3489,7 @@ private fun SpinningRing(
  */
 @Composable
 private fun UnreadDot(modifier: Modifier = Modifier, ringColor: Color? = null) {
-    val red = if (ChatColors.isDark) Color(0xFFFF453A) else Color(0xFFFF3B30)
+    val red = if (ChatColors.isDark) com.omegabot.ui.OmegaTokens.bad else com.omegabot.ui.OmegaTokens.bad
     Box(
         modifier = modifier
             .then(if (ringColor != null) Modifier.background(ringColor, CircleShape).padding(1.5.dp) else Modifier)
@@ -3524,7 +3524,7 @@ private fun SessionBadgeOverlay(
                     .background(
                         // Solid system-orange. Picked over yellow so the
                         // alert reads as "attention" rather than "info".
-                        color = Color(0xFFFF9500),
+                        color = com.omegabot.ui.OmegaTokens.warn,
                         shape = CircleShape,
                     )
                     .border(
@@ -3672,7 +3672,7 @@ private fun SetupStepCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card))
             .background(if (sk.dark) sk.surface.copy(alpha = 0.86f) else Color.White.copy(alpha = 0.92f))
             .clickable(enabled = isEnabled, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),

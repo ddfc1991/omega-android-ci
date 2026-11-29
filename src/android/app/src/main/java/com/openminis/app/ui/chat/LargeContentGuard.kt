@@ -94,12 +94,12 @@ internal fun LargeContentBadge(
             .padding(vertical = 4.dp)
             .background(
                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                RoundedCornerShape(12.dp),
+                RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
             )
             .border(
                 0.5.dp,
                 MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
-                RoundedCornerShape(12.dp),
+                RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
             )
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),

@@ -697,7 +697,7 @@ private fun ModelSwitchNoticeCard(block: AssistantBlock) {
     val switched = remember(lines) {
         lines.firstOrNull { !it.startsWith("⚠️") }?.removePrefix("🔄")?.trim()
     }
-    val orange = Color(0xFFFF9500)
+    val orange = com.omegabot.ui.OmegaTokens.warn
     val shape = RoundedCornerShape(8.dp)
     Column(
         modifier = Modifier
@@ -786,7 +786,7 @@ private fun CompactSummarySheet(
                 Icon(
                     imageVector = if (copied) Icons.Default.Check else Icons.Default.ContentCopy,
                     contentDescription = stringResource(R.string.common_copy),
-                    tint = if (copied) Color(0xFF34C759) else ChatColors.secondaryText,
+                    tint = if (copied) com.omegabot.ui.OmegaTokens.ok else ChatColors.secondaryText,
                 )
             }
         },
@@ -1016,7 +1016,7 @@ internal fun rememberBrowserLiveSnapshot(
  */
 @Composable
 internal fun ResumeBanner(onResume: () -> Unit) {
-    val orange = Color(0xFFFF9500)
+    val orange = com.omegabot.ui.OmegaTokens.warn
     // [T-android-c3a-resume-one-tap] Crash-aware resume. When the previous app
     // cycle ended in crash_or_stall we surface a one-line warning as CONTEXT
     // (the user is about to re-enter the load that killed the last cycle), but

@@ -949,10 +949,10 @@ private fun ExpandedContent(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(Color(0xFFFF9500).copy(alpha = 0.12f))
+                    .background(com.omegabot.ui.OmegaTokens.warn.copy(alpha = 0.12f))
                     .padding(horizontal = 12.dp, vertical = 5.dp),
             ) {
-                Text("⚠︎", fontSize = 10.sp, color = Color(0xFFFF9500))
+                Text("⚠︎", fontSize = 10.sp, color = com.omegabot.ui.OmegaTokens.warn)
                 Spacer(Modifier.width(5.dp))
                 Text(
                     transcribeError,
@@ -1570,9 +1570,9 @@ private fun VoiceEngineUnavailableNotice(
 private fun NoticeActionButton(label: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .background(ChatColors.inputIconBg, RoundedCornerShape(14.dp))
-            .border(0.5.dp, ChatColors.inputIconBorder, RoundedCornerShape(14.dp))
-            .clip(RoundedCornerShape(14.dp))
+            .background(ChatColors.inputIconBg, RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+            .border(0.5.dp, ChatColors.inputIconBorder, RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

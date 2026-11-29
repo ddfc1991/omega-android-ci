@@ -249,7 +249,7 @@ private fun TestCard(run: QuickTestRun) {
             .fillMaxWidth()
             .background(
                 MaterialTheme.colorScheme.surfaceContainerLow,
-                RoundedCornerShape(12.dp),
+                RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
             )
             .padding(12.dp),
     ) {

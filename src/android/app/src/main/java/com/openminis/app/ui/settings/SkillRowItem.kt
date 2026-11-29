@@ -140,8 +140,8 @@ fun SkillRowItem(
  * stay consistent between Settings and the in-chat sheet.
  */
 fun sourceIconAndColor(source: SkillRepository.ImportSource): Pair<ImageVector, Color> = when (source) {
-    SkillRepository.ImportSource.URL -> Icons.Default.Link to Color(0xFF007AFF)
-    SkillRepository.ImportSource.FILE -> Icons.Outlined.Description to Color(0xFFFF9500)
-    SkillRepository.ImportSource.BUNDLED -> Icons.Default.Inventory2 to Color(0xFF34C759)
-    SkillRepository.ImportSource.SESSION -> Icons.Outlined.ChatBubble to Color(0xFFAF52DE)
+    SkillRepository.ImportSource.URL -> Icons.Default.Link to com.omegabot.ui.OmegaTokens.accent
+    SkillRepository.ImportSource.FILE -> Icons.Outlined.Description to com.omegabot.ui.OmegaTokens.warn
+    SkillRepository.ImportSource.BUNDLED -> Icons.Default.Inventory2 to com.omegabot.ui.OmegaTokens.ok
+    SkillRepository.ImportSource.SESSION -> Icons.Outlined.ChatBubble to com.omegabot.ui.OmegaTokens.accent2
 }

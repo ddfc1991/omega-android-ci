@@ -85,7 +85,7 @@ internal object RetryLog {
 }
 
 /** Yellow, as iOS's retry badge; dark text keeps it readable on both themes. */
-private val RetryBadgeFill = Color(0xFFFFCC00)
+private val RetryBadgeFill = com.omegabot.ui.OmegaTokens.warn
 private val RetryBadgeText = Color(0xFF5C4400)
 
 /**

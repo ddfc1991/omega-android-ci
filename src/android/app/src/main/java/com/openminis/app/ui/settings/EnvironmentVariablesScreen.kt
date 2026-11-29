@@ -388,7 +388,7 @@ private fun EnvVarFormSheet(
                         .then(
                             if (highlightEnabled && !enabled) Modifier.background(
                                 MaterialTheme.colorScheme.primaryContainer,
-                                RoundedCornerShape(12.dp),
+                                RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
                             ) else Modifier
                         )
                         .padding(horizontal = 4.dp, vertical = 4.dp),

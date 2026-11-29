@@ -380,7 +380,7 @@ private fun ComposerChoiceMenu(
         onDismissRequest = onDismissRequest,
         properties = PopupProperties(focusable = false, dismissOnClickOutside = true),
     ) {
-        val shape = RoundedCornerShape(20.dp)
+        val shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card)
         // Same surface language as MinisMenu (elevated container in dark,
         // white in light, launcher-style soft halo, hairline border), with a
         // touch of translucency so the composer reads through the edges.
@@ -529,7 +529,7 @@ fun ComposerStopButton(
     Box(
         modifier = modifier
             .size(38.dp)
-            .background(Color(0xFFFF3B30), CircleShape)
+            .background(com.omegabot.ui.OmegaTokens.bad, CircleShape)
             .clip(CircleShape)
             .combinedClickable(
                 onClick = {

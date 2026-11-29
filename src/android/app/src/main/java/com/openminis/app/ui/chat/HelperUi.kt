@@ -117,9 +117,9 @@ internal fun helperAccent(): Color = if (ChatColors.isDark) HelperAccentDark els
 /** Static mid-tone for non-composable call sites (tool colour map). */
 val HelperAccentStatic = Color(0xFF8B6CF6)
 
-internal val HelperStatusGreen = Color(0xFF34C759)
-internal val HelperStatusYellow = Color(0xFFFFCC00)
-internal val HelperStatusRed = Color(0xFFFF3B30)
+internal val HelperStatusGreen = com.omegabot.ui.OmegaTokens.ok
+internal val HelperStatusYellow = com.omegabot.ui.OmegaTokens.warn
+internal val HelperStatusRed = com.omegabot.ui.OmegaTokens.bad
 
 /** What an agent block's content currently says, in structured form. */
 internal sealed class HelperPhase {
@@ -737,7 +737,7 @@ private fun HelperSecondLine(info: HelperBlockInfo) {
                 Icon(
                     Icons.Default.Warning,
                     contentDescription = stringResource(R.string.agent_pinned_group_unavailable),
-                    tint = Color(0xFFFFCC00),
+                    tint = com.omegabot.ui.OmegaTokens.warn,
                     modifier = Modifier.size(11.dp),
                 )
             }
@@ -749,7 +749,7 @@ private fun HelperSecondLine(info: HelperBlockInfo) {
                 )
             }
             p.elapsedSeconds?.let { Text(helperElapsedLabel(it), fontSize = 11.sp, lineHeight = 12.sp, fontFamily = FontFamily.Monospace, color = ChatColors.tertiaryText, maxLines = 1) }
-            if (p.escalation) Icon(Icons.Default.PriorityHigh, contentDescription = null, tint = Color(0xFFFF9500), modifier = Modifier.size(11.dp))
+            if (p.escalation) Icon(Icons.Default.PriorityHigh, contentDescription = null, tint = com.omegabot.ui.OmegaTokens.warn, modifier = Modifier.size(11.dp))
         }
     }
 }
@@ -824,7 +824,7 @@ internal fun HelperThumbContent(block: AssistantBlock) {
                     if (p.modelGroupUnavailable) {
                         Icon(
                             Icons.Default.Warning, contentDescription = null,
-                            tint = Color(0xFFFFCC00).copy(alpha = 0.9f),
+                            tint = com.omegabot.ui.OmegaTokens.warn.copy(alpha = 0.9f),
                             modifier = Modifier.size(6.dp),
                         )
                     }
@@ -1310,7 +1310,7 @@ internal fun AgentCallbackCard(callback: AgentCallback, onTap: () -> Unit, modif
     val accent = when (callback.status) {
         "running" -> helperAccent
         "done" -> HelperStatusGreen
-        "cancelled", "timeout" -> Color(0xFFFFCC00)
+        "cancelled", "timeout" -> com.omegabot.ui.OmegaTokens.warn
         else -> HelperStatusRed
     }
     val icon = when {
@@ -1333,7 +1333,7 @@ internal fun AgentCallbackCard(callback: AgentCallback, onTap: () -> Unit, modif
             callback.summary?.takeIf { it.isNotEmpty() }?.let { add(it) }
         }
     }.joinToString(" · ")
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -1418,7 +1418,7 @@ fun AgentTranscriptScreen(sessionId: String, onBack: () -> Unit) {
         containerColor = ChatColors.background,
         contentWindowInsets = WindowInsets(0),
         topBar = {
-            TopAppBar(
+            com.omegabot.ui.OmegaAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = ChatColors.background),
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.helper_close), tint = ChatColors.primaryText) }

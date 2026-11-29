@@ -843,7 +843,7 @@ fun ProviderDetailScreen(
                                             when {
                                                 testing -> MaterialTheme.colorScheme.primary
                                                 r == null -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
-                                                r.ok -> Color(0xFF34C759)
+                                                r.ok -> com.omegabot.ui.OmegaTokens.ok
                                                 else -> MaterialTheme.colorScheme.error
                                             },
                                             CircleShape,
@@ -1201,7 +1201,7 @@ private fun OAuthCredentialBlock(
                     .padding(horizontal = 8.dp)
                     .size(8.dp)
                     .background(
-                        if (needsReauth) MaterialTheme.colorScheme.error else Color(0xFF34C759),
+                        if (needsReauth) MaterialTheme.colorScheme.error else com.omegabot.ui.OmegaTokens.ok,
                         CircleShape,
                     ),
             )
@@ -1515,7 +1515,7 @@ private fun ManualBearerTokenSection(
                 modifier = Modifier
                     .padding(horizontal = 8.dp)
                     .size(8.dp)
-                    .background(Color(0xFF34C759), CircleShape),
+                    .background(com.omegabot.ui.OmegaTokens.ok, CircleShape),
             )
         }
         Row(modifier = Modifier.padding(top = 8.dp)) {

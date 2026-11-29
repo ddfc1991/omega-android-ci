@@ -76,7 +76,7 @@ internal fun ScheduledTaskCard(
     hostSessionId: String? = null,
 ) {
     val context = LocalContext.current
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)
     var confirming by remember { mutableStateOf(false) }
     // Local echo: the card must stop claiming a next run the moment the user
     // cancels from it; it then says "Schedule cancelled" in that slot.

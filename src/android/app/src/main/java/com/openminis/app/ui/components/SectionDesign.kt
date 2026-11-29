@@ -31,7 +31,7 @@ object SectionDesign {
     val ScreenHorizontalPadding = 16.dp
 
     /** Card corner radius. iOS UITableViewCell rounded section uses ~10pt. */
-    val CardShape = RoundedCornerShape(12.dp)
+    val CardShape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)
 
     /** Distance from screen top → first section header. */
     val FirstSectionTopGap = 16.dp

@@ -114,7 +114,7 @@ fun SettingsScaffold(
                 }
             }
             if (centerTitle) {
-                CenterAlignedTopAppBar(
+                com.omegabot.ui.OmegaAppBar(
                     title = titleSlot,
                     navigationIcon = navigationSlot,
                     actions = { actions?.invoke() },
@@ -123,7 +123,7 @@ fun SettingsScaffold(
                     ),
                 )
             } else {
-                TopAppBar(
+                com.omegabot.ui.OmegaAppBar(
                     title = titleSlot,
                     navigationIcon = navigationSlot,
                     actions = { actions?.invoke() },
@@ -275,7 +275,7 @@ fun SettingsSection(
                     if (mibotUi) Modifier
                         .frosted(com.openminis.app.mibot.design.MibotRadius.CardShape) // [fork/frost]
                     else Modifier
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
                         .background(MaterialTheme.colorScheme.surfaceContainerLow),
                 ),
             content = content,

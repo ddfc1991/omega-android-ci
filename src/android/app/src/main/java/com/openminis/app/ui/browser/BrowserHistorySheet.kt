@@ -104,7 +104,7 @@ fun BrowserHistorySheet(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp),
                 singleLine = true,
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card),
                 textStyle = MaterialTheme.typography.bodySmall,
             )
 

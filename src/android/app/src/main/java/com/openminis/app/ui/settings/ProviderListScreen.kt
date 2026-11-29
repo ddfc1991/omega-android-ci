@@ -138,7 +138,7 @@ fun ProviderListScreen(
                     .fillMaxWidth()
                     .padding(top = 20.dp)
                     .padding(horizontal = 16.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
                     .background(MaterialTheme.colorScheme.surfaceContainerLow)
                     .padding(vertical = 32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -427,7 +427,7 @@ private fun ProviderInstanceRow(
                 .size(8.dp)
                 .background(
                     color = if (needsReauth) MaterialTheme.colorScheme.error
-                        else if (isActive) Color(0xFF34C759)
+                        else if (isActive) com.omegabot.ui.OmegaTokens.ok
                         else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f),
                     shape = CircleShape,
                 ),

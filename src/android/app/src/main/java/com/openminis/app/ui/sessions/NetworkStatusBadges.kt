@@ -116,9 +116,9 @@ private fun Pill(icon: ImageVector, name: String, state: String, color: Color, o
 // own line height a 10sp pill is as tall as the title line.
 private val PILL_LINE = 12.sp
 
-private val Green = Color(0xFF34C759)
-private val Orange = Color(0xFFFF9500)
-private val Red = Color(0xFFFF3B30)
+private val Green = com.omegabot.ui.OmegaTokens.ok
+private val Orange = com.omegabot.ui.OmegaTokens.warn
+private val Red = com.omegabot.ui.OmegaTokens.bad
 
 @Composable
 private fun tailscaleDisplay(level: TailscaleLevel): Pair<String, Color> {

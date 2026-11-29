@@ -242,7 +242,7 @@ fun ScheduledTaskEditScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            com.omegabot.ui.OmegaAppBar(
                 title = {
                     Text(
                         stringResource(

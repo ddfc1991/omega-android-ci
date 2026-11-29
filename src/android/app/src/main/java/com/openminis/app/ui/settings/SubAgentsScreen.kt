@@ -387,7 +387,7 @@ fun SubAgentDetailScreen(agentId: String, onBack: () -> Unit) {
                     persist()
                 },
                 icon = Icons.Default.Psychology,
-                iconColor = Color(0xFFAF52DE),
+                iconColor = com.omegabot.ui.OmegaTokens.accent2,
                 showDivider = on,
             )
             if (on) {

@@ -95,7 +95,7 @@ private fun NetworkAlertBanner(event: NetworkAlertEvent, onOpen: () -> Unit, onD
         NetworkAlertEvent.Subject.Tailscale -> stringResource(R.string.network_alert_tailscale_title)
     }
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
         color = Color(0xF2FF9500),
         shadowElevation = 6.dp,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).widthIn(max = 480.dp).fillMaxWidth(),
@@ -146,7 +146,7 @@ internal fun failureReason(failureClass: String): String = stringResource(
 internal fun NetworkFailureNote(event: NetworkAlertEvent, modifier: Modifier = Modifier) {
     Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Warning, contentDescription = null, tint = Color(0xFFFF9500), modifier = Modifier.size(16.dp))
+            Icon(Icons.Filled.Warning, contentDescription = null, tint = com.omegabot.ui.OmegaTokens.warn, modifier = Modifier.size(16.dp))
             Spacer(Modifier.size(6.dp))
             Text(
                 stringResource(R.string.network_alert_note, event.failures, failureReason(event.failureClass)),

@@ -176,10 +176,10 @@ internal data class UserAskTypography(val body: Float) {
 }
 
 internal object UserAskTint {
-    val question = Color(0xFF0A84FF)
-    val medium = Color(0xFFFF9500)
-    val high = Color(0xFFFF3B30)
-    val muted = Color(0xFF8E8E93)
+    val question = com.omegabot.ui.OmegaTokens.accent
+    val medium = com.omegabot.ui.OmegaTokens.warn
+    val high = com.omegabot.ui.OmegaTokens.bad
+    val muted = com.omegabot.ui.OmegaTokens.ink2
 
     fun forQuestion(q: UserAskQuestion?): Color = when {
         q == null || q.type != UserAskQuestionType.CONFIRM -> question
@@ -229,7 +229,7 @@ internal fun UserAskBlock(block: AssistantBlock, fallback: @Composable () -> Uni
 @Composable
 private fun UserAskWaiting(t: UserAskTypography) {
     val tint = UserAskTint.question
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -273,7 +273,7 @@ private fun UserAskPendingCard(ask: PendingAsk, t: UserAskTypography) {
     val answer = ask.answers[index]
     val tint = UserAskTint.forQuestion(q)
     val haptic = LocalHapticFeedback.current
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)
     var input by remember(ask.requestId, index) { mutableStateOf<InputKind?>(null) }
     var expanded by rememberSaveable(ask.requestId, index) { mutableStateOf(false) }
     // [T-user-ask-fold-by-layout] Whether the question does not fit the folded

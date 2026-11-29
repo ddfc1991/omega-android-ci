@@ -130,7 +130,7 @@ fun ProviderQuotaSection(instance: ProviderInstance) {
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
                 .background(MaterialTheme.colorScheme.surfaceContainerLow),
         ) {
             SectionContent(st, display)
@@ -459,7 +459,7 @@ private fun SheetSection(header: String?, content: @Composable ColumnScope.() ->
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
                 .background(MaterialTheme.colorScheme.surfaceContainerLow),
             content = content,
         )

@@ -122,7 +122,7 @@ fun KimiDeviceLoginDialog(
                             if (copied) Icons.Default.CheckCircle else Icons.Default.ContentCopy,
                             contentDescription = stringResource(R.string.kimi_login_copy_code),
                             tint = if (copied) {
-                                androidx.compose.ui.graphics.Color(0xFF34C759)
+                                androidx.compose.ui.graphics.com.omegabot.ui.OmegaTokens.ok
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             },

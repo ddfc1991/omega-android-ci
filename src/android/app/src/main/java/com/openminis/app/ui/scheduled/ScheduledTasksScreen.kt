@@ -89,7 +89,7 @@ fun ScheduledTasksScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            com.omegabot.ui.OmegaAppBar(
                 title = {
                     Text(
                         stringResource(R.string.scheduled_tasks_title),
@@ -229,7 +229,7 @@ private fun ScheduledTaskRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
                 .combinedClickable(onClick = onClick, onLongClick = { menuExpanded = true })
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,

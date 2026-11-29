@@ -316,7 +316,7 @@ private fun HomeTab(nav: NavController) {
         Spacer(Modifier.height(40.dp))
         // One input: text, plan-mode toggle, send.
         Row(
-            Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp))
+            Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Sheet))
                 .background(if (s.dark) s.surface.copy(alpha = 0.9f) else Color.White)
                 .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -389,7 +389,7 @@ private fun HomeTab(nav: NavController) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 sug.actions.take(3).forEachIndexed { ai, a ->
                                     Text(a.label, style = OmegaType.Caption.copy(fontWeight = FontWeight.Bold), color = if (ai == 0) s.onAccent else s.ink,
-                                        modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (ai == 0) s.accentBrush else SolidColor(s.glass))
+                                        modifier = Modifier.clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)).background(if (ai == 0) s.accentBrush else SolidColor(s.glass))
                                             .pressable { haptics.confirm(); ProactiveEngine.accept(ctx, sug.id, ai) }.padding(horizontal = 14.dp, vertical = 7.dp))
                                 }
                             }
@@ -406,7 +406,7 @@ private fun QuietChip(text: String, accent: Boolean = false, onClick: () -> Unit
     val s = LocalOmegaSkin.current
     Text(
         text, style = OmegaType.Caption.copy(fontWeight = FontWeight.SemiBold), color = if (accent) s.accent else s.ink2,
-        modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(s.glass).pressable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp),
+        modifier = Modifier.clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)).background(s.glass).pressable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp),
     )
 }
 
@@ -439,7 +439,7 @@ private fun SwipeRow(start: SwipeAct?, end: SwipeAct?, content: @Composable () -
             if (act != null) {
                 val alignStart = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
                 Row(
-                    Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(20.dp)).background(act.color.copy(alpha = 0.22f)).padding(horizontal = 20.dp),
+                    Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card)).background(act.color.copy(alpha = 0.22f)).padding(horizontal = 20.dp),
                     horizontalArrangement = if (alignStart) Arrangement.Start else Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -519,7 +519,7 @@ private fun SessionsTab(nav: NavController) {
                         ) {
                             Row(
                                 Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().omegaShared("session-${se.id}")
-                                    .clip(RoundedCornerShape(20.dp)).background(if (s.dark) s.surface.copy(alpha = 0.86f) else Color.White.copy(alpha = 0.92f))
+                                    .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card)).background(if (s.dark) s.surface.copy(alpha = 0.86f) else Color.White.copy(alpha = 0.92f))
                                     .combinedClickable(
                                         interactionSource = remember { MutableInteractionSource() }, indication = null,
                                         onClick = { nav.navigate(Routes.chat(se.id)) },
@@ -672,7 +672,7 @@ private fun retryPlan(ctx: android.content.Context, p: Plan) {
 private fun TaskRowCard(onClick: (() -> Unit)?, modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     val s = LocalOmegaSkin.current
     Row(
-        Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().then(modifier).clip(RoundedCornerShape(20.dp))
+        Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().then(modifier).clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card))
             .background(if (s.dark) s.surface.copy(alpha = 0.86f) else Color.White.copy(alpha = 0.92f))
             .then(if (onClick != null) Modifier.pressable(onClick = onClick) else Modifier)
             .padding(14.dp),
@@ -769,7 +769,7 @@ data class OmegaRowSpec(val title: String, val sub: String? = null, val trailing
 fun OmegaRowGroup(rows: List<OmegaRowSpec>, modifier: Modifier = Modifier) {
     val s = LocalOmegaSkin.current
     Column(
-        modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp))
+        modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card))
             .background(if (s.dark) s.surface.copy(alpha = 0.86f) else Color.White.copy(alpha = 0.92f)),
     ) {
         rows.forEachIndexed { i, r ->

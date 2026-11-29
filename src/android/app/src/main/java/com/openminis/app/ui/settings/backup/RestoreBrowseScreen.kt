@@ -320,7 +320,7 @@ private fun EntryRow(
         ) {
             Box(
                 Modifier.size(30.dp).background(
-                    if (entry.isDirectory) Color(0xFF8E8E93) else Color(0xFF007AFF),
+                    if (entry.isDirectory) com.omegabot.ui.OmegaTokens.ink2 else com.omegabot.ui.OmegaTokens.accent,
                     CircleShape,
                 ),
                 contentAlignment = Alignment.Center,

@@ -422,7 +422,7 @@ private fun BackupTab(
         CategorySwitchRow(
             title = stringResource(R.string.backup_encrypt_backup),
             icon = Icons.Outlined.Lock,
-            iconColor = Color(0xFF34C759),
+            iconColor = com.omegabot.ui.OmegaTokens.ok,
             checked = encrypt,
             onCheckedChange = { vm.setEncrypt(it) },
             enabled = !running,
@@ -698,7 +698,7 @@ private fun DeviceNameSection(enabled: Boolean) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                modifier = Modifier.size(30.dp).background(Color(0xFF007AFF), CircleShape),
+                modifier = Modifier.size(30.dp).background(com.omegabot.ui.OmegaTokens.accent, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -784,7 +784,7 @@ private fun BackupHistorySection(
         if (!expanded && records.size > shown.size) {
             RestoreSourceRow(
                 icon = Icons.Outlined.History,
-                iconColor = Color(0xFF8E8E93),
+                iconColor = com.omegabot.ui.OmegaTokens.ink2,
                 label = stringResource(
                     R.string.backup_history_show_all,
                     records.size,
@@ -804,10 +804,10 @@ private fun BackupHistoryRow(
     onClick: () -> Unit,
 ) {
     val (icon, tint) = when (record.status) {
-        BackupHistory.Status.RUNNING -> Icons.Outlined.Sync to Color(0xFF8E8E93)
-        BackupHistory.Status.SUCCEEDED -> Icons.Outlined.CheckCircle to Color(0xFF34C759)
-        BackupHistory.Status.COMPLETED_WITH_ISSUES -> Icons.Outlined.Warning to Color(0xFFFF9500)
-        BackupHistory.Status.FAILED -> Icons.Outlined.ErrorOutline to Color(0xFFFF3B30)
+        BackupHistory.Status.RUNNING -> Icons.Outlined.Sync to com.omegabot.ui.OmegaTokens.ink2
+        BackupHistory.Status.SUCCEEDED -> Icons.Outlined.CheckCircle to com.omegabot.ui.OmegaTokens.ok
+        BackupHistory.Status.COMPLETED_WITH_ISSUES -> Icons.Outlined.Warning to com.omegabot.ui.OmegaTokens.warn
+        BackupHistory.Status.FAILED -> Icons.Outlined.ErrorOutline to com.omegabot.ui.OmegaTokens.bad
     }
     Column {
         Row(
@@ -931,7 +931,7 @@ private fun MaxFileSizeRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                modifier = Modifier.size(30.dp).background(Color(0xFF8E8E93), CircleShape),
+                modifier = Modifier.size(30.dp).background(com.omegabot.ui.OmegaTokens.ink2, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -1048,7 +1048,7 @@ private fun RestoreTab(
                 serverDestinations.forEachIndexed { i, r ->
                     RestoreSourceRow(
                         icon = Icons.Outlined.Cloud,
-                        iconColor = Color(0xFFAF52DE),
+                        iconColor = com.omegabot.ui.OmegaTokens.accent2,
                         label = r.name,
                         subtitle = stringResource(
                             R.string.backup_dest_row_subtitle,
@@ -1075,7 +1075,7 @@ private fun RestoreTab(
             // folder support is untouched — only this duplicate entry is gone.
             RestoreSourceRow(
                 icon = Icons.Outlined.Description,
-                iconColor = Color(0xFF007AFF),
+                iconColor = com.omegabot.ui.OmegaTokens.accent,
                 label = if (running) status ?: stringResource(R.string.backup_reading)
                 else stringResource(R.string.backup_choose_file),
                 enabled = !running,
@@ -1084,7 +1084,7 @@ private fun RestoreTab(
             )
             RestoreSourceRow(
                 icon = Icons.Outlined.Cloud,
-                iconColor = Color(0xFFAF52DE),
+                iconColor = com.omegabot.ui.OmegaTokens.accent2,
                 label = stringResource(R.string.backup_choose_server),
                 enabled = !running,
                 // [T-android-restore-server-list] ALWAYS the same destination:
@@ -1393,7 +1393,7 @@ private fun DestinationsSection(
         // knew what either did.
         RestoreSourceRow(
             icon = Icons.Outlined.Add,
-            iconColor = Color(0xFF34C759),
+            iconColor = com.omegabot.ui.OmegaTokens.ok,
             label = stringResource(R.string.backup_manage_destinations),
             enabled = enabled,
             onClick = onManage,
@@ -1446,7 +1446,7 @@ private fun DestinationRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                modifier = Modifier.size(30.dp).background(Color(0xFF007AFF), CircleShape),
+                modifier = Modifier.size(30.dp).background(com.omegabot.ui.OmegaTokens.accent, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(17.dp))
@@ -1523,7 +1523,7 @@ private fun ResultDestinationRow(
             Icon(
                 if (outcome.succeeded) Icons.Outlined.CheckCircle else Icons.Outlined.Warning,
                 contentDescription = null,
-                tint = if (outcome.succeeded) Color(0xFF34C759) else Color(0xFFFF9500),
+                tint = if (outcome.succeeded) com.omegabot.ui.OmegaTokens.ok else com.omegabot.ui.OmegaTokens.warn,
                 modifier = Modifier.size(20.dp),
             )
             Spacer(Modifier.width(10.dp))
@@ -1890,14 +1890,14 @@ private fun categoryIcon(cat: BackupCategory): ImageVector = when (cat) {
 
 /** Tint per category, mirroring iOS BackupCategoryIcon.tint(for:). */
 private fun categoryTint(cat: BackupCategory): Color = when (cat) {
-    BackupCategory.CHATS -> Color(0xFF007AFF)                 // blue
-    BackupCategory.SHARED_FILES -> Color(0xFF5856D6)         // indigo
-    BackupCategory.SKILLS -> Color(0xFFFF9500)              // orange
+    BackupCategory.CHATS -> com.omegabot.ui.OmegaTokens.accent                 // blue
+    BackupCategory.SHARED_FILES -> com.omegabot.ui.OmegaTokens.accent2         // indigo
+    BackupCategory.SKILLS -> com.omegabot.ui.OmegaTokens.warn              // orange
     BackupCategory.MEMORY -> Color(0xFFFF2D55)             // pink
-    BackupCategory.PROVIDERS -> Color(0xFF30B0C7)         // teal
-    BackupCategory.MCP_SERVERS -> Color(0xFF32ADE6)      // cyan
+    BackupCategory.PROVIDERS -> com.omegabot.ui.OmegaTokens.accent2         // teal
+    BackupCategory.MCP_SERVERS -> com.omegabot.ui.OmegaTokens.accent2      // cyan
     BackupCategory.ENVIRONMENT_VARIABLES -> Color(0xFFA2845E) // brown
-    BackupCategory.VOICE_CORRECTIONS -> Color(0xFFAF52DE) // purple
+    BackupCategory.VOICE_CORRECTIONS -> com.omegabot.ui.OmegaTokens.accent2 // purple
 }
 
 /**

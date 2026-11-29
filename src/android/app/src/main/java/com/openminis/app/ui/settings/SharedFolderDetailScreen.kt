@@ -64,7 +64,7 @@ fun SharedFolderDetailScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            com.omegabot.ui.OmegaAppBar(
                 title = { Text(stringResource(R.string.shared_folder_detail_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -87,7 +87,7 @@ fun SharedFolderDetailScreen(
             Spacer(Modifier.height(20.dp))
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onBrowseFiles),
@@ -100,7 +100,7 @@ fun SharedFolderDetailScreen(
                     Icon(
                         imageVector = Icons.Outlined.Folder,
                         contentDescription = null,
-                        tint = Color(0xFF007AFF),
+                        tint = com.omegabot.ui.OmegaTokens.accent,
                     )
                     Text(
                         text = stringResource(R.string.shared_folder_browse_files),
@@ -119,7 +119,7 @@ fun SharedFolderDetailScreen(
 private fun HeaderCard(folder: SharedFolderEntry) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -169,9 +169,9 @@ private fun HeaderCard(folder: SharedFolderEntry) {
 @Composable
 private fun AccessBadge(writable: Boolean) {
     val (textRes, color) = if (writable) {
-        R.string.mount_badge_rw to Color(0xFF34C759)
+        R.string.mount_badge_rw to com.omegabot.ui.OmegaTokens.ok
     } else {
-        R.string.mount_badge_readonly to Color(0xFFFF9500)
+        R.string.mount_badge_readonly to com.omegabot.ui.OmegaTokens.warn
     }
     Surface(
         shape = RoundedCornerShape(8.dp),

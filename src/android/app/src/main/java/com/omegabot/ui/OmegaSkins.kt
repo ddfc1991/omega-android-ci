@@ -105,8 +105,13 @@ object OmegaSkins {
 /** Persisted skin + Omega UI prefs. */
 object OmegaPrefs {
     private const val FILE = "omega_ui"
-    private val _skin = MutableStateFlow(OmegaSkins.Mono)
-    val skin: StateFlow<OmegaSkin> = _skin.asStateFlow()
+    private val _skin = object {
+        var value: OmegaSkin
+            get() = flow.value
+            set(v) { flow.value = v; runCatching { OmegaTokens.current = v } }
+        val flow = MutableStateFlow(OmegaSkins.Mono)
+    }
+    val skin: StateFlow<OmegaSkin> = _skin.flow.asStateFlow()
     @Volatile private var loaded = false
 
     fun init(ctx: Context) {

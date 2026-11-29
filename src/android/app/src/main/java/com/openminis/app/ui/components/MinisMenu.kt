@@ -64,7 +64,7 @@ fun MinisMenu(
     // Launcher shortcut popup's plumper corner language the user asked us to
     // mirror (the launcher itself sits near 28dp, but that reads bloated on a
     // dense 8-item list menu).
-    shape: Shape = RoundedCornerShape(20.dp),
+    shape: Shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card),
     // [T-android-popup-dark-bg] In dark mode bare `surface` is nearly the same
     // as the chat/list background, so these popups (session-row long-press menu,
     // top-bar tools menu, message-bubble menu) read as near-invisible light

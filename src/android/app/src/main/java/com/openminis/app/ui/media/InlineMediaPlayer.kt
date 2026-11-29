@@ -133,7 +133,7 @@ fun InlineAudioPlayer(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp)),
+            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         if (error != null) {
@@ -245,7 +245,7 @@ fun InlineVideoPlayer(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp)),
+            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         androidx.compose.ui.viewinterop.AndroidView(

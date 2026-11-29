@@ -616,8 +616,8 @@ internal fun InlineErrorBanner(error: String, onRetry: (() -> Unit)? = null) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 4.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFFFF3B30).copy(alpha = 0.12f))
+            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+            .background(com.omegabot.ui.OmegaTokens.bad.copy(alpha = 0.12f))
             .combinedClickable(
                 onClick = {},
                 onLongClick = {
@@ -630,14 +630,14 @@ internal fun InlineErrorBanner(error: String, onRetry: (() -> Unit)? = null) {
         Icon(
             imageVector = Icons.Default.Error,
             contentDescription = null,
-            tint = Color(0xFFFF3B30),
+            tint = com.omegabot.ui.OmegaTokens.bad,
             modifier = Modifier.size(14.dp),
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
             // [T-in-chat-search] matches painted in place
             text = com.openminis.app.ui.chat.search.rememberChatSearchHighlighted(error, com.openminis.app.ui.chat.search.ChatSearchUnits.ERROR),
-            color = Color(0xFFFF3B30),
+            color = com.omegabot.ui.OmegaTokens.bad,
             fontSize = 12.sp,
             lineHeight = 16.sp,
             maxLines = 3,
@@ -649,7 +649,7 @@ internal fun InlineErrorBanner(error: String, onRetry: (() -> Unit)? = null) {
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(Color(0xFFFF3B30).copy(alpha = 0.15f))
+                    .background(com.omegabot.ui.OmegaTokens.bad.copy(alpha = 0.15f))
                     .clickable(onClick = onRetry)
                     .padding(horizontal = 10.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -657,11 +657,11 @@ internal fun InlineErrorBanner(error: String, onRetry: (() -> Unit)? = null) {
                 Icon(
                     imageVector = Icons.Default.Refresh,
                     contentDescription = null,
-                    tint = Color(0xFFFF3B30),
+                    tint = com.omegabot.ui.OmegaTokens.bad,
                     modifier = Modifier.size(10.dp),
                 )
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(stringResource(R.string.chat_longpress_retry), color = Color(0xFFFF3B30), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.chat_longpress_retry), color = com.omegabot.ui.OmegaTokens.bad, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -706,7 +706,7 @@ private fun ToolStopButton(
                 modifier = Modifier
                     .size(10.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(Color(0xFFFF3B30)),
+                    .background(com.omegabot.ui.OmegaTokens.bad),
             )
         }
     }
@@ -1123,7 +1123,7 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
         // One-shot auto-collapse when streaming for this block ends.
         if (shouldAutoCollapseThinking(isStreaming, userIntent)) expanded = false
     }
-    val thinkingBlue = Color(0xFF007AFF)
+    val thinkingBlue = com.omegabot.ui.OmegaTokens.accent
     val charCount = block.content.length
     val charLabel = when {
         charCount >= 1000 -> "${charCount / 1000}K"
@@ -1151,9 +1151,9 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
-            .background(thinkingBlue.copy(alpha = 0.06f), RoundedCornerShape(12.dp))
-            .border(0.5.dp, thinkingBlue.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
-            .clip(RoundedCornerShape(12.dp))
+            .background(thinkingBlue.copy(alpha = 0.06f), RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+            .border(0.5.dp, thinkingBlue.copy(alpha = 0.15f), RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Box {

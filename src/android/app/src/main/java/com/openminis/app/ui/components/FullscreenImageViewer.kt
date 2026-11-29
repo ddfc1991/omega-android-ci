@@ -270,7 +270,7 @@ fun FullscreenImageViewer(
                 // white@15% hairline border so the pill shape reads cleanly
                 // against pure black. The opaque bg also makes label text
                 // contrast more reliable than the prior 0xCC alpha blend.
-                val pillShape = RoundedCornerShape(32.dp)
+                val pillShape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Sheet)
                 Row(
                     modifier = Modifier
                         .navigationBarsPadding()

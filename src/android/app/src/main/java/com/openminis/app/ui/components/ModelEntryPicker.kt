@@ -264,9 +264,9 @@ fun LazyListScope.modelEntryPickerItems(
                         .padding(horizontal = 16.dp)
                         .background(
                             MaterialTheme.colorScheme.surfaceContainer,
-                            RoundedCornerShape(12.dp),
+                            RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
                         )
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
                         .clickable { onToggleSelection(firstEntry.id) }
                         .padding(horizontal = 16.dp, vertical = 13.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -301,7 +301,7 @@ fun LazyListScope.modelEntryPickerItems(
             // rounded bottom on the last.
             itemsIndexed(entries, key = { _, e -> "entry_${instance.id}_${e.id}" }) { index, entry ->
                 val cardShape = when {
-                    entries.size == 1 -> RoundedCornerShape(12.dp)
+                    entries.size == 1 -> RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)
                     index == 0 -> RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
                     index == entries.size - 1 -> RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)
                     else -> RoundedCornerShape(0.dp)
@@ -313,7 +313,7 @@ fun LazyListScope.modelEntryPickerItems(
                 ) {
                         val isSelected = entry.id in selectedIds
                         val rowShape = when {
-                            entries.size == 1 -> RoundedCornerShape(12.dp)
+                            entries.size == 1 -> RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)
                             index == 0 -> RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
                             index == entries.size - 1 -> RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)
                             else -> RoundedCornerShape(0.dp)
@@ -424,7 +424,7 @@ private fun SelectionDot(isSelected: Boolean) {
     Icon(
         if (isSelected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
         contentDescription = null,
-        tint = if (isSelected) Color(0xFF007AFF)
+        tint = if (isSelected) com.omegabot.ui.OmegaTokens.accent
         else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
         modifier = Modifier.size(20.dp),
     )
@@ -507,10 +507,10 @@ fun ModelActiveBadge() {
         fontWeight = FontWeight.Medium,
         maxLines = 1,
         softWrap = false,
-        color = Color(0xFF34C759),
+        color = com.omegabot.ui.OmegaTokens.ok,
         modifier = Modifier
             .background(
-                Color(0xFF34C759).copy(alpha = 0.1f),
+                com.omegabot.ui.OmegaTokens.ok.copy(alpha = 0.1f),
                 RoundedCornerShape(50),
             )
             .padding(horizontal = 5.dp, vertical = 1.dp),
@@ -532,8 +532,8 @@ fun providerDotColor(providerType: ProviderType?): Color = when (providerType) {
     // the neutral gray used for "no provider".
     ProviderType.openAIResponses -> Color(0xFF4CAF50)
     ProviderType.antigravity,
-    ProviderType.unsupported -> Color(0xFF8E8E93)
-    null -> Color(0xFF8E8E93)
+    ProviderType.unsupported -> com.omegabot.ui.OmegaTokens.ink2
+    null -> com.omegabot.ui.OmegaTokens.ink2
 }
 
 /**

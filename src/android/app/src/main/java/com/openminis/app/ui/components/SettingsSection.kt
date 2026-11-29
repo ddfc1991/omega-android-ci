@@ -42,7 +42,7 @@ fun SettingsSection(
             modifier = Modifier.padding(horizontal = if (mibotUi) 12.dp else 4.dp, vertical = 8.dp),
         )
         Surface(
-            shape = if (mibotUi) com.openminis.app.mibot.design.MibotRadius.CardShape else RoundedCornerShape(16.dp),
+            shape = if (mibotUi) com.openminis.app.mibot.design.MibotRadius.CardShape else RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
             // [fork/frost] Mibot: frosted glass instead of a 0.72 flat fill.
             color = if (mibotUi) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surface,
             border = null,

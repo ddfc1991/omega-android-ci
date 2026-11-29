@@ -168,7 +168,7 @@ private fun RecentRow(item: RecentItem, fg: Color, fgMuted: Color, dark: Boolean
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

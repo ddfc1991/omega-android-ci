@@ -327,7 +327,7 @@ private fun ScreenCard(
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
-                        Modifier.clip(RoundedCornerShape(14.dp)).background(s.glass).pressable(onClick = onBack).padding(horizontal = 14.dp, vertical = 8.dp),
+                        Modifier.clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)).background(s.glass).pressable(onClick = onBack).padding(horizontal = 14.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, null, tint = s.ink, modifier = Modifier.size(16.dp))

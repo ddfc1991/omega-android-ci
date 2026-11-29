@@ -465,7 +465,7 @@ private fun PastedTextPreviewDialog(
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp,
         ) {

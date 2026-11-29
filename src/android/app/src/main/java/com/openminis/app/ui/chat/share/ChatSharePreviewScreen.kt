@@ -263,7 +263,7 @@ private fun ChatSharePreviewContent(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f))
                         .padding(20.dp),
                 ) {
@@ -277,7 +277,7 @@ private fun ChatSharePreviewContent(
             } else if (err != null && current == null) {
                 Text(
                     text = stringResource(err),
-                    color = Color(0xFFFF3B30),
+                    color = com.omegabot.ui.OmegaTokens.bad,
                     modifier = Modifier.align(Alignment.Center).padding(16.dp),
                 )
             }

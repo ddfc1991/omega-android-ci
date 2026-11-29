@@ -86,7 +86,7 @@ fun AddAgentLoopModelsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            com.omegabot.ui.OmegaAppBar(
                 title = {
                     Text(
                         stringResource(R.string.agent_loop_section_add_models_title),
@@ -182,7 +182,7 @@ fun AddAgentLoopGroupsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            com.omegabot.ui.OmegaAppBar(
                 title = {
                     Text(
                         stringResource(R.string.agent_loop_section_add_groups_title),
@@ -251,13 +251,13 @@ fun AddAgentLoopGroupsScreen(
                             .padding(horizontal = 16.dp, vertical = 16.dp)
                             .background(
                                 MaterialTheme.colorScheme.surfaceContainer,
-                                RoundedCornerShape(12.dp),
+                                RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
                             ),
                     ) {
                         available.forEachIndexed { index, group ->
                             val isSelected = group.id in selectedIds
                             val rowShape = when {
-                                available.size == 1 -> RoundedCornerShape(12.dp)
+                                available.size == 1 -> RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)
                                 index == 0 -> RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
                                 index == available.size - 1 -> RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)
                                 else -> RoundedCornerShape(0.dp)
@@ -290,7 +290,7 @@ fun AddAgentLoopGroupsScreen(
                                 Icon(
                                     if (isSelected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
                                     contentDescription = null,
-                                    tint = if (isSelected) Color(0xFF007AFF)
+                                    tint = if (isSelected) com.omegabot.ui.OmegaTokens.accent
                                     else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
                                     modifier = Modifier.size(20.dp),
                                 )

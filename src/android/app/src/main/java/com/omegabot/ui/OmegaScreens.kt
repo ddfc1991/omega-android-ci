@@ -162,7 +162,7 @@ fun OmegaAppearanceScreen(onBack: () -> Unit, onMore: () -> Unit) {
             val scale by animateFloatAsState(if (sel) 1f else 0.985f, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow), label = "sk")
             Row(
                 Modifier.padding(horizontal = 16.dp, vertical = 5.dp).fillMaxWidth().staggerIn(i).graphicsLayer { scaleX = scale; scaleY = scale }
-                    .clip(RoundedCornerShape(20.dp)).background(sk.bg).border(if (sel) 2.dp else 0.8.dp, if (sel) sk.accent else sk.edge, RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card)).background(sk.bg).border(if (sel) 2.dp else 0.8.dp, if (sel) sk.accent else sk.edge, RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card))
                     .pressable { com.omegabot.ui.OmegaPrefs.setSkin(ctx, sk) }.padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -203,7 +203,7 @@ fun OmegaAppearanceScreen(onBack: () -> Unit, onMore: () -> Unit) {
                         }
                         Spacer(Modifier.height(8.dp))
                         Box(Modifier.fillMaxWidth()) {
-                            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(OmegaRadius.Small)).background(androidx.compose.ui.graphics.Color(0xFF9BA3AF).copy(alpha = 0.18f))) {
+                            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(OmegaRadius.Small)).background(s.ink2.copy(alpha = 0.16f))) {
                                 OmegaNavStylePreview(st)
                             }
                             // Tap anywhere on the card (the preview's own buttons are inert here).
@@ -235,9 +235,9 @@ fun OmegaProactiveScreen(onBack: () -> Unit) {
             ToggleRow("主动模式", "感知 → 判断 → 行动，常驻前台服务", on) { on = it; ProactiveEngine.setEnabled(ctx, it) }
             Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("立即思考一次", style = OmegaType.Caption.copy(fontWeight = FontWeight.Bold), color = s.onAccent,
-                    modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(s.accentBrush).pressable { scope.launch { ProactiveEngine.decide(ctx, "手动") } }.padding(horizontal = 14.dp, vertical = 8.dp))
+                    modifier = Modifier.clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)).background(s.accentBrush).pressable { scope.launch { ProactiveEngine.decide(ctx, "手动") } }.padding(horizontal = 14.dp, vertical = 8.dp))
                 Text(if (OmegaShizuku.batteryExempt(ctx)) "已豁免电池优化" else "申请电池优化豁免", style = OmegaType.Caption.copy(fontWeight = FontWeight.Bold), color = s.ink,
-                    modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(s.glass).pressable { OmegaShizuku.requestBatteryExemption(ctx) }.padding(horizontal = 14.dp, vertical = 8.dp))
+                    modifier = Modifier.clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)).background(s.glass).pressable { OmegaShizuku.requestBatteryExemption(ctx) }.padding(horizontal = 14.dp, vertical = 8.dp))
             }
         }
         item { SectionLabel("感知信号", Modifier.padding(horizontal = 16.dp)) }
@@ -328,7 +328,7 @@ fun OmegaControlScreen(onBack: () -> Unit) {
             }
             Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("一键授予全部权限", style = OmegaType.Caption.copy(fontWeight = FontWeight.Bold), color = s.onAccent,
-                    modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(s.accentBrush).pressable {
+                    modifier = Modifier.clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)).background(s.accentBrush).pressable {
                         runCatching { com.openminis.app.offload.ShizukuManager.requestPermission() }
                         scope.launch(kotlinx.coroutines.Dispatchers.IO) { grants = OmegaShizuku.grantAll(ctx) }
                     }.padding(horizontal = 14.dp, vertical = 8.dp))
@@ -374,12 +374,12 @@ fun OmegaMagpieScreen(onBack: () -> Unit) {
             Field("API Key（可选）", key) { key = it }
             Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(if (busy) "检测中…" else "检测连接", style = OmegaType.Caption.copy(fontWeight = FontWeight.Bold), color = s.ink,
-                    modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(s.glass).pressable(enabled = !busy) {
+                    modifier = Modifier.clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)).background(s.glass).pressable(enabled = !busy) {
                         busy = true
                         scope.launch { hello = Magpie.hello(url, key); models = if (hello?.ok == true) Magpie.models(url, key) else emptyList(); busy = false }
                     }.padding(horizontal = 14.dp, vertical = 8.dp))
                 Text("保存为模型服务", style = OmegaType.Caption.copy(fontWeight = FontWeight.Bold), color = s.onAccent,
-                    modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(s.accentBrush).pressable(enabled = !busy) {
+                    modifier = Modifier.clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)).background(s.accentBrush).pressable(enabled = !busy) {
                         busy = true
                         scope.launch { saved = Magpie.save(ctx, url, key).fold({ "已保存：${it.label}（OpenAI 兼容）" }, { "保存失败：${it.message}" }); busy = false }
                     }.padding(horizontal = 14.dp, vertical = 8.dp))
@@ -413,7 +413,7 @@ private fun Field(label: String, value: String, onChange: (String) -> Unit) {
         Text(label, style = OmegaType.Caption, color = s.ink2)
         Spacer(Modifier.height(4.dp))
         BasicTextField(value, onChange, singleLine = true, textStyle = OmegaType.Mono.copy(color = s.ink, fontSize = 14.sp), cursorBrush = SolidColor(s.accent),
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(s.glass).padding(12.dp))
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)).background(s.glass).padding(12.dp))
     }
 }
 
@@ -522,7 +522,7 @@ fun OmegaPlanScreen(goal: String?, planId: String?, onBack: () -> Unit, onOpenSe
                     }
                     if (st.status == StepStatus.WAITING) {
                         Text("批准执行", style = OmegaType.Caption.copy(fontWeight = FontWeight.Bold), color = s.onAccent,
-                            modifier = Modifier.padding(start = 28.dp, top = 8.dp).clip(RoundedCornerShape(12.dp)).background(s.accentBrush).pressable { OmegaPlanner.approve(ctx, plan.id, st.id) }.padding(horizontal = 12.dp, vertical = 6.dp))
+                            modifier = Modifier.padding(start = 28.dp, top = 8.dp).clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)).background(s.accentBrush).pressable { OmegaPlanner.approve(ctx, plan.id, st.id) }.padding(horizontal = 12.dp, vertical = 6.dp))
                     }
                     st.result?.let { r ->
                         Text(r.take(240), style = OmegaType.Caption, color = s.ink2, modifier = Modifier.padding(start = 28.dp, top = 6.dp).then(if (st.sessionId != null) Modifier.pressable { onOpenSession(st.sessionId) } else Modifier))
@@ -541,7 +541,7 @@ fun OmegaPlanScreen(goal: String?, planId: String?, onBack: () -> Unit, onOpenSe
                             OmegaPlanner.editSteps(ctx, plan.id, edit.toList()); OmegaPlanner.start(ctx, plan.id)
                         }
                     }
-                    Text("修改", style = OmegaType.Row, color = s.ink, modifier = Modifier.align(Alignment.CenterVertically).clip(RoundedCornerShape(24.dp)).background(s.glass)
+                    Text("修改", style = OmegaType.Row, color = s.ink, modifier = Modifier.align(Alignment.CenterVertically).clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Large)).background(s.glass)
                         .pressable { scope.launch { OmegaPlanner.editSteps(ctx, plan.id, edit.toList()); OmegaPlanner.replan(ctx, plan.id, "用户要求修改") } }.padding(horizontal = 20.dp, vertical = 13.dp))
                 }
             }

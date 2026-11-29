@@ -308,10 +308,10 @@ fun AppearanceScreen(
     // [fork/mibot-v4] One muted tint for every row icon on Mibot screens.
     val mibotUi = com.openminis.app.ui.theme.LocalMibotActive.current
     val muted = com.openminis.app.mibot.design.MibotTokens.iconTint()
-    val tilePurple = if (mibotUi) muted else Color(0xFF5856D6)
-    val tileBlue = if (mibotUi) muted else Color(0xFF007AFF)
-    val tileOrange = if (mibotUi) muted else Color(0xFFFF9500)
-    val tileGreen = if (mibotUi) muted else Color(0xFF34C759)
+    val tilePurple = if (mibotUi) muted else com.omegabot.ui.OmegaTokens.accent2
+    val tileBlue = if (mibotUi) muted else com.omegabot.ui.OmegaTokens.accent
+    val tileOrange = if (mibotUi) muted else com.omegabot.ui.OmegaTokens.warn
+    val tileGreen = if (mibotUi) muted else com.omegabot.ui.OmegaTokens.ok
     val tileTeal = if (mibotUi) muted else Color(0xFF5AC8FA)
 
     SettingsScaffold(title = stringResource(R.string.appearance_title), onBack = onBack) {
@@ -523,7 +523,7 @@ fun AppearanceScreen(
         ) {
             SettingsSwitchRow(
                 icon = Icons.Outlined.StopCircle,
-                iconColor = Color(0xFFFF3B30),
+                iconColor = com.omegabot.ui.OmegaTokens.bad,
                 title = stringResource(R.string.appearance_confirm_before_stopping_title),
                 checked = confirmBeforeStopping,
                 onCheckedChange = {
@@ -742,7 +742,7 @@ fun AppearanceScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(1f)
-                                .clip(RoundedCornerShape(18.dp))
+                                .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card))
                                 .border(
                                     width = if (isSelected) 2.dp else 0.5.dp,
                                     color = if (isSelected) {
@@ -750,7 +750,7 @@ fun AppearanceScreen(
                                     } else {
                                         MaterialTheme.colorScheme.outlineVariant
                                     },
-                                    shape = RoundedCornerShape(18.dp),
+                                    shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card),
                                 ),
                         ) {
                             Image(
@@ -758,7 +758,7 @@ fun AppearanceScreen(
                                 contentDescription = null,
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .clip(RoundedCornerShape(18.dp)),
+                                    .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card)),
                             )
                             if (isSelected) {
                                 Box(

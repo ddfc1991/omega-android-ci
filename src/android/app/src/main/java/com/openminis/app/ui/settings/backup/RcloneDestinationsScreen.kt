@@ -569,7 +569,7 @@ internal fun FolderBrowser(vm: RcloneDestinationsViewModel, onSaved: (String) ->
             Modifier
                 .fillMaxWidth()
                 .padding(top = 4.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
         ) {
             // First row in the list, not a separate button above it: going up
