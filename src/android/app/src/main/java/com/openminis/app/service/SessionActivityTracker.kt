@@ -935,10 +935,17 @@ object SessionActivityTracker {
         // lastToolOutcome) does not leak the prior result into the new
         // tool's "running" state.
         if (isRunning) _lastToolOutcome.value = ToolOutcome.Unknown
+        if (isRunning && toolName != null) runCatching { toolEventListener?.invoke(_currentSessionId.value, toolName, _currentToolTitle.value, null) }
         if (_activeSessions.value.isNotEmpty()) {
             updateService()
         }
     }
+
+    /**
+     * [omegabot 1.0.3] Step feed for the 正在做什么 panel: (sessionId, toolName,
+     * title, outcome). outcome == null = the tool started; otherwise it ended.
+     */
+    @Volatile var toolEventListener: ((String?, String, String?, ToolOutcome?) -> Unit)? = null
 
     /**
      * T-bg-overlay phase 1: clear tool-running state without touching
@@ -1002,6 +1009,7 @@ object SessionActivityTracker {
         _lastToolTitle.value = _currentToolTitle.value
         _lastToolStatus.value = _currentToolStatus.value
             ?.takeIf { it.isNotBlank() && !it.equals("Idle", ignoreCase = true) }
+        _lastToolName.value?.let { n -> runCatching { toolEventListener?.invoke(_currentSessionId.value, n, _lastToolTitle.value, outcome) } }
         _currentToolName.value = null
         _currentToolTitle.value = null
         _isToolRunning.value = false

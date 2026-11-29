@@ -166,6 +166,16 @@ class MainActivity : ComponentActivity() {
             com.omegabot.core.ProactiveEngine.init(this)
             if (com.omegabot.core.ProactiveEngine.enabled(this)) com.omegabot.core.OmegaProactiveService.start(this)
         }
+        applyPromptWindowFlags(intent)
+        // [omegabot 1.0.3] Sandbox watchdog (auto-reconnect a dropped shell),
+        // the live activity feed behind the 正在做什么 panel, and the prompt
+        // escalator that brings verification dialogs to the front.
+        runCatching {
+            val minisApp = application as? MinisApp
+            com.omegabot.core.SandboxDoctor.startWatchdog(this) {
+                (minisApp?.isAppForeground() == true) || SessionActivityTracker.processingSessions.value.isNotEmpty()
+            }
+        }
 
         // [fork/glass-ui] CI screenshot runs pass --ez glass_demo true to fill
         // the sidebar with sample rows. Debug builds only.
@@ -624,7 +634,6 @@ class MainActivity : ComponentActivity() {
             MinisTheme(darkTheme = darkTheme, fontScale = fontScale, mibot = mibotOn) {
               // [fork/frost] Publishes the shared backdrop every frosted surface blurs.
               com.openminis.app.ui.glass.FrostHost(enabled = mibotOn) {
-                com.openminis.app.mibot.vault.VaultConfirmHost()
                 val navController = rememberNavController().also { this.navController = it }
 
                 // T166: drive `SessionActivityTracker.setPresent` /
@@ -678,6 +687,17 @@ class MainActivity : ComponentActivity() {
                 // agent triggers a change. Mirrors iOS MinisApp.swift
                 // root-level `.sheet(item: gate.pending)`.
                 com.openminis.app.ui.settings.ConfigConfirmDialogHost()
+
+                // [omegabot 1.0.3] 正在做什么 live panel (home + chat).
+                com.omegabot.ui.OmegaActivityPanelHost(navController)
+
+                // [omegabot 1.0.3] Every verification prompt is hosted HERE, after
+                // the NavHost, so it renders above whatever screen is showing
+                // (the tool-permission dialog used to exist only inside a chat).
+                // OmegaPromptEscalator brings the activity forward when a prompt
+                // arrives while the app is in the background.
+                com.openminis.app.mibot.vault.VaultConfirmHost()
+                com.openminis.app.ui.chat.OffloadPermissionDialog()
 
                 // [FEAT-261021-05] A proxy or Tailscale that keeps failing:
                 // a floating banner over every screen (iOS ContentView).
@@ -799,8 +819,33 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * [omegabot 1.0.3] Opened for a pending verification prompt: show over the
+     * lock screen and wake the display while the prompt waits. Cleared again
+     * once nothing is pending, so a normal launch never shows when locked.
+     */
+    private var promptFlagJob: kotlinx.coroutines.Job? = null
+
+    private fun applyPromptWindowFlags(intent: Intent?) {
+        if (intent?.getBooleanExtra(com.omegabot.core.OmegaPromptEscalator.EXTRA_PROMPT, false) != true) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        }
+        promptFlagJob?.cancel()
+        promptFlagJob = lifecycleScope.launch {
+            com.omegabot.core.OmegaPromptEscalator.pending.collect { p ->
+                if (p == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                    setShowWhenLocked(false)
+                    setTurnScreenOn(false)
+                }
+            }
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        applyPromptWindowFlags(intent)
         // T51: warm-start share — ShareReceiverActivity re-launches with
         // FLAG_ACTIVITY_CLEAR_TOP, which delivers the new intent here when
         // MainActivity is already alive. Process the buffered share before

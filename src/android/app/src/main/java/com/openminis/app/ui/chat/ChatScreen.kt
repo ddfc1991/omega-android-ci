@@ -1254,22 +1254,11 @@ fun ChatScreen(
         }
         OffloadPermissionManager.respondToAndroidPermission(grantedNow)
     }
-    val pendingAndroidPermission by OffloadPermissionManager.pendingAndroidPermission.collectAsState()
-    LaunchedEffect(pendingAndroidPermission) {
-        val req = pendingAndroidPermission ?: return@LaunchedEffect
-        val perms = req.permissions.toTypedArray()
-        // Short-circuit when everything's already granted — some OEM builds
-        // launch a no-op dialog that still flashes on screen otherwise.
-        val alreadyGranted = perms.isNotEmpty() && perms.any { p ->
-            ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
-        }
-        if (alreadyGranted) {
-            OffloadPermissionManager.respondToAndroidPermission(true)
-            return@LaunchedEffect
-        }
-        currentPermissionsRef.value = perms
-        androidPermissionLauncher.launch(perms)
-    }
+    // [omegabot 1.0.3] The runtime-permission request is driven ONLY by
+    // MainActivity's root collector. This screen used to launch the same
+    // request too, so inside a chat the system dialog was requested twice
+    // (and outside a chat the agent's request never came to the front).
+    @Suppress("UNUSED_VARIABLE") val unusedLauncher = androidPermissionLauncher
 
     val tagScroll = "ChatScrollFollow"
     // Scroll wrappers used by every code path that mutates the LazyColumn
@@ -3342,7 +3331,7 @@ fun ChatScreen(
                         }
                     } else if (!isTwoPane) {
                         IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
                         }
                     } else if (onToggleSidebar != null) {
                         // [T-android-tablet-sidebar-collapse] The slot the back
@@ -3420,7 +3409,7 @@ fun ChatScreen(
                     // iOS: "..." circle button → dropdown menu
                     Box {
                         IconButton(onClick = { showChatMenu = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = "More")
+                            Icon(Icons.Default.MoreVert, contentDescription = "更多")
                         }
                         MinisMenu(
                             expanded = showChatMenu,
@@ -8461,8 +8450,8 @@ fun ChatScreen(
         }
     }
 
-    // Offload permission dialog
-    OffloadPermissionDialog()
+    // [omegabot 1.0.3] OffloadPermissionDialog is hosted at the app root
+    // (MainActivity) so it shows over every screen, not only inside a chat.
 
     // URL preview sheet — shown when a markdown link is tapped
     previewUrl?.let { url ->

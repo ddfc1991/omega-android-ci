@@ -42,6 +42,8 @@
          can be issued without falling through to the broader settings list. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- [omegabot 1.0.3] Verification prompts reach the user while the agent works in another app / screen off. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <!-- [fork/mibot-v3] Background phone control: FGS while controlling; WRITE_SECURE_SETTINGS
          is only ever granted by the user through the paired helper / Shizuku (pm grant). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
