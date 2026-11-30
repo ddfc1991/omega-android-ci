@@ -141,80 +141,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.card(content: @Compos
 
 @Composable
 fun OmegaAppearanceScreen(onBack: () -> Unit, onMore: () -> Unit) {
-    val ctx = LocalContext.current
-    val cur by com.omegabot.ui.OmegaPrefs.skin.collectAsState()
-    val s = LocalOmegaSkin.current
-    OmegaPage("外观", onBack) {
-        item {
-            // animated live preview of the current skin
-            GlassCard(Modifier.padding(16.dp).fillMaxWidth().animateContentSize()) {
-                Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    OmegaOrb(OrbState.IDLE, size = 84.dp)
-                    Spacer(Modifier.height(10.dp))
-                    Text(cur.name, style = OmegaType.Title, color = s.ink)
-                    Text(cur.tagline, style = OmegaType.Caption, color = s.ink2)
-                }
-            }
-        }
-        item { SectionLabel("皮肤", Modifier.padding(horizontal = 16.dp)) }
-        itemsIndexed(OmegaSkins.all, key = { _, k -> k.id }) { i, sk ->
-            val sel = sk.id == cur.id
-            val scale by animateFloatAsState(if (sel) 1f else 0.985f, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow), label = "sk")
-            Row(
-                Modifier.padding(horizontal = 16.dp, vertical = 5.dp).fillMaxWidth().staggerIn(i).graphicsLayer { scaleX = scale; scaleY = scale }
-                    .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card)).background(sk.bg).border(if (sel) 2.dp else 0.8.dp, if (sel) sk.accent else sk.edge, RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card))
-                    .pressable { com.omegabot.ui.OmegaPrefs.setSkin(ctx, sk) }.padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(42.dp).clip(CircleShape).background(Brush.linearGradient(listOf(sk.accent, sk.accent2))))
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(sk.name, style = OmegaType.Row, color = sk.ink)
-                    Text(sk.tagline, style = OmegaType.Caption, color = sk.ink2)
-                }
-                Box(Modifier.size(14.dp).clip(CircleShape).background(sk.surface2))
-                Spacer(Modifier.width(4.dp))
-                Box(Modifier.size(14.dp).clip(CircleShape).background(sk.ink2))
-                if (sel) { Spacer(Modifier.width(8.dp)); Text("使用中", style = OmegaType.Mono, color = sk.accent) }
-            }
-        }
-        // [omegabot 1.0.3] 导航栏样式 (persisted; applied to the home shell at once).
-        item(key = "navh") { SectionLabel("导航栏", Modifier.padding(horizontal = 16.dp)) }
-        item(key = "navlist") {
-            androidx.compose.runtime.remember(ctx) { OmegaNavPrefs.init(ctx); 0 }
-            val curNav by OmegaNavPrefs.style.collectAsState()
-            Column {
-                OmegaNavStyle.entries.forEach { st ->
-                    val sel = st == curNav
-                    Column(
-                        Modifier.padding(horizontal = 16.dp, vertical = 5.dp).fillMaxWidth()
-                            .clip(RoundedCornerShape(OmegaRadius.Card))
-                            .background(if (s.dark) s.surface else androidx.compose.ui.graphics.Color.White)
-                            .border(if (sel) 2.dp else 0.8.dp, if (sel) s.accent else s.edge, RoundedCornerShape(OmegaRadius.Card))
-                            .pressable { OmegaNavPrefs.set(ctx, st); OmegaToast.show("已切换为「${st.title}」导航栏", OmegaToastData.Tone.OK) }
-                            .padding(12.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(st.title, style = OmegaType.Row, color = s.ink)
-                                Text(st.desc, style = OmegaType.Caption, color = s.ink2)
-                            }
-                            if (sel) Text("使用中", style = OmegaType.Mono, color = s.accent)
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Box(Modifier.fillMaxWidth()) {
-                            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(OmegaRadius.Small)).background(s.ink2.copy(alpha = 0.16f))) {
-                                OmegaNavStylePreview(st)
-                            }
-                            // Tap anywhere on the card (the preview's own buttons are inert here).
-                            Box(Modifier.matchParentSize().pressable { OmegaNavPrefs.set(ctx, st); OmegaToast.show("已切换为「${st.title}」导航栏", OmegaToastData.Tone.OK) })
-                        }
-                    }
-                }
-            }
-        }
-        item { Text("背景照片与更多外观 ›", style = OmegaType.Caption, color = s.accent, modifier = Modifier.padding(20.dp).pressable(onClick = onMore)) }
-    }
+    // [omegabot 1.0.4] Redone per mockup 12 (skins, fonts, size, nav skins).
+    OmegaAppearancePage(onBack, onMore)
 }
 
 // ───────────────────────── 主动引擎 ─────────────────────────

@@ -67,14 +67,18 @@ import kotlin.math.sin
 // ───────────────────────── Typography ─────────────────────────
 
 object OmegaType {
-    val Hero = TextStyle(fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.8).sp)
-    val Title = TextStyle(fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp)
-    val Row = TextStyle(fontSize = 16.5.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.1).sp)
-    val Body = TextStyle(fontSize = 15.sp, lineHeight = 21.sp)
-    val Caption = TextStyle(fontSize = 12.5.sp, lineHeight = 17.sp)
-    val Section = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-    val Mono = TextStyle(fontSize = 11.5.sp, lineHeight = 15.sp, fontFamily = FontFamily.Monospace, letterSpacing = 0.2.sp)
-    val Tab = TextStyle(fontSize = 10.5.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold)
+    // [omegabot 1.0.4] Getters, not vals: they read OmegaFontState (snapshot
+    // state), so picking a UI font in 外观 restyles every Omega screen at once.
+    // Size scaling (字号) is applied once through LocalDensity in MinisTheme.
+    private val f: FontFamily? get() = OmegaFontState.family
+    val Hero: TextStyle get() = TextStyle(fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.8).sp, fontFamily = f)
+    val Title: TextStyle get() = TextStyle(fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp, fontFamily = f)
+    val Row: TextStyle get() = TextStyle(fontSize = 16.5.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.1).sp, fontFamily = f)
+    val Body: TextStyle get() = TextStyle(fontSize = 15.sp, lineHeight = 21.sp, fontFamily = f)
+    val Caption: TextStyle get() = TextStyle(fontSize = 12.5.sp, lineHeight = 17.sp, fontFamily = f)
+    val Section: TextStyle get() = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, fontFamily = f)
+    val Mono: TextStyle get() = TextStyle(fontSize = 11.5.sp, lineHeight = 15.sp, fontFamily = OmegaFontState.code, letterSpacing = 0.2.sp)
+    val Tab: TextStyle get() = TextStyle(fontSize = 10.5.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = f)
 }
 
 // ───────────────────────── Backdrop ─────────────────────────

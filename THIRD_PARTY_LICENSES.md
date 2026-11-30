@@ -171,3 +171,15 @@ Plugins themselves are not bundled: they are downloaded on demand from GitHub. T
 ## Removed / historical
 
 - **swift-markdown-ui** (MIT) — formerly vendored under `deps/swift-markdown-ui`; no longer referenced by the Xcode project or imported by any source file, and is not part of the open-source tree.
+
+## Fonts (OmegaBot 1.0.4)
+
+- **JetBrains Mono** (bundled, `res/font/jetbrains_mono_*.ttf`) — © The JetBrains Mono Project Authors, SIL Open Font License 1.1.
+- The following UI fonts are **not** shipped in the APK. 外观 › 字体 downloads them on demand
+  from the publisher or the upstream open-source repository into the app's private storage:
+  - **思源黑体 Noto Sans SC** (google/fonts `ofl/notosanssc`) — SIL Open Font License 1.1.
+  - **霞鹜文楷 LXGW WenKai** (github.com/lxgw/LxgwWenKai, v1.530) — SIL Open Font License 1.1.
+  - **HarmonyOS Sans** (developer.huawei.com, official zip; only the SC Regular/Bold files are fetched) —
+    © Huawei Device Co., Ltd., HarmonyOS Sans Fonts License Agreement (free commercial use; credited in-app).
+  - **MiSans** (Xiaomi official download; only Regular/Bold are fetched) — © Xiaomi, MiSans 字体知识产权许可协议
+    (free commercial use; the app states that MiSans is used).

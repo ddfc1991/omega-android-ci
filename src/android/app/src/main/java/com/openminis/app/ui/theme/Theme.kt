@@ -180,7 +180,11 @@ fun MinisTheme(
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
     }
-    val typography = if (mibot) mibotTypography(fontScale) else scaledTypography(fontScale)
+    // [omegabot 1.0.4] 外观 › 字体 / 字号: UI font family + size factor, applied app-wide.
+    androidx.compose.runtime.remember(omegaCtx) { com.omegabot.ui.OmegaFonts.init(omegaCtx); 0 }
+    val omegaFamily = com.omegabot.ui.OmegaFontState.family
+    val omegaScale = com.omegabot.ui.OmegaFontState.scale
+    val typography = if (mibot) mibotTypography(fontScale, omegaFamily) else scaledTypography(fontScale)
     val chatPalette = when {
         // [omegabot 1.0.1] Chat follows the active Omega skin: true-black canvas
         // on dark skins, Paper's warm white, and the skin accent (not a fixed
@@ -212,8 +216,10 @@ fun MinisTheme(
         // honoured, but capped at 1.15x on Mibot screens so very large system
         // settings don't blow every page up to 18-20sp body text.
         val density = androidx.compose.ui.platform.LocalDensity.current
-        val capped = if (mibot && density.fontScale > MIBOT_MAX_FONT_SCALE)
-            androidx.compose.ui.unit.Density(density.density, MIBOT_MAX_FONT_SCALE) else density
+        val sysScale = if (mibot) density.fontScale.coerceAtMost(MIBOT_MAX_FONT_SCALE) else density.fontScale
+        val userScale = if (mibot) omegaScale else 1f
+        val capped = if (sysScale != density.fontScale || userScale != 1f)
+            androidx.compose.ui.unit.Density(density.density, sysScale * userScale) else density
         CompositionLocalProvider(
             LocalChatPalette provides chatPalette,
             LocalMibotActive provides mibot,
@@ -370,10 +376,10 @@ private fun TextStyle.bidi(): TextStyle =
  * sans → Roboto / Noto Sans CJK SC), weights 400/500/600. The user's font-size
  * setting still scales it.
  */
-private fun mibotTypography(factor: Float): Typography {
+private fun mibotTypography(factor: Float, family: androidx.compose.ui.text.font.FontFamily? = null): Typography {
     val base = Typography()
     fun TextStyle.m(size: Float, line: Float, weight: androidx.compose.ui.text.font.FontWeight) = copy(
-        fontFamily = androidx.compose.ui.text.font.FontFamily.Default,
+        fontFamily = family ?: androidx.compose.ui.text.font.FontFamily.Default,
         fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, letterSpacing = 0.sp,
     ).scale(factor).bidi()
     val n = androidx.compose.ui.text.font.FontWeight.Normal
