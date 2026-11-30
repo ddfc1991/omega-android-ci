@@ -220,6 +220,7 @@ launch --ez ci_open_drawer true; gal drawer 3
 home
 launch --ez ci_open_drawer true --ez ci_drawer_menu true; gal drawer-menu 4
 home
+tap bottom "设备" >/dev/null 2>&1 && gal devices 3
 tap bottom "我的" >/dev/null 2>&1 && gal me 3
 adb shell input swipe 540 1700 540 700 300; gal me-scrolled 1
 route soul persona

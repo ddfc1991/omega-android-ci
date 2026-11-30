@@ -595,8 +595,8 @@ private fun SessionRow(
     }
     val drag = rememberDraggableState { d -> scope.launch { offset.snapTo((offset.value + d).coerceIn(-revealPx, 0f)) } }
     Box(Modifier.fillMaxWidth().padding(start = if (indent) 20.dp else 0.dp).height(if (sub != null) 58.dp else 48.dp)) {
-        // Actions behind the row.
-        Row(Modifier.matchParentSize().padding(end = 8.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+        // Actions behind the row (only while it is swiped: the row itself is transparent at rest).
+        if (offset.value != 0f || open) Row(Modifier.matchParentSize().padding(end = 8.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.width(70.dp).fillMaxHeight().padding(vertical = 4.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF6B6B73))
                     .pressable { onOpenChange(false); onArchive() }.testTag("omega_swipe_archive"),

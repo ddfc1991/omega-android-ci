@@ -195,9 +195,10 @@ fun OmegaShell(nav: NavController) {
     val dbgRoute by OmegaShellDebug.route.collectAsState()
     LaunchedEffect(dbgRoute) {
         val r = dbgRoute ?: return@LaunchedEffect
-        OmegaShellDebug.route.value = null
+        // Navigate BEFORE clearing: clearing changes this effect's key and would cancel the delay.
         kotlinx.coroutines.delay(600)
         runCatching { nav.navigate(r) { launchSingleTop = true } }
+        OmegaShellDebug.route.value = null
     }
     LaunchedEffect(dbgEngine) { if (dbgEngine) { tab = OmegaTabs.CHAT; engineSheet = true; OmegaShellDebug.openEngine.value = false } }
     androidx.compose.runtime.remember(ctx) { OmegaNavPrefs.init(ctx); OmegaSessionMeta.init(ctx); 0 }
@@ -218,7 +219,7 @@ fun OmegaShell(nav: NavController) {
     LaunchedEffect(menuDemo) {
         if (menuDemo) {
             val app = ctx.applicationContext as? MinisApp
-            firstRowId = runCatching { app?.chatRepositoryOrNull?.dao?.observeSessionsSorted()?.first()?.firstOrNull { !it.isChild }?.id }.getOrNull()
+            firstRowId = runCatching { app?.chatRepositoryOrNull?.dao?.observeSessionsSorted()?.first()?.firstOrNull { !it.isChild && sessionKind(it) == SessionKind.CHAT }?.id }.getOrNull()
         } else firstRowId = null
     }
 
