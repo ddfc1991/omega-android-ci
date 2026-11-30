@@ -16989,6 +16989,8 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
                     if (lastUserText.isNotEmpty()) append("User: $lastUserText\n")
                     if (lastAssistantText.isNotEmpty()) append("Assistant: $lastAssistantText\n")
                     append(titleLanguageDirective())
+                    // [omegabot 1.0.4] Drawer rows are narrow: keep it a short key phrase.
+                    append("\nKeep the title short: at most 12 Chinese characters or 6 English words, no quotes or trailing punctuation.")
                 }
                 // [T-android-titlegen-systemprompt-unify] Shared with the manual
                 // Regenerate path (SessionListViewModel.regenerateTitle) via the
@@ -17255,7 +17257,9 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
             )
             return
         }
-        val fallbackTitle = if (cleaned.length > 30) cleaned.take(30).trimEnd() + "…" else cleaned
+        // [omegabot 1.0.4] Key phrase (no 帮我/请/一下…, ≤14 CJK chars) rather than the raw opener.
+        val fallbackTitle = com.omegabot.ui.OmegaTitleKeywords.extract(cleaned)
+            ?: if (cleaned.length > 30) cleaned.take(30).trimEnd() + "…" else cleaned
         chatRepository.updateSessionTitle(sidForCheck, fallbackTitle)
         withContext(Dispatchers.Main) {
             _sessionTitle.value = fallbackTitle

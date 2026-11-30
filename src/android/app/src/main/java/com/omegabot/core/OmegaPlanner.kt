@@ -232,6 +232,8 @@ ${OmegaTaste.voiceAndProactive(ctx).take(1500)}
                 waitForCompletion = true,
             )
         }.getOrNull()
+        // [omegabot 1.0.4] Planner / engine sessions are tagged so the drawer files them under 自动.
+        if (sid != null) runCatching { app?.chatRepository?.dao?.updateSource(sid, "omega_auto") }
         val result = sid?.let { id -> runCatching { app?.chatRepository?.getSession(id)?.lastMessage }.getOrNull() }
         val ok = sid != null
         q.complete(run.id, failed = !ok)
