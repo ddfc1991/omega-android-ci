@@ -118,6 +118,11 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
+import com.omegabot.core.OmegaEngine
+import kotlinx.coroutines.flow.first
 
 object OmegaRoutes {
     const val HOME = "omega_home"
@@ -129,17 +134,16 @@ object OmegaRoutes {
     const val SETTINGS = "omega_settings"
     const val ONBOARDING = "omega_onboarding"
     const val APP_ACCESS = "omega_app_access"
+    /** [omegabot 1.0.4] 诊断 › 语音自检. */
+    const val VOICE_TEST = "omega_voice_test"
+    /** [omegabot 1.0.4] The stock pages behind the restyled 人格 / 技能 / 记忆 / MCP (高级). */
+    const val LEGACY_SOUL = "omega_legacy_soul"
+    const val LEGACY_SKILLS = "omega_legacy_skills"
+    const val LEGACY_MEMORY = "omega_legacy_memory"
+    const val LEGACY_MCP = "omega_legacy_mcp"
     const val PLAN = "omega_plan?goal={goal}&id={id}"
     fun plan(goal: String? = null, id: String? = null) = "omega_plan?goal=${android.net.Uri.encode(goal.orEmpty())}&id=${id.orEmpty()}"
 }
-
-private val tabs = listOf(
-    OmegaTabItem("伙伴", Icons.Outlined.Face),
-    OmegaTabItem("会话", Icons.AutoMirrored.Outlined.Chat),
-    OmegaTabItem("多屏", Icons.Outlined.GridView),
-    OmegaTabItem("任务", Icons.Outlined.TaskAlt),
-    OmegaTabItem("更多", Icons.Outlined.MoreHoriz),
-)
 
 /** Ids hidden while their delete / cancel waits behind an undo toast. */
 private object OmegaPendingRemoval {
@@ -148,42 +152,76 @@ private object OmegaPendingRemoval {
     fun show(id: String) = ids.update { it - id }
 }
 
-private val appScope = MainScope()
+/** Height the floating nav bar takes above the system bar (content pads by this). */
+val OmegaNavBarHeight = 86.dp
+
+/** CI / debug: open the drawer (and optionally a row's menu) or the engine sheet on launch. */
+object OmegaShellDebug {
+    val openDrawer = MutableStateFlow(false)
+    val openEngine = MutableStateFlow(false)
+    val menuForFirstRow = MutableStateFlow(false)
+    /** Navigate to this route once the shell is up (CI gallery). */
+    val route = MutableStateFlow<String?>(null)
+}
 
 /**
- * [omegabot] Omega home shell: large-title tab roots and one floating glass
- * 5-tab bar over the real app features. Other screens reach a tab through
- * [navigateToOmegaTab].
+ * [omegabot 1.0.4] Omega home shell: four bottom destinations
+ * (对话 · 任务 · 设备 · 我的, see [OmegaTabs]) under one floating bar in the
+ * user's chosen skin. 对话 is the real chat (drawer + model selector +
+ * engine orb); the session drawer and the engine sheet overlay everything,
+ * nav bar included. Other screens reach a tab through [navigateToOmegaTab].
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OmegaShell(nav: NavController) {
     val ctx = LocalContext.current
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var tab by rememberSaveable { mutableIntStateOf(OmegaTabs.CHAT) }
     val reduce = LocalReduceMotion.current
-    BackHandler(enabled = tab != 0) { tab = 0 }
+    var drawer by rememberSaveable { mutableStateOf(false) }
+    var engineSheet by rememberSaveable { mutableStateOf(false) }
+    var postOpen by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = tab != OmegaTabs.CHAT && !drawer) { tab = OmegaTabs.CHAT }
+    BackHandler(enabled = postOpen) { postOpen = false }
     LaunchedEffect(Unit) {
-        OmegaPlanner.init(ctx); ProactiveEngine.init(ctx)
+        OmegaPlanner.init(ctx); ProactiveEngine.init(ctx); OmegaEngine.init(ctx)
         if (OmegaOnboarding.shouldShow(ctx)) nav.navigate(OmegaRoutes.ONBOARDING) { launchSingleTop = true }
     }
     LaunchedEffect(Unit) {
         OmegaShellState.requested.collect { req -> if (req != null) { tab = req; OmegaShellState.consume() } }
     }
-    // [omegabot 1.0.3] User-selectable bottom navigation (外观 › 导航栏).
-    androidx.compose.runtime.remember(ctx) { OmegaNavPrefs.init(ctx); OmegaPosts.init(ctx); 0 }
+    val dbgDrawer by OmegaShellDebug.openDrawer.collectAsState()
+    val dbgEngine by OmegaShellDebug.openEngine.collectAsState()
+    LaunchedEffect(dbgDrawer) { if (dbgDrawer) { tab = OmegaTabs.CHAT; drawer = true; OmegaShellDebug.openDrawer.value = false } }
+    val dbgRoute by OmegaShellDebug.route.collectAsState()
+    LaunchedEffect(dbgRoute) {
+        val r = dbgRoute ?: return@LaunchedEffect
+        OmegaShellDebug.route.value = null
+        kotlinx.coroutines.delay(600)
+        runCatching { nav.navigate(r) { launchSingleTop = true } }
+    }
+    LaunchedEffect(dbgEngine) { if (dbgEngine) { tab = OmegaTabs.CHAT; engineSheet = true; OmegaShellDebug.openEngine.value = false } }
+    androidx.compose.runtime.remember(ctx) { OmegaNavPrefs.init(ctx); OmegaSessionMeta.init(ctx); 0 }
     val navStyle by OmegaNavPrefs.style.collectAsState()
     val badges by OmegaNavBadges.counts.collectAsState()
-    var postOpen by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = postOpen) { postOpen = false }
-    // Badge counts live outside the selected tab: switching pages keeps them.
-    val sugsForBadge by ProactiveEngine.suggestions.collectAsState()
     val plansForBadge by OmegaPlanner.plans.collectAsState()
     val runsForBadge by remember { TaskRunQueue.get(ctx) }.runs.collectAsState()
-    LaunchedEffect(sugsForBadge) { OmegaNavBadges.set(0, sugsForBadge.count { it.status == "new" }) }
     LaunchedEffect(plansForBadge, runsForBadge) {
         val waiting = plansForBadge.sumOf { p -> p.steps.count { it.status == StepStatus.WAITING || it.status == StepStatus.FAILED } }
         val runs = runsForBadge.count { it.state == TaskRunState.HELD || it.state == TaskRunState.FAILED }
-        OmegaNavBadges.set(3, waiting + runs)
+        OmegaNavBadges.set(OmegaTabs.TASKS, waiting + runs)
     }
+    val realId by OmegaHomeChat.realId.collectAsState()
+    val homeSid by OmegaHomeChat.sessionId.collectAsState()
+    val imeOpen = WindowInsets.isImeVisible
+    val menuDemo by OmegaShellDebug.menuForFirstRow.collectAsState()
+    var firstRowId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(menuDemo) {
+        if (menuDemo) {
+            val app = ctx.applicationContext as? MinisApp
+            firstRowId = runCatching { app?.chatRepositoryOrNull?.dao?.observeSessionsSorted()?.first()?.firstOrNull { !it.isChild }?.id }.getOrNull()
+        } else firstRowId = null
+    }
+
     Box(Modifier.fillMaxSize()) {
         OmegaBackdrop()
         AnimatedContent(
@@ -199,34 +237,49 @@ fun OmegaShell(nav: NavController) {
             modifier = Modifier.fillMaxSize().then(if (postOpen) Modifier.blur(26.dp) else Modifier),
         ) { t ->
             when (t) {
-                0 -> HomeTab(nav)
-                1 -> SessionsTab(nav)
-                2 -> OmegaDisplaysTab(nav)
-                3 -> TasksTab(nav)
-                else -> MoreTab(nav, navStyle) { tab = it }
+                OmegaTabs.CHAT -> OmegaChatHomeTab(nav, bottomInset = OmegaNavBarHeight, onOpenDrawer = { drawer = true }, onOpenEngine = { engineSheet = true })
+                OmegaTabs.TASKS -> TasksTab(nav)
+                OmegaTabs.DEVICES -> OmegaDisplaysTab(nav)
+                else -> OmegaMeTab(nav, OmegaNavBarHeight)
             }
         }
         OmegaPostPanel(
             visible = postOpen,
             onDismiss = { postOpen = false },
             onPost = { text ->
-                OmegaPosts.post(ctx, text)
                 postOpen = false
-                tab = 0
-                OmegaToast.show("已发布", OmegaToastData.Tone.OK)
+                tab = OmegaTabs.CHAT
+                OmegaHomeChat.newChat(prefillText = text)
+                OmegaToast.show("已放进对话框，确认后发送", OmegaToastData.Tone.OK)
             },
         )
-        OmegaNavBar(
-            style = navStyle, items = tabs, selected = tab, onSelect = { postOpen = false; tab = it }, badges = badges,
-            postOpen = postOpen, onPostOpen = { postOpen = it },
-            onExtra = { ex ->
-                when (ex) {
-                    OmegaNavExtra.SETTINGS -> tab = 4
-                    OmegaNavExtra.RECORDS -> nav.navigate(com.openminis.app.ui.glass.GlassRoutes.FEED)
-                    OmegaNavExtra.FAVORITES -> nav.navigate(com.openminis.app.ui.glass.GlassRoutes.IDEAS)
-                }
-            },
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 10.dp),
+        AnimatedVisibility(
+            visible = !imeOpen,
+            enter = fadeIn(tween(160)), exit = fadeOut(tween(100)),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            OmegaNavBar(
+                style = navStyle, items = OmegaTabs.items, selected = tab, onSelect = { postOpen = false; tab = it }, badges = badges,
+                postOpen = postOpen, onPostOpen = { postOpen = it },
+                modifier = Modifier.navigationBarsPadding().padding(bottom = 10.dp),
+            )
+        }
+        OmegaDrawer(
+            visible = drawer,
+            onClose = { drawer = false },
+            currentId = realId ?: homeSid,
+            onOpen = { id -> tab = OmegaTabs.CHAT; OmegaHomeChat.open(id) },
+            onNewChat = { tab = OmegaTabs.CHAT; OmegaHomeChat.newChat() },
+            onSkills = { nav.navigate(Routes.SKILLS) },
+            onSettings = { tab = OmegaTabs.ME },
+            demoMenuFor = firstRowId,
+        )
+    }
+    if (engineSheet) {
+        OmegaEngineSheet(
+            onDismiss = { engineSheet = false },
+            onOpenSession = { id -> tab = OmegaTabs.CHAT; OmegaHomeChat.open(id) },
+            onConfigureModel = { nav.navigate(Routes.PROVIDER_LIST) },
         )
     }
 }
@@ -241,174 +294,7 @@ fun OmegaTabHeader(title: String, actions: @Composable () -> Unit = {}) {
     }
 }
 
-// ───────────────────────── 伙伴 (home) ─────────────────────────
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun HomeTab(nav: NavController) {
-    val ctx = LocalContext.current
-    val s = LocalOmegaSkin.current
-    val haptics = rememberOmegaHaptics()
-    val status by ProactiveEngine.status.collectAsState()
-    val sugs by ProactiveEngine.suggestions.collectAsState()
-    val plans by OmegaPlanner.plans.collectAsState()
-    val autonomy by OmegaControl.autonomyFlow.collectAsState()
-    val stopped by OmegaControl.stopped.collectAsState()
-    val running = plans.firstOrNull { it.state == PlanState.RUNNING }
-    val runningStep = running?.steps?.firstOrNull { it.status == StepStatus.RUNNING }
-    val orb = when {
-        runningStep != null -> OrbState.ACTING
-        status.startsWith("思考") || status.startsWith("执行") -> OrbState.THINKING
-        else -> OrbState.IDLE
-    }
-    var input by rememberSaveable { mutableStateOf("") }
-    var planMode by rememberSaveable { mutableStateOf(false) }
-    var inbox by remember { mutableStateOf(false) }
-    val fresh = sugs.filter { it.status == "new" }
-    val submit = {
-        val text = input.trim()
-        if (text.isNotEmpty()) {
-            haptics.confirm()
-            input = ""
-            if (planMode) nav.navigate(OmegaRoutes.plan(goal = text))
-            else com.openminis.app.mibot.feed.openChatWithDraft(nav, text)
-        }
-    }
-
-    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(bottom = 110.dp)) {
-        OmegaTabHeader("Omega") {
-            if (stopped || running != null) {
-                GlassCircleButton(Icons.Outlined.PanTool, if (stopped) "恢复" else "紧急停止", tint = if (stopped) s.warn else s.bad) {
-                    haptics.long()
-                    if (stopped) { OmegaControl.resume(ctx); OmegaToast.show("已恢复", OmegaToastData.Tone.OK) }
-                    else { OmegaControl.emergencyStop(ctx); OmegaToast.show("已紧急停止所有任务", OmegaToastData.Tone.BAD) }
-                }
-            }
-            GlassCircleButton(Icons.Outlined.Settings, "设置") { nav.navigate(Routes.SETTINGS) }
-        }
-        Spacer(Modifier.height(36.dp))
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { OmegaOrb(orb, size = 104.dp) }
-        Spacer(Modifier.height(28.dp))
-        // One quiet status line under the orb.
-        Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            LiveDot(
-                when { stopped -> s.bad; orb != OrbState.IDLE -> s.accent2; else -> s.ink2 },
-                pulse = orb != OrbState.IDLE, size = 7.dp,
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                when {
-                    stopped -> "已紧急停止"
-                    runningStep != null -> "${running.goal.take(12)} › ${runningStep.title.take(16)}"
-                    else -> status
-                },
-                style = OmegaType.Caption, color = s.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            QuietChip("自治 · ${listOf("建议", "半自动", "全自动")[autonomy.coerceIn(0, 2)]}") { nav.navigate(OmegaRoutes.CONTROL) }
-            if (fresh.isNotEmpty()) {
-                Spacer(Modifier.width(8.dp))
-                QuietChip("${fresh.size} 条提醒", accent = true) { inbox = true }
-            }
-        }
-        Spacer(Modifier.height(40.dp))
-        // One input: text, plan-mode toggle, send.
-        Row(
-            Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Sheet))
-                .background(if (s.dark) s.surface.copy(alpha = 0.9f) else Color.White)
-                .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            BasicTextField(
-                value = input, onValueChange = { input = it },
-                textStyle = OmegaType.Body.copy(color = s.ink), cursorBrush = SolidColor(s.accent),
-                maxLines = 5,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = { submit() }),
-                modifier = Modifier.weight(1f).padding(vertical = 10.dp),
-                decorationBox = { inner ->
-                    if (input.isEmpty()) Text(if (planMode) "说一个目标，我先给你计划…" else "让 Omega 做点什么…", style = OmegaType.Body, color = s.ink2)
-                    inner()
-                },
-            )
-            Box(
-                Modifier.size(38.dp).clip(CircleShape).background(if (planMode) s.accent.copy(alpha = 0.18f) else Color.Transparent)
-                    .pressable { planMode = !planMode; OmegaToast.show(if (planMode) "计划模式：先拆步骤，确认后执行" else "对话模式") },
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Outlined.FormatListNumbered, "计划模式", tint = if (planMode) s.accent else s.ink2, modifier = Modifier.size(20.dp)) }
-            Spacer(Modifier.width(4.dp))
-            val can = input.isNotBlank()
-            Box(
-                Modifier.size(40.dp).clip(CircleShape).background(if (can) s.accentBrush else SolidColor(s.glass)).pressable(enabled = can) { submit() },
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Outlined.ArrowUpward, "发送", tint = if (can) s.onAccent else s.ink2, modifier = Modifier.size(20.dp)) }
-        }
-        AnimatedVisibility(planMode, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-            Text("计划模式", style = OmegaType.Caption, color = s.accent, modifier = Modifier.padding(start = 40.dp, top = 8.dp))
-        }
-        // [omegabot 1.0.3] Text posted from the floating-capsule + panel.
-        val posted by OmegaPosts.last.collectAsState()
-        posted?.let { text ->
-            Spacer(Modifier.height(20.dp))
-            GlassCard(Modifier.padding(horizontal = 20.dp).fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("刚发布", style = OmegaType.Section, color = s.ink2)
-                    Spacer(Modifier.height(6.dp))
-                    Text(text, style = OmegaType.Body, color = s.ink, maxLines = 6, overflow = TextOverflow.Ellipsis)
-                    Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        QuietChip("开新会话", accent = true) { OmegaPosts.clear(ctx); com.openminis.app.mibot.feed.openChatWithDraft(nav, text) }
-                        QuietChip("做成计划") { OmegaPosts.clear(ctx); nav.navigate(OmegaRoutes.plan(goal = text)) }
-                        QuietChip("清除") { OmegaPosts.clear(ctx) }
-                    }
-                }
-            }
-        }
-    }
-
-    if (inbox) {
-        val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(onDismissRequest = { inbox = false }, sheetState = sheet, containerColor = if (s.dark) s.surface else Color.White) {
-            Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-                Text("提醒", style = OmegaType.Title, color = s.ink, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
-                if (fresh.isEmpty()) {
-                    Text("都处理完了。", style = OmegaType.Body, color = s.ink2, modifier = Modifier.padding(24.dp))
-                }
-                fresh.forEach { sug ->
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp).animateContentSize()) {
-                        Row(verticalAlignment = Alignment.Top) {
-                            Text(sug.text, style = OmegaType.Body, color = s.ink, modifier = Modifier.weight(1f))
-                            Icon(Icons.Outlined.Close, "划掉", tint = s.ink2, modifier = Modifier.size(22.dp).pressable {
-                                ProactiveEngine.dismiss(ctx, sug.id); OmegaToast.show("已划掉，下次少提")
-                            })
-                        }
-                        if (sug.actions.isNotEmpty()) {
-                            Spacer(Modifier.height(10.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                sug.actions.take(3).forEachIndexed { ai, a ->
-                                    Text(a.label, style = OmegaType.Caption.copy(fontWeight = FontWeight.Bold), color = if (ai == 0) s.onAccent else s.ink,
-                                        modifier = Modifier.clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)).background(if (ai == 0) s.accentBrush else SolidColor(s.glass))
-                                            .pressable { haptics.confirm(); ProactiveEngine.accept(ctx, sug.id, ai) }.padding(horizontal = 14.dp, vertical = 7.dp))
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun QuietChip(text: String, accent: Boolean = false, onClick: () -> Unit) {
-    val s = LocalOmegaSkin.current
-    Text(
-        text, style = OmegaType.Caption.copy(fontWeight = FontWeight.SemiBold), color = if (accent) s.accent else s.ink2,
-        modifier = Modifier.clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)).background(s.glass).pressable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp),
-    )
-}
+private val appScope = MainScope()
 
 // ───────────────────────── swipe row ─────────────────────────
 
@@ -452,109 +338,6 @@ private fun SwipeRow(start: SwipeAct?, end: SwipeAct?, content: @Composable () -
     ) { content() }
 }
 
-// ───────────────────────── 会话 ─────────────────────────
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
-@Composable
-private fun SessionsTab(nav: NavController) {
-    val ctx = LocalContext.current
-    val s = LocalOmegaSkin.current
-    val haptics = rememberOmegaHaptics()
-    val app = ctx.applicationContext as? MinisApp
-    val repo = remember { app?.chatRepositoryOrNull }
-    var refreshKey by remember { mutableIntStateOf(0) }
-    var refreshing by remember { mutableStateOf(false) }
-    val flow = remember(refreshKey) { repo?.dao?.observeSessionsSorted() ?: kotlinx.coroutines.flow.flowOf(emptyList()) }
-    val loaded by flow.collectAsState(initial = null as List<ChatSessionEntity>?)
-    val hidden by OmegaPendingRemoval.ids.collectAsState()
-    val fmt = remember { SimpleDateFormat("MM-dd HH:mm", Locale.CHINA) }
-    LaunchedEffect(refreshKey) { if (refreshing) { delay(450); refreshing = false } }
-    val newChat = { nav.navigate(Routes.chat("__new__${java.util.UUID.randomUUID()}")) }
-
-    Column(Modifier.fillMaxSize()) {
-        OmegaTabHeader("会话") { GlassCircleButton(Icons.Outlined.Add, "新会话") { haptics.confirm(); newChat() } }
-        PullToRefreshBox(isRefreshing = refreshing, onRefresh = { refreshing = true; refreshKey++ }, modifier = Modifier.fillMaxSize()) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = 120.dp)) {
-                val list = loaded
-                if (list == null) {
-                    items(5) { SkeletonRow(Modifier.padding(vertical = 4.dp)) }
-                    return@LazyColumn
-                }
-                val visible = list.filter { !it.isChild && it.id !in hidden }.take(300)
-                if (visible.isEmpty()) {
-                    item {
-                        OmegaEmptyState(
-                            title = "还没有会话",
-                            body = "和 Omega 说第一句话，会话会出现在这里。",
-                            action = "新会话",
-                            onAction = newChat,
-                        )
-                    }
-                }
-                itemsIndexed(visible, key = { _, it -> it.id }) { i, se ->
-                    val title = se.title?.takeIf { it.isNotBlank() } ?: "新会话"
-                    val pinned = se.pinnedAt != null
-                    var menu by remember { mutableStateOf(false) }
-                    val togglePin = {
-                        appScope.launch(Dispatchers.IO) { repo?.dao?.updatePinnedAt(se.id, if (pinned) null else System.currentTimeMillis()) }
-                        OmegaToast.show(if (pinned) "已取消置顶" else "已置顶", OmegaToastData.Tone.OK)
-                    }
-                    val delete = {
-                        OmegaPendingRemoval.hide(se.id)
-                        OmegaToast.undo(
-                            "已删除「${title.take(14)}」",
-                            undo = { OmegaPendingRemoval.show(se.id) },
-                            commit = {
-                                appScope.launch {
-                                    if (repo != null) runCatching { com.openminis.app.data.session.SessionDeleter.deleteTree(ctx.applicationContext, repo, se.id, "omega-swipe") }
-                                    OmegaPendingRemoval.show(se.id)
-                                }
-                            },
-                        )
-                    }
-                    Box(Modifier.animateItem().staggerIn(i)) {
-                        SwipeRow(
-                            start = SwipeAct(if (pinned) "取消置顶" else "置顶", Icons.Outlined.PushPin, s.accent, togglePin),
-                            end = SwipeAct("删除", Icons.Outlined.Delete, s.bad, delete),
-                        ) {
-                            Row(
-                                Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().omegaShared("session-${se.id}")
-                                    .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card)).background(if (s.dark) s.surface.copy(alpha = 0.86f) else Color.White.copy(alpha = 0.92f))
-                                    .combinedClickable(
-                                        interactionSource = remember { MutableInteractionSource() }, indication = null,
-                                        onClick = { nav.navigate(Routes.chat(se.id)) },
-                                        onLongClick = { haptics.long(); menu = true },
-                                    )
-                                    .padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                PebbleFace(title, size = 38.dp, state = PebbleState.OFF)
-                                Spacer(Modifier.width(12.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        if (pinned) { Icon(Icons.Outlined.PushPin, "已置顶", tint = s.accent, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(4.dp)) }
-                                        Text(title, style = OmegaType.Row, color = s.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    }
-                                    se.lastMessage?.takeIf { it.isNotBlank() }?.let {
-                                        Text(it.replace('\n', ' '), style = OmegaType.Caption, color = s.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    }
-                                }
-                                Spacer(Modifier.width(8.dp))
-                                Text(fmt.format(Date(se.updatedAt)), style = OmegaType.Caption, color = s.ink2)
-                            }
-                        }
-                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(text = { Text("打开") }, onClick = { menu = false; nav.navigate(Routes.chat(se.id)) })
-                            DropdownMenuItem(text = { Text(if (pinned) "取消置顶" else "置顶") }, onClick = { menu = false; togglePin() })
-                            DropdownMenuItem(text = { Text("删除", color = s.bad) }, onClick = { menu = false; delete() })
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 // ───────────────────────── 任务 ─────────────────────────
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -582,7 +365,7 @@ private fun TasksTab(nav: NavController) {
             onRefresh = { refreshing = true; scope.launch { queue.prune(); delay(400); refreshing = false } },
             modifier = Modifier.fillMaxSize(),
         ) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = 120.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = OmegaNavBarHeight + 60.dp)) {
                 if (steps.isEmpty() && active.isEmpty() && recent.isEmpty()) {
                     item {
                         OmegaEmptyState(
@@ -705,59 +488,6 @@ fun StatusDot(st: StepStatus) {
         StepStatus.DONE -> LiveDot(s.ok, pulse = false, size = 9.dp)
         StepStatus.FAILED -> LiveDot(s.bad, pulse = false, size = 9.dp)
         else -> LiveDot(s.ink2, pulse = false, size = 9.dp)
-    }
-}
-
-// ───────────────────────── 更多 ─────────────────────────
-
-private data class MoreItem(val title: String, val sub: String?, val route: String)
-
-@Composable
-private fun MoreTab(nav: NavController, navStyle: OmegaNavStyle = OmegaNavStyle.GLASS, onTab: (Int) -> Unit = {}) {
-    val groups = listOf(
-        "Omega" to listOf(
-            MoreItem("伙伴", "子智能体，可被主 AI 调用", Routes.SUB_AGENTS),
-            MoreItem("主动引擎", "信号、免打扰、最近主动行为", OmegaRoutes.PROACTIVE),
-            MoreItem("控制与授权", "自治等级、确认开关、上限", OmegaRoutes.CONTROL),
-            MoreItem("外观与皮肤", null, OmegaRoutes.APPEARANCE),
-            MoreItem("审美与表达", "Omega 的品味准则", OmegaRoutes.TASTE),
-        ),
-        "内容" to listOf(
-            MoreItem("动态", "应用里发生的事", com.openminis.app.ui.glass.GlassRoutes.FEED),
-            MoreItem("点子", "随手记下的想法", com.openminis.app.ui.glass.GlassRoutes.IDEAS),
-            MoreItem("群聊", "多个伙伴一起讨论", com.openminis.app.ui.glass.GlassRoutes.GROUPS),
-            MoreItem("语音", "按住说话，转成文字发给 Omega", Routes.MIBOT_VOICE),
-        ),
-        "模型" to listOf(
-            MoreItem("magpie 网关", "本机或 VPS 模型网关", OmegaRoutes.MAGPIE),
-            MoreItem("AI 网关", "账号池健康与修复", com.openminis.app.mibot.gateway.GatewayRoutes.GATEWAY),
-            MoreItem("模型服务", "直连服务商", Routes.PROVIDER_LIST),
-        ),
-        "能力" to listOf(
-            MoreItem("人格", null, Routes.SOUL),
-            MoreItem("技能", null, Routes.SKILLS),
-            MoreItem("记忆", null, Routes.MEMORY),
-            MoreItem("定时任务", null, Routes.SCHEDULED_TASKS),
-            MoreItem("工具服务器（MCP）", null, Routes.MCP),
-            MoreItem("应用接入", "哪些应用允许 Agent 操作", OmegaRoutes.APP_ACCESS),
-            MoreItem("权限", "手机控制、隐私数据", Routes.PERMISSIONS),
-        ),
-        "其他" to listOf(
-            MoreItem("全部设置", null, Routes.SETTINGS),
-            MoreItem("新手引导", "模型、Shizuku、权限一步步配好", OmegaRoutes.ONBOARDING),
-        ),
-    )
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
-        item { OmegaTabHeader("更多") }
-        // The floating-capsule bar has no 多屏 slot: reach it from here.
-        if (navStyle == OmegaNavStyle.FLOATING_CAPSULE) {
-            item(key = "hnav") { SectionLabel("导航", Modifier.padding(horizontal = 20.dp)) }
-            item(key = "gnav") { OmegaRowGroup(listOf(OmegaRowSpec("多屏", "并行操作多个应用的虚拟屏") { onTab(2) })) }
-        }
-        groups.forEach { (g, items) ->
-            item(key = "h$g") { SectionLabel(g, Modifier.padding(horizontal = 20.dp)) }
-            item(key = "g$g") { OmegaRowGroup(items.map { OmegaRowSpec(it.title, it.sub) { nav.navigate(it.route) } }) }
-        }
     }
 }
 

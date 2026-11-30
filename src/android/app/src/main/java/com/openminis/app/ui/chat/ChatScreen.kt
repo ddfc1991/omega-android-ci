@@ -576,6 +576,9 @@ fun ChatScreen(
     /** [T-android-picker-provider-edit] Open one provider instance's settings —
      *  wired to the edit button on each provider section of the model picker. */
     onEditProviderClick: (instanceId: String) -> Unit = {},
+    /** [omegabot 1.0.4] Non-null when this chat is the Omega 对话 tab: Omega top bar,
+     *  greeting empty state, 联网 / 深度思考 chips, activity pill, nav-bar inset. */
+    omegaHooks: com.omegabot.ui.OmegaChatHooks? = null,
 ) {
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -625,6 +628,7 @@ fun ChatScreen(
     // Callers needing the full history (compact / fork / regenerate / send)
     // continue to read viewModel.messages directly inside the VM.
     val messages by viewModel.uiMessages.collectAsState()
+    if (omegaHooks != null) androidx.compose.runtime.SideEffect { omegaHooks.onCurrentSession(viewModel.currentSessionId) }
     // [T-android-usage-capsule-style] Which replies currently show their usage
     // capsule. Empty by default — it is revealed by tapping the reply's tail.
     val revealedUsageIds by viewModel.revealedUsageIds.collectAsState()
@@ -2977,7 +2981,18 @@ fun ChatScreen(
         // the scheduled-task pill, so the list (padded by the Scaffold) starts
         // under the pill instead of scrolling beneath it. The app bar keeps
         // its old indentation to keep this diff small.
-        topBar = { Column {
+        topBar = { if (omegaHooks != null) {
+            Column {
+                omegaHooks.topBar(
+                    com.omegabot.ui.OmegaChatModelInfo(
+                        label = selectedGroupName.ifEmpty { modelName },
+                        noModel = modelName.isEmpty() && selectedGroupName.isEmpty(),
+                        openPicker = { showModelPicker = true },
+                    ),
+                )
+                ScheduledTaskPill(currentSessionId = { viewModel.currentSessionId })
+            }
+        } else Column {
             TopAppBar(
                 title = {
                     // iOS-style centered layout: "Minis" + group row + provider·model row
@@ -5755,6 +5770,10 @@ fun ChatScreen(
 
                 // T-chat-title-pill: sticky session title overlay. Sits
                 // above the LazyColumn (top-center), animates in once the
+                // [omegabot 1.0.4] Omega home: greeting + suggestion cards over an empty chat.
+                if (omegaHooks != null && messages.isEmpty() && !enteringSession) {
+                    omegaHooks.emptyState { text -> viewModel.setInputText(text) }
+                }
             }
 
             // T-chat-title-pill-edit: reuse SessionEditSheet from the session
@@ -5803,8 +5822,14 @@ fun ChatScreen(
                     .onGloballyPositioned { composerWidthPx = it.size.width }
                     .navigationBarsPadding()
                     .padding(horizontal = 12.dp)
-                    .padding(top = 2.dp, bottom = 8.dp),
+                    .padding(top = 2.dp, bottom = 8.dp)
+                    .then(
+                        if (omegaHooks != null && WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) == 0) {
+                            Modifier.padding(bottom = omegaHooks.bottomInset)
+                        } else Modifier,
+                    ),
             ) {
+                omegaHooks?.aboveComposer?.invoke()
                 // T13 banner moved INSIDE the LazyColumn so it renders at the
                 // visual end of the message list (mirrors iOS — see the
                 // banner item before items() in the LazyColumn block above).
@@ -7414,6 +7439,16 @@ fun ChatScreen(
 
                         Spacer(modifier = Modifier.width(8.dp))
 
+                        // [omegabot 1.0.4] Omega home composer: 联网 + 深度思考 chips instead of
+                        // the "/" button (typing "/" still opens the command menu).
+                        if (omegaHooks != null) {
+                            val thinkingChipState by viewModel.thinkingLevel.collectAsState()
+                            com.omegabot.ui.OmegaComposerChips(
+                                thinkingOn = thinkingChipState.isEnabled,
+                                thinkingSupported = viewModel.availableThinkingLevels.isNotEmpty() && viewModel.currentModelSupportsReasoning,
+                                onThinking = { showThinkingLevelSheet = true },
+                            )
+                        } else
                         // Left: "/" slash command button (iOS: italic /, bold)
                         InputCircleButton(onClick = {
                             if (viewModel.showSlashMenu.value) {
