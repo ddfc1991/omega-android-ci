@@ -130,12 +130,25 @@ private class OrbShader { val shader = RuntimeShader(ORB_AGSL) }
  * layered rotating gradients below.
  */
 @Composable
-fun OmegaOrb(state: OrbState, modifier: Modifier = Modifier, size: Dp = 120.dp, level: Float = 0f) {
-    val s = animatedSkin(LocalOmegaSkin.current)
+fun OmegaOrb(
+    state: OrbState,
+    modifier: Modifier = Modifier,
+    size: Dp = 120.dp,
+    level: Float = 0f,
+    // [omegabot 1.0.4] Mini engine orb: tint by engine state instead of the skin accent,
+    // and a slower / faster breathing period (idle vs running).
+    tintA: Color? = null,
+    tintB: Color? = null,
+    breatheMs: Int = 2600,
+) {
+    val skin = animatedSkin(LocalOmegaSkin.current)
+    val ta by animateColorAsState(tintA ?: skin.accent, tween(400), label = "orbA")
+    val tb by animateColorAsState(tintB ?: skin.accent2, tween(400), label = "orbB")
+    val s = skin.copy(accent = ta, accent2 = tb)
     val reduce = LocalReduceMotion.current
     val t = rememberInfiniteTransition(label = "orb")
     val time by t.animateFloat(0f, 1000f, infiniteRepeatable(tween(if (reduce) 1_000_000_000 else 1_000_000, easing = LinearEasing)), label = "time")
-    val breathe by t.animateFloat(0.94f, 1.04f, infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breathe")
+    val breathe by t.animateFloat(0.94f, 1.04f, infiniteRepeatable(tween(breatheMs.coerceAtLeast(400), easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breathe")
     val energyTarget = when (state) { OrbState.IDLE -> 0.6f; OrbState.THINKING -> 2.4f; OrbState.SPEAKING -> 1.4f; OrbState.ACTING -> 1.8f }
     val energy by animateFloatAsState(energyTarget, spring(stiffness = Spring.StiffnessVeryLow), label = "energy")
     val pulse by animateFloatAsState(if (state == OrbState.SPEAKING) 1f + level.coerceIn(0f, 1f) * 0.12f else 1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium), label = "pulse")
@@ -339,7 +352,8 @@ fun AutonomyDial(level: Int, onChange: (Int) -> Unit, modifier: Modifier = Modif
 
 // ───────────────────────── Floating glass tab bar ─────────────────────────
 
-data class OmegaTabItem(val label: String, val icon: ImageVector)
+/** [omegabot 1.0.4] Tab = label + glyph from the unified icon set (outlined / filled when selected). */
+data class OmegaTabItem(val label: String, val glyph: OmegaGlyphDef)
 
 /** Floating glass 5-tab bar with a spring-sliding glass indicator. */
 @Composable
@@ -363,7 +377,7 @@ fun OmegaTabBar(items: List<OmegaTabItem>, selected: Int, onSelect: (Int) -> Uni
                     Modifier.weight(1f).fillMaxHeight().pressable { onSelect(i) },
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                 ) {
-                    Icon(it.icon, it.label, tint = col, modifier = Modifier.size(22.dp).graphicsLayer { translationY = -lift * 2f; val sc = 1f + 0.08f * lift; scaleX = sc; scaleY = sc })
+                    OmegaGlyph(it.glyph, it.label, tint = col, filled = sel, cutColor = if (s.dark) s.surface else Color.White, size = 22.dp, modifier = Modifier.graphicsLayer { translationY = -lift * 2f; val sc = 1f + 0.08f * lift; scaleX = sc; scaleY = sc })
                     Spacer(Modifier.height(2.dp))
                     Text(it.label, style = OmegaType.Tab, color = col)
                 }

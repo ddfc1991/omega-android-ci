@@ -63,7 +63,7 @@ import kotlinx.coroutines.flow.asStateFlow
 object OmegaShellState {
     private val _requested = MutableStateFlow<Int?>(null)
     val requested: StateFlow<Int?> = _requested.asStateFlow()
-    fun request(tab: Int) { _requested.value = tab.coerceIn(0, 4) }
+    fun request(tab: Int) { _requested.value = tab.coerceIn(0, OmegaTabs.items.lastIndex) }
     fun consume(): Int? = _requested.value.also { _requested.value = null }
 }
 
@@ -89,7 +89,25 @@ fun NavHostController.goOmegaHome() {
     }
 }
 
-/** Open the Omega shell on [tab] (0 伙伴 · 1 会话 · 2 多屏 · 3 任务 · 4 更多). */
+/**
+ * [omegabot 1.0.4] The shell's four bottom destinations. 伙伴 is no longer a
+ * tab (it lives in 我的 › 伙伴), 会话 is the 对话 tab's drawer, 更多 merged
+ * into 我的. Use these constants, never raw indices.
+ */
+object OmegaTabs {
+    const val CHAT = 0
+    const val TASKS = 1
+    const val DEVICES = 2
+    const val ME = 3
+    val items: List<OmegaTabItem> = listOf(
+        OmegaTabItem("对话", OmegaIcons.chat),
+        OmegaTabItem("任务", OmegaIcons.tasks),
+        OmegaTabItem("设备", OmegaIcons.devices),
+        OmegaTabItem("我的", OmegaIcons.me),
+    )
+}
+
+/** Open the Omega shell on [tab] (see [OmegaTabs]). */
 fun NavHostController.navigateToOmegaTab(tab: Int) {
     OmegaShellState.request(tab)
     goOmegaHome()

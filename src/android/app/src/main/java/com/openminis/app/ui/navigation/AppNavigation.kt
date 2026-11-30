@@ -715,7 +715,7 @@ fun AppNavigation(
                 val go: (String) -> () -> Unit = { r -> { navController.safeNavigate(r) } }
                 // [omegabot 1.0.1] Omega-styled settings (big title, grouped rows) replaces mibot's icon grid.
                 com.omegabot.ui.OmegaSettingsScreen(
-                    onBack = { if (!navController.popBackStack()) navController.navigateToOmegaTab(4) },
+                    onBack = { if (!navController.popBackStack()) navController.navigateToOmegaTab(com.omegabot.ui.OmegaTabs.ME) },
                     onControl = { navController.safeNavigate(com.omegabot.ui.OmegaRoutes.CONTROL) },
                     onMagpie = { navController.safeNavigate(com.omegabot.ui.OmegaRoutes.MAGPIE) },
                     a = com.openminis.app.mibot.settings.MibotSettingsActions(
@@ -745,7 +745,7 @@ fun AppNavigation(
                         diagnostics = go(com.openminis.app.mibot.settings.DiagnosticsRoutes.DIAGNOSTICS),
                         reportBug = { com.openminis.app.ui.glass.ForkBugReport.open(glassContext) },
                         about = go(Routes.ABOUT),
-                        virtualDisplay = { navController.navigateToOmegaTab(2) },
+                        virtualDisplay = { navController.navigateToOmegaTab(com.omegabot.ui.OmegaTabs.DEVICES) },
                         plugins = go(com.openminis.app.mibot.plugins.PluginRoutes.MARKET),
                         mail = { com.openminis.app.mibot.mail.MailRoutes.pendingTab = "全部"; navController.safeNavigate(com.openminis.app.mibot.mail.MailRoutes.LEDGER) },
                         aiMail = { com.openminis.app.mibot.mail.MailRoutes.pendingTab = "AI 邮箱"; navController.safeNavigate(com.openminis.app.mibot.mail.MailRoutes.LEDGER) },
@@ -813,17 +813,17 @@ fun AppNavigation(
                 onBack = { navController.safePopBackStack() },
             )
         }
-        composable("destiny_queue") { LaunchedEffect(Unit) { navController.navigateToOmegaTab(3) } }
-        composable("destiny_v7_home") { LaunchedEffect(Unit) { navController.navigateToOmegaTab(0) } }
+        composable("destiny_queue") { LaunchedEffect(Unit) { navController.navigateToOmegaTab(com.omegabot.ui.OmegaTabs.TASKS) } }
+        composable("destiny_v7_home") { LaunchedEffect(Unit) { navController.navigateToOmegaTab(com.omegabot.ui.OmegaTabs.CHAT) } }
         composable(
             route = "destiny_v7_screen/{id}",
             arguments = listOf(navArgument("id") { type = NavType.StringType }),
-        ) { LaunchedEffect(Unit) { navController.navigateToOmegaTab(0) } }
-        composable("destiny_spec") { LaunchedEffect(Unit) { navController.navigateToOmegaTab(0) } }
+        ) { LaunchedEffect(Unit) { navController.navigateToOmegaTab(com.omegabot.ui.OmegaTabs.CHAT) } }
+        composable("destiny_spec") { LaunchedEffect(Unit) { navController.navigateToOmegaTab(com.omegabot.ui.OmegaTabs.CHAT) } }
         composable(
             route = "destiny_spec/{id}",
             arguments = listOf(navArgument("id") { type = NavType.StringType }),
-        ) { LaunchedEffect(Unit) { navController.navigateToOmegaTab(0) } }
+        ) { LaunchedEffect(Unit) { navController.navigateToOmegaTab(com.omegabot.ui.OmegaTabs.CHAT) } }
 
         composable(Routes.BACKUP) { entry ->
             // Read once per entry and consumed, so a later visit from Settings
@@ -1994,7 +1994,7 @@ fun AppNavigation(
             )
         }
         // [omegabot 1.0.1] The old nested "虚拟屏多开" page is now the native 多屏 tab.
-        composable("mikova/vd") { LaunchedEffect(Unit) { navController.navigateToOmegaTab(2) } }
+        composable("mikova/vd") { LaunchedEffect(Unit) { navController.navigateToOmegaTab(com.omegabot.ui.OmegaTabs.DEVICES) } }
         composable(Routes.MIBOT_VOICE) {
             // [omegabot 1.0.1] Real voice screen (sherpa / system ASR), not the placeholder.
             com.openminis.app.mikova.voice.VoiceScreen(
@@ -2002,7 +2002,7 @@ fun AppNavigation(
                 onSend = { text -> com.openminis.app.mibot.feed.openChatWithDraft(navController, text) },
             )
         }
-        composable(Routes.MIBOT_TASK_QUEUE) { LaunchedEffect(Unit) { navController.navigateToOmegaTab(3) } }
+        composable(Routes.MIBOT_TASK_QUEUE) { LaunchedEffect(Unit) { navController.navigateToOmegaTab(com.omegabot.ui.OmegaTabs.TASKS) } }
     }
     }
     }

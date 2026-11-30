@@ -117,7 +117,7 @@ fun OmegaDisplaysTab(nav: NavController) {
     val scope = rememberCoroutineScope()
     val app = ctx.applicationContext as? MinisApp
     if (app == null) {
-        Column(Modifier.fillMaxSize()) { OmegaTabHeader("多屏") }
+        Column(Modifier.fillMaxSize()) { OmegaTabHeader("设备") }
         return
     }
     val manager = app.vdManager
@@ -171,7 +171,7 @@ fun OmegaDisplaysTab(nav: NavController) {
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
         item {
-            OmegaTabHeader("多屏") {
+            OmegaTabHeader("设备") {
                 if (shellUp) GlassCircleButton(Icons.Outlined.Add, "新建虚拟屏") {
                     runCatching { manager.create("屏 ${screens.size + 1}") }
                         .onSuccess { haptics.confirm(); expanded = it.displayId }

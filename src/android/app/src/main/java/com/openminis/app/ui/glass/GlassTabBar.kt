@@ -140,15 +140,9 @@ fun GlassTabShell(
 }
 
 /** Omega tab index a legacy glass page belongs to. */
-private fun GlassTab.omegaIndex(): Int = if (this == GlassTab.CHATS) 1 else 4
+private fun GlassTab.omegaIndex(): Int = if (this == GlassTab.CHATS) com.omegabot.ui.OmegaTabs.CHAT else com.omegabot.ui.OmegaTabs.ME
 
-private val omegaBarItems = listOf(
-    com.omegabot.ui.OmegaTabItem("伙伴", Icons.Outlined.Face),
-    com.omegabot.ui.OmegaTabItem("会话", Icons.AutoMirrored.Outlined.Chat),
-    com.omegabot.ui.OmegaTabItem("多屏", Icons.Outlined.GridView),
-    com.omegabot.ui.OmegaTabItem("任务", Icons.Outlined.TaskAlt),
-    com.omegabot.ui.OmegaTabItem("更多", Icons.Outlined.MoreHoriz),
-)
+private val omegaBarItems get() = com.omegabot.ui.OmegaTabs.items
 
 /** The Omega floating glass bar for pages outside the Omega shell. */
 @Composable

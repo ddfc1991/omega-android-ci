@@ -1099,7 +1099,7 @@ private fun GlassChatPaneFrame(
         val prev = navController.previousBackStackEntry?.destination?.route
         val listBelow = prev == Routes.SESSION_LIST && com.openminis.app.ui.glass.GlassChatTarget.listIsHome
         if (prev == null || (prev == Routes.SESSION_LIST && !listBelow)) {
-            navController.navigateToOmegaTab(1)
+            navController.navigateToOmegaTab(com.omegabot.ui.OmegaTabs.CHAT)
         } else {
             navController.popBackStack()
         }
