@@ -31,6 +31,7 @@ import androidx.lifecycle.lifecycleScope
 import com.openminis.app.offload.OffloadPermissionManager
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.openminis.app.deeplink.DeepLinkAction
@@ -868,6 +869,20 @@ class MainActivity : ComponentActivity() {
             com.omegabot.ui.OmegaShellDebug.openDrawer.value = true
         }
         intent.getStringExtra("ci_route")?.let { com.omegabot.ui.OmegaShellDebug.route.value = it }
+        // Seed three demo sessions (once, only into an empty list) so the drawer gallery has rows.
+        if (intent.getBooleanExtra("ci_seed_sessions", false)) {
+            val repo = (application as? MinisApp)?.chatRepositoryOrNull
+            if (repo != null) lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    if (repo.dao.observeSessionsSorted().first().isEmpty()) {
+                        listOf("周报润色" to null, "计划·整理相册" to "omega_auto", "每日新闻摘要" to "scheduled").forEach { (t, src) ->
+                            val se = repo.createSession(modelId = "demo", title = t, memoryEnabled = false)
+                            if (src != null) repo.dao.updateSource(se.id, src)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

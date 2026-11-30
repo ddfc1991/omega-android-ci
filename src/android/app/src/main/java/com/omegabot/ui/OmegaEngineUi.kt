@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -119,6 +120,7 @@ fun OmegaEngineSheet(onDismiss: () -> Unit, onOpenSession: (String) -> Unit, onC
         containerColor = if (s.dark) s.surface else Color.White,
         modifier = Modifier.testTag("omega_engine_sheet"),
     ) {
+        OmegaSheetSystemBars(if (s.dark) s.surface else Color.White, s.dark)
         Column(Modifier.fillMaxWidth().heightIn(max = 760.dp).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
             // Header
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -328,5 +330,27 @@ fun OmegaModelBanner(onConfigure: () -> Unit, modifier: Modifier = Modifier) {
             "去配置", style = OmegaType.Body.copy(fontWeight = FontWeight.Bold), color = Color(0xFF1A1206),
             modifier = Modifier.clip(RoundedCornerShape(50)).background(s.warn).pressable(onClick = onConfigure).padding(horizontal = 16.dp, vertical = 9.dp),
         )
+    }
+}
+
+
+/**
+ * [omegabot 1.0.4] A ModalBottomSheet is its own window: without this its
+ * navigation bar keeps the light system scrim (a grey strip under a dark sheet).
+ * Paint it the sheet colour and pick matching icons.
+ */
+@Composable
+fun OmegaSheetSystemBars(color: Color, dark: Boolean) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.SideEffect {
+        var p: Any? = view
+        while (p != null && p !is androidx.compose.ui.window.DialogWindowProvider) p = (p as? android.view.View)?.parent ?: (p as? android.view.ViewParent)?.parent
+        val w = (p as? androidx.compose.ui.window.DialogWindowProvider)?.window ?: return@SideEffect
+        runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= 29) w.isNavigationBarContrastEnforced = false
+            @Suppress("DEPRECATION")
+            w.navigationBarColor = color.toArgb()
+            androidx.core.view.WindowCompat.getInsetsController(w, view).isAppearanceLightNavigationBars = !dark
+        }
     }
 }

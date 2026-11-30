@@ -214,6 +214,8 @@ home
 launch --es ci_engine_demo unavailable --ei ci_engine_unread 0; gal home-model-unavailable 3
 launch --es ci_engine_demo none
 home
+launch --ez ci_seed_sessions true; sleep 3
+home
 launch --ez ci_open_drawer true; gal drawer 3
 home
 launch --ez ci_open_drawer true --ez ci_drawer_menu true; gal drawer-menu 4
