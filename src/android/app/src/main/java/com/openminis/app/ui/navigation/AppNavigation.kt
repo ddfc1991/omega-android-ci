@@ -569,6 +569,7 @@ fun AppNavigation(
             }
         }
         composable(com.omegabot.ui.OmegaRoutes.ONBOARDING) { com.omegabot.ui.OmegaOnboardingScreen(navController) }
+        composable(com.omegabot.ui.OmegaRoutes.VOICE_TEST) { com.omegabot.ui.OmegaVoiceTestScreen(onBack = { navController.safePopBackStack() }) }
         composable(com.omegabot.ui.OmegaRoutes.APP_ACCESS) { com.omegabot.ui.OmegaAppAccessScreen(onBack = { navController.safePopBackStack() }) }
         composable(com.omegabot.ui.OmegaRoutes.APPEARANCE) {
             com.omegabot.ui.OmegaAppearanceScreen(onBack = { navController.safePopBackStack() }, onMore = { navController.safeNavigate(Routes.APPEARANCE) })
@@ -1490,7 +1491,43 @@ fun AppNavigation(
             }
         }
 
+        // [omegabot 1.0.4] 技能 / 记忆 / MCP / 人格: Omega pages; the stock ones stay under LEGACY_*.
         composable(Routes.SKILLS) {
+            if (skillRepository != null) {
+                com.omegabot.ui.OmegaSkillsScreen(
+                    repo = skillRepository,
+                    onBack = { navController.safePopBackStack() },
+                    onSkill = { skillId -> navController.safeNavigate(Routes.skillDetail(skillId)) },
+                    onMarket = { navController.safeNavigate(Routes.MINIS_SKILLS_BROWSER) },
+                    onImport = { navController.safeNavigate(com.omegabot.ui.OmegaRoutes.LEGACY_SKILLS) },
+                )
+            }
+        }
+        composable(Routes.MEMORY) {
+            com.omegabot.ui.OmegaMemoryScreen(
+                repo = memoryRepository,
+                onBack = { navController.safePopBackStack() },
+                onEditGlobal = { navController.safeNavigate(Routes.memoryFileEdit("GLOBAL.md", true)) },
+                onPersona = { navController.safeNavigate(Routes.SOUL) },
+                onAllFiles = { navController.safeNavigate(com.omegabot.ui.OmegaRoutes.LEGACY_MEMORY) },
+            )
+        }
+        composable(Routes.MCP) {
+            if (mcpRepository != null) {
+                com.omegabot.ui.OmegaMcpScreen(
+                    repo = mcpRepository,
+                    onBack = { navController.safePopBackStack() },
+                    onEditor = { navController.safeNavigate(com.omegabot.ui.OmegaRoutes.LEGACY_MCP) },
+                )
+            }
+        }
+        composable(Routes.SOUL) {
+            com.omegabot.ui.OmegaPersonaScreen(
+                onBack = { navController.safePopBackStack() },
+                onAdvanced = { navController.safeNavigate(com.omegabot.ui.OmegaRoutes.LEGACY_SOUL) },
+            )
+        }
+        composable(com.omegabot.ui.OmegaRoutes.LEGACY_SKILLS) {
             if (skillRepository != null) {
                 SkillsManagementScreen(
                     skillRepository = skillRepository,
@@ -1574,7 +1611,7 @@ fun AppNavigation(
             )
         }
 
-        composable(Routes.MEMORY) {
+        composable(com.omegabot.ui.OmegaRoutes.LEGACY_MEMORY) {
             if (memoryRepository != null) {
                 MemoryManagementScreen(
                     memoryRepository = memoryRepository,
@@ -1587,7 +1624,7 @@ fun AppNavigation(
         }
 
         // [T-mcp-integration-android] MCP Integrations management screen.
-        composable(Routes.MCP) {
+        composable(com.omegabot.ui.OmegaRoutes.LEGACY_MCP) {
             if (mcpRepository != null) {
                 com.openminis.app.ui.settings.MCPIntegrationsScreen(
                     mcpRepository = mcpRepository,
@@ -1598,7 +1635,7 @@ fun AppNavigation(
         }
 
         // [T-soul-md] SOUL.md editor.
-        composable(Routes.SOUL) {
+        composable(com.omegabot.ui.OmegaRoutes.LEGACY_SOUL) {
             com.openminis.app.ui.settings.SoulSettingsScreen(
                 onBack = { navController.safePopBackStack() },
             )
