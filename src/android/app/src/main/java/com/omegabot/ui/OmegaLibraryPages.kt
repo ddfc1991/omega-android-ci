@@ -550,7 +550,7 @@ fun OmegaMemoryScreen(
                     week.forEach { (_, v) ->
                         val frac = if (v <= 0) 0.06f else (0.18f + 0.82f * (v.toFloat() / max)).coerceAtMost(1f)
                         Box(Modifier.weight(1f).fillMaxHeight(frac).clip(RoundedCornerShape(6.dp)).background(
-                            if (v <= 0) s.glass else Brush.verticalGradient(listOf(s.accent, s.accent.copy(alpha = 0.55f))),
+                            if (v <= 0) SolidColor(s.glass) else Brush.verticalGradient(listOf(s.accent, s.accent.copy(alpha = 0.55f))),
                         ))
                     }
                 }
