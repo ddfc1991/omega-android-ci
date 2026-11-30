@@ -856,6 +856,18 @@ class MainActivity : ComponentActivity() {
             com.omegabot.ui.OmegaNavPrefs.set(this, com.omegabot.ui.OmegaNavStyle.byId(it))
         }
         if (intent.hasExtra("ci_activity_demo")) com.omegabot.core.OmegaActivityFeed.setDemo(intent.getBooleanExtra("ci_activity_demo", false))
+        // [omegabot 1.0.4] Gallery extras: engine orb state + unread badge, open the
+        // engine sheet / the session drawer (optionally with the first row's menu).
+        intent.getStringExtra("ci_engine_demo")?.let { st ->
+            val status = com.omegabot.core.OmegaEngine.Status.entries.firstOrNull { it.name.equals(st, ignoreCase = true) }
+            com.omegabot.core.OmegaEngine.setDemo(status, intent.getIntExtra("ci_engine_unread", 0))
+        }
+        if (intent.getBooleanExtra("ci_open_engine", false)) com.omegabot.ui.OmegaShellDebug.openEngine.value = true
+        if (intent.getBooleanExtra("ci_open_drawer", false)) {
+            com.omegabot.ui.OmegaShellDebug.menuForFirstRow.value = intent.getBooleanExtra("ci_drawer_menu", false)
+            com.omegabot.ui.OmegaShellDebug.openDrawer.value = true
+        }
+        intent.getStringExtra("ci_route")?.let { com.omegabot.ui.OmegaShellDebug.route.value = it }
     }
 
     override fun onNewIntent(intent: Intent) {
