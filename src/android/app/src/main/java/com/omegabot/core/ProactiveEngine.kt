@@ -416,6 +416,8 @@ class ProactiveReceiver : BroadcastReceiver() {
         when (intent.getStringExtra("op")) {
             "accept" -> ProactiveEngine.accept(context, id, intent.getIntExtra("idx", 0))
             "dismiss" -> ProactiveEngine.dismiss(context, id)
+            // [omegabot 1.0.4] 停止 on the ongoing "Omega 正在执行" notification.
+            "stop" -> OmegaEngine.stopAll(context)
         }
     }
 

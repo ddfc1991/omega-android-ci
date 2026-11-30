@@ -89,7 +89,8 @@ private fun fmtDur(ms: Long): String {
 fun OmegaActivityPanelHost(nav: NavHostController) {
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
-    if (route != Routes.CHAT && route != OmegaRoutes.HOME) return
+    // [omegabot 1.0.4] The 对话 tab has its own compact pill + the engine sheet.
+    if (route != Routes.CHAT) return
 
     val processing by SessionActivityTracker.processingSessions.collectAsState()
     val thinking by SessionActivityTracker.isThinking.collectAsState()
@@ -148,7 +149,7 @@ fun OmegaActivityPanelHost(nav: NavHostController) {
                     .then(if (expanded) Modifier.fillMaxWidth() else Modifier.widthIn(max = 340.dp))
                     .shadow(10.dp, shape, clip = false)
                     .clip(shape)
-                    .background(if (s.dark) s.surface2.copy(alpha = 0.97f) else Color.White.copy(alpha = 0.98f))
+                    .background(if (s.dark) s.surface2 else Color.White)
                     .border(0.8.dp, s.glassEdge, shape)
                     .animateContentSize()
                     .testTag("omega_activity_panel"),

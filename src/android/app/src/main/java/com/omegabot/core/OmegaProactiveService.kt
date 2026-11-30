@@ -42,6 +42,7 @@ class OmegaProactiveService : Service() {
             else startForeground(NID, n)
         }.onFailure { stopSelf(); return START_NOT_STICKY }
         ProactiveEngine.runLoop(this)
+        runCatching { OmegaEngine.init(this) }
         return START_STICKY
     }
 
