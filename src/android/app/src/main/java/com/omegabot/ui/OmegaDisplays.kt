@@ -48,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -179,6 +180,8 @@ fun OmegaDisplaysTab(nav: NavController) {
                 }
             }
         }
+        // [omegabot 1.0.4] Command box: type or say what Omega should do on the screens.
+        item(key = "cmd") { DeviceCommandBox(onOpenVoiceTest = { nav.navigate(OmegaRoutes.VOICE_TEST) }) }
         // One clear state at the top.
         item {
             if (shellUp) {
@@ -349,6 +352,46 @@ private fun Preview(frame: Bitmap?, modifier: Modifier) {
             Image(frame.asImageBitmap(), "虚拟屏画面", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
         } else {
             Icon(Icons.Outlined.PhoneAndroid, null, tint = s.ink2, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+
+/** [omegabot 1.0.4] 设备 command box: text + mic (voice input chain) → a new 对话 prefilled. */
+@Composable
+private fun DeviceCommandBox(onOpenVoiceTest: () -> Unit) {
+    val s = LocalOmegaSkin.current
+    var text by remember { mutableStateOf("") }
+    val mic = rememberOmegaMic { t -> text = if (text.isBlank()) t else "$text $t" }
+    val send = {
+        val t = text.trim()
+        if (t.isNotEmpty()) {
+            OmegaHomeChat.newChat(prefillText = t)
+            OmegaShellState.request(OmegaTabs.CHAT)
+            OmegaToast.show("已放进对话框，确认后发送", OmegaToastData.Tone.OK)
+            text = ""
+        }
+    }
+    OmegaCard(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().testTag("omega_device_command")) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.foundation.text.BasicTextField(
+                value = text, onValueChange = { text = it }, maxLines = 4,
+                textStyle = OmegaType.Body.copy(color = s.ink), cursorBrush = androidx.compose.ui.graphics.SolidColor(s.accent),
+                modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+                decorationBox = { inner ->
+                    Box { if (text.isEmpty()) Text("让 Omega 在虚拟屏上做点什么…", style = OmegaType.Body, color = s.ink2.copy(alpha = 0.75f)); inner() }
+                },
+            )
+            Spacer(Modifier.width(6.dp))
+            OmegaMicButton(mic)
+            Spacer(Modifier.width(6.dp))
+            Box(
+                Modifier.size(40.dp).clip(CircleShape).background(if (text.isBlank()) s.glass else s.accent).pressable(enabled = text.isNotBlank(), onClick = send),
+                contentAlignment = Alignment.Center,
+            ) { OmegaGlyph(OmegaIcons.arrowUp, "发送", tint = if (text.isBlank()) s.ink2 else s.onAccent, size = 20.dp) }
+        }
+        if (mic.state !is OmegaVoice.State.Idle) {
+            OmegaMicStatus(mic, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp), onOpenTest = onOpenVoiceTest)
         }
     }
 }
