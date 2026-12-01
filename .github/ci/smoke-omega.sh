@@ -8,7 +8,7 @@
 #  - the phone-helper step shows a failure reason + 重试 within 20 s (no Shizuku on the emulator);
 #  - screenshots, driven by debug-only OmegaDebug intents (--es omega_route / --ei omega_bar /
 #    --ez omega_chat_menu / --ez omega_handoff / --ez omega_quick):
-#      home, 会话, 任务, 我 tabs; each of the 5 bottom bars (+ the 悬浮胶囊 quick panel);
+#      home, 会话, 任务, 我 tabs; 会话 with two seeded plans (--ez omega_seed_plans) + 内部运行; each of the 5 bottom bars (+ the 悬浮胶囊 quick panel);
 #      a new chat, its ⋯ sheet; settings 服务商, 控制与授权, 活动, 路由, 用量, 底栏样式;
 #      the app picker and the verification handoff sheet;
 #  - no window dump contains "Mibot" or "Free AI ▾", and a chat screen shows no tab bar
@@ -149,6 +149,22 @@ done
 has 03-tab-会话 "内部运行" && note "PASS 会话 has the 内部运行 filter chip" || bad "会话 filter chips missing"
 tap bottom "首页" >/dev/null; sleep 1
 
+# 4b) 会话 with real plans: seed two finished plans (OmegaPlanner store + their step
+#     sessions tagged omega_plan:<id>) and a scheduled job that ran three times.
+omega --ez omega_seed_plans true; sleep 4
+if tap bottom "会话"; then
+  shot 06-sessions-plans 3
+  has 06-sessions-plans "整理本周的快递和账单" && has 06-sessions-plans "订周六晚上两人的餐厅" && note "PASS 会话 shows the seeded plan cards" || bad "会话: seeded plan cards missing"
+  has 06-sessions-plans "计划·" && bad "会话: plan step sessions leak as top-level rows" || note "PASS plan steps fold into their plan card"
+  has 06-sessions-plans "每小时检查快递" && bad "会话: scheduled runs show under 全部" || note "PASS scheduled runs hidden under 全部"
+  if tap text "内部运行"; then
+    shot 07-sessions-internal 3
+    has 07-sessions-internal "每小时检查快递" && note "PASS 内部运行 lists the scheduled job" || bad "内部运行: scheduled job missing"
+    tap text "全部" >/dev/null
+  fi
+else bad "bottom tab 会话 not found (seed)"; fi
+tap bottom "首页" >/dev/null; sleep 1
+
 # 5) The five bottom-bar styles (persisted the same way 设置 › 外观 › 底栏样式 does).
 for n in 0 1 2 3 4; do
   omega --ei omega_bar "$n" --ei omega_tab 0; home
@@ -175,7 +191,9 @@ route activity; shot 32-activity 3
 route router; shot 33-router 3
 route usage; shot 34-usage 4
 route bars; shot 35-bar-style 3
-route settings; shot 36-settings 3
+route appearance; shot 36-appearance 3
+route settings; shot 36b-settings-me 3
+has 36b-settings-me "控制与授权" && note "PASS 设置 (我 tab) opens" || bad "设置 (我 tab) not shown"
 home
 route apps; shot 37-app-picker 6
 has 37-app-picker "选择应用" && note "PASS app picker opens with search" || bad "app picker not found"

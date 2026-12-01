@@ -3,6 +3,7 @@ package com.omegabot.ui
 import android.content.Context
 import android.content.Intent
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 
 /**
  * [omegabot 1.0.3] Debug-only intent hooks for the CI smoke run. Release builds
@@ -14,6 +15,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
  *   --ez omega_handoff true      open the verification handoff demo sheet
  *   --ez omega_chat_menu true    open the chat ⋯ sheet on the next chat shown
  *   --ez omega_quick true        open the 悬浮胶囊 quick panel
+ *   --ez omega_seed_plans true   seed two finished plans (OmegaPlanner store) with their
+ *                                step sessions (tagged omega_plan:<id>) + a repeated
+ *                                scheduled job, so 会话's plan-card folding is exercised
  */
 object OmegaDebug {
     /** Route the NavHost should open next (consumed once by AppNavigation). */
@@ -29,7 +33,8 @@ object OmegaDebug {
         "router", "路由" -> OmegaRoutes.ROUTER
         "control", "权限", "授权" -> OmegaRoutes.CONTROL
         "providers", "服务商" -> com.openminis.app.ui.navigation.Routes.PROVIDER_LIST
-        "settings", "设置" -> OmegaRoutes.SETTINGS
+        // 设置 lives in the 我 tab (OmegaRoutes.SETTINGS has no destination); handled in [handle].
+        "settings", "设置" -> OmegaRoutes.HOME
         "appearance", "外观" -> OmegaRoutes.APPEARANCE
         "bars", "底栏" -> OmegaRoutes.BAR_STYLE
         "apps", "picker" -> OmegaRoutes.APP_PICKER
@@ -46,10 +51,53 @@ object OmegaDebug {
         runCatching {
             if (intent.hasExtra("omega_bar")) OmegaBarPrefs.set(ctx, intent.getIntExtra("omega_bar", 0))
             if (intent.hasExtra("omega_tab")) OmegaShellState.request(intent.getIntExtra("omega_tab", 0))
-            intent.getStringExtra("omega_route")?.takeIf { it.isNotBlank() }?.let { pendingRoute.value = routeFor(it) }
+            intent.getStringExtra("omega_route")?.takeIf { it.isNotBlank() }?.let {
+                pendingRoute.value = routeFor(it)
+                if (it.lowercase() == "settings" || it == "设置") OmegaShellState.request(3)
+            }
             if (intent.getBooleanExtra("omega_chat_menu", false)) openChatMenu.value = true
             if (intent.getBooleanExtra("omega_quick", false)) openQuickPanel.value = true
             if (intent.getBooleanExtra("omega_handoff", false)) com.omegabot.core.OmegaHandoff.demo(ctx)
+            if (intent.getBooleanExtra("omega_seed_plans", false)) seedPlans(ctx)
+        }
+    }
+
+    /** Debug-only: real Plan objects through OmegaPlanner.upsert + real session rows in Room. */
+    private fun seedPlans(ctx: Context) {
+        val app = ctx.applicationContext as? com.openminis.app.MinisApp ?: return
+        val dao = app.chatRepositoryOrNull?.dao ?: return
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            runCatching {
+                if (com.omegabot.core.OmegaPlanner.plans.value.any { it.note == "ci-seed" }) return@launch
+                val now = System.currentTimeMillis()
+                suspend fun step(planId: String, title: String, ok: Boolean, result: String, at: Long): com.omegabot.core.PlanStep {
+                    val sid = java.util.UUID.randomUUID().toString()
+                    dao.insertSession(com.openminis.app.data.db.ChatSessionEntity(
+                        id = sid, title = "计划·$title", modelId = "ci", createdAt = at, updatedAt = at,
+                        lastMessage = result, source = "omega_plan:$planId"))
+                    return com.omegabot.core.PlanStep(title = title, status = if (ok) com.omegabot.core.StepStatus.DONE else com.omegabot.core.StepStatus.FAILED,
+                        approved = true, result = result, sessionId = sid)
+                }
+                val p1 = java.util.UUID.randomUUID().toString()
+                com.omegabot.core.OmegaPlanner.upsert(app, com.omegabot.core.Plan(id = p1, goal = "整理本周的快递和账单", state = com.omegabot.core.PlanState.DONE,
+                    createdAt = now - 40 * 60_000, note = "ci-seed", steps = listOf(
+                        step(p1, "查看淘宝待收货", true, "3 个包裹在途，周四前送达", now - 38 * 60_000),
+                        step(p1, "汇总本月信用卡账单", true, "两张卡合计 4,213.60 元，22 日到期", now - 35 * 60_000),
+                        step(p1, "写一条备忘", true, "已写入备忘录「本周待办」", now - 33 * 60_000),
+                    )))
+                val p2 = java.util.UUID.randomUUID().toString()
+                com.omegabot.core.OmegaPlanner.upsert(app, com.omegabot.core.Plan(id = p2, goal = "订周六晚上两人的餐厅", state = com.omegabot.core.PlanState.FAILED,
+                    createdAt = now - 3 * 3600_000, note = "ci-seed", steps = listOf(
+                        step(p2, "在大众点评搜附近评分 4.5 以上的店", true, "找到 6 家", now - 3 * 3600_000 + 60_000),
+                        step(p2, "预订 19:00 两人位", false, "需要登录大众点评，已交给你处理", now - 3 * 3600_000 + 120_000),
+                    )))
+                repeat(3) { k ->
+                    val at = now - (k + 1) * 3600_000L
+                    dao.insertSession(com.openminis.app.data.db.ChatSessionEntity(
+                        id = java.util.UUID.randomUUID().toString(), title = "每小时检查快递", modelId = "ci",
+                        createdAt = at, updatedAt = at, lastMessage = "没有新的物流变化", source = "scheduled"))
+                }
+            }.onFailure { android.util.Log.w("OmegaDebug", "seedPlans failed", it) }
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.omegabot.ui
 
+import androidx.compose.ui.graphics.Brush
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -200,6 +201,16 @@ fun OmegaShell(nav: NavController) {
         }
         if (quick) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { quick = false })
+        }
+        // Fade the scrolled content out behind the floating bar and the gesture area, so rows
+        // never read through the gap between the bar and the system navigation.
+        if (!quick) {
+            val bg = LocalOmegaSkin.current.bg
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .height(omegaBarReserve(extra = 28.dp))
+                    .background(Brush.verticalGradient(0f to bg.copy(alpha = 0f), 0.45f to bg.copy(alpha = 0.82f), 1f to bg.copy(alpha = 0.96f))),
+            )
         }
         Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = OmegaBarGap)) {
             AnimatedVisibility(quick, enter = if (reduce) fadeIn(tween(0)) else fadeIn() + slideInVertically { it / 3 }, exit = if (reduce) fadeOut(tween(0)) else fadeOut() + slideOutVertically { it / 3 }) {

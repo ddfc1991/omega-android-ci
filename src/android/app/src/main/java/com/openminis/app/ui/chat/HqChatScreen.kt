@@ -1,5 +1,8 @@
 package com.openminis.app.ui.chat
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -670,8 +673,13 @@ private fun HqComposer(
             }
         }
         Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
-            if (text.isEmpty()) Text("给 Omega 发消息", style = HqType.Body, color = s.ink2)
-            BasicTextField(text, onText, textStyle = HqType.Body.copy(color = s.ink), cursorBrush = SolidColor(s.accent2), maxLines = 6, modifier = Modifier.fillMaxWidth())
+            // The placeholder is drawn under the field, so accessibility (and uiautomator) only see the
+            // field: give it the hint as its description while it is empty, and hide the painted copy.
+            if (text.isEmpty()) Text("给 Omega 发消息", style = HqType.Body, color = s.ink2, modifier = Modifier.clearAndSetSemantics { })
+            BasicTextField(
+                text, onText, textStyle = HqType.Body.copy(color = s.ink), cursorBrush = SolidColor(s.accent2), maxLines = 6,
+                modifier = Modifier.fillMaxWidth().semantics { if (text.isEmpty()) contentDescription = "给 Omega 发消息" },
+            )
         }
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
