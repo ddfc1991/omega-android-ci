@@ -207,7 +207,7 @@ fun OmegaAppearancePage(onBack: () -> Unit, onMore: () -> Unit) {
                         withStyle(SpanStyle(color = Color(0xFF8B7CFF))) { append("fun ") }
                         withStyle(SpanStyle(color = Color(0xFF60A5FA))) { append("main") }
                         withStyle(SpanStyle(color = s.ink)) { append("() = println(") }
-                        withStyle(SpanStyle(color = Color(0xFF34D399))) { append("\"Ω\"") }
+                        withStyle(SpanStyle(color = Color(0xFF34D399))) { append("\"Hello, Omega\"") }
                         withStyle(SpanStyle(color = s.ink)) { append(")") }
                     }
                     Text(code, style = androidx.compose.ui.text.TextStyle(fontFamily = OmegaFontState.code, fontSize = 17.sp, lineHeight = 24.sp))

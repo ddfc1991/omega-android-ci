@@ -251,6 +251,18 @@ fun PebbleFace(name: String, modifier: Modifier = Modifier, size: Dp = 46.dp, st
     }
 }
 
+/**
+ * [omegabot 1.0.4b] The Omega face — the soft grey pebble from the HQ 「我」 page
+ * (PebbleFace in Mono accent2 #A1A1AA, two dark oval eyes, no mouth). Replaces every Ω.
+ * [online] adds the green status dot at the bottom-right.
+ */
+val OmegaFaceGrey = Color(0xFFA1A1AA)
+
+@Composable
+fun OmegaFace(size: Dp, modifier: Modifier = Modifier, online: Boolean = false) {
+    PebbleFace("Omega", modifier, size = size, state = if (online) PebbleState.IDLE else PebbleState.OFF, color = OmegaFaceGrey)
+}
+
 @Composable
 fun LiveDot(color: Color, modifier: Modifier = Modifier, pulse: Boolean = true, size: Dp = 10.dp, ring: Color = Color.Transparent) {
     val reduce = LocalReduceMotion.current

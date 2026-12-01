@@ -211,10 +211,7 @@ fun OmegaPersonaScreen(onBack: () -> Unit, onAdvanced: () -> Unit) {
             OmegaCard(Modifier.fillMaxWidth().testTag("omega_persona_header")) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box {
-                        Box(
-                            Modifier.size(64.dp).clip(RoundedCornerShape(18.dp)).background(s.accentBrush).pressable(onClick = onAdvanced),
-                            contentAlignment = Alignment.Center,
-                        ) { Text("Ω", style = OmegaType.Title.copy(fontSize = 30.sp), color = Color.White) }
+                        Box(Modifier.pressable(onClick = onAdvanced)) { OmegaFace(64.dp) }
                         Box(
                             Modifier.align(Alignment.BottomEnd).size(22.dp).clip(RoundedCornerShape(11.dp)).background(if (s.dark) s.surface2 else Color.White)
                                 .border(1.dp, s.edge, RoundedCornerShape(11.dp)),

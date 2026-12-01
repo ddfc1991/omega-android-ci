@@ -1,6 +1,11 @@
 package com.omegabot.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
@@ -80,10 +85,21 @@ fun OmegaGlyph(
     filled: Boolean = false,
     cutColor: Color = Color.Transparent,
     style: OmegaIconStyle? = null,
+    bare: Boolean = false,
 ) {
     val sem = if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier
     // [omegabot 1.0.4] 外观 › 图标风格: draw the chosen set (classic = the geometry below).
     val st = style ?: OmegaIconState.style
+    // [omegabot 1.0.4b] 彩色方块: white glyph on its own coloured rounded tile (nav, lists, toolbar).
+    if (st == OmegaIconStyle.CLASSIC && !bare && size >= 18.dp && icon.name !in OmegaTileStyle.plain) {
+        val dim = icon.name in OmegaTileStyle.nav && !filled
+        val bg = OmegaTileStyle.colorFor(icon.name)
+        Box(
+            modifier.then(sem).size(size).clip(RoundedCornerShape(size * 0.28f)).background(if (dim) bg.copy(alpha = 0.45f) else bg),
+            contentAlignment = Alignment.Center,
+        ) { OmegaTileGlyph(icon, size * 0.64f, Color.White.copy(alpha = if (dim) 0.8f else 1f)) }
+        return
+    }
     val pair = if (st == OmegaIconStyle.CLASSIC) null else OmegaIconData.forStyle(st)?.get(icon.name)
     if (pair != null) OmegaStyledGlyph(pair, st, filled, tint, size, modifier.then(sem), cutColor)
     else OmegaClassicGlyph(icon, sem, modifier, size, tint, filled, cutColor)
@@ -110,6 +126,42 @@ private fun OmegaClassicGlyph(icon: OmegaGlyphDef, sem: Modifier, modifier: Modi
                         drawPath(path, tint, style = Fill); drawPath(path, tint, style = stroke)
                     }
                 }
+            }
+        }
+    }
+}
+
+/** [omegabot 1.0.4b] 彩色方块 style: per-glyph tile colours (我 page palette) and glyphs that stay bare. */
+object OmegaTileStyle {
+    val green = Color(0xFF34C759); val amber = Color(0xFFFF9F0A); val teal = Color(0xFF30B0C7)
+    val blue = Color(0xFF0A84FF); val orange = Color(0xFFFF6B35); val slate = Color(0xFF7C8796)
+    val violet = Color(0xFF8B7CFF); val pink = Color(0xFFFF4F8B)
+    /** Controls and tiny affordances: a tile would read as a button inside a button. */
+    val plain = setOf("chev_down", "chev_right", "chev_left", "x", "check", "more", "arrow_up", "plus", "stop", "pause", "mic")
+    val nav = setOf("chat", "tasks", "devices", "me")
+    private val map = mapOf(
+        "chat" to blue, "tasks" to green, "devices" to teal, "me" to orange,
+        "menu" to slate, "new_chat" to blue, "search" to slate, "settings" to slate, "palette" to orange, "type" to violet,
+        "box" to amber, "server" to teal, "pulse" to pink, "sparkles" to amber, "brain" to pink, "puzzle" to green,
+        "plug" to teal, "file" to slate, "trash" to Color(0xFFFF453A), "image" to blue, "globe" to blue, "zap" to amber,
+        "bell" to pink, "shield" to green, "clock" to blue, "eye" to teal, "pen" to orange, "download" to blue,
+        "cpu" to violet, "folder" to amber, "history" to slate, "pin" to orange, "key" to amber, "terminal" to slate,
+        "code" to slate, "github" to slate, "database" to teal, "calendar" to orange, "mail" to blue, "languages" to violet,
+        "wand" to violet, "layers" to teal, "smartphone" to teal, "refresh" to green, "info" to blue, "alert" to amber,
+        "star" to amber, "bookmark" to orange, "paperclip" to slate,
+    )
+    fun colorFor(name: String): Color = map[name] ?: slate
+}
+
+/** White classic geometry inside a tile, slightly heavier so it holds up at 64%. */
+@Composable
+internal fun OmegaTileGlyph(icon: OmegaGlyphDef, size: Dp, tint: Color) {
+    val paths = remember(icon) { icon.paths }
+    Canvas(Modifier.size(size)) {
+        val k = this.size.minDimension / 24f
+        scale(k, k, pivot = androidx.compose.ui.geometry.Offset.Zero) {
+            icon.parts.forEachIndexed { i, p ->
+                drawPath(paths[i], tint, style = Stroke(width = (p.strokeWidth ?: OMEGA_STROKE) * 1.25f, cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
         }
     }

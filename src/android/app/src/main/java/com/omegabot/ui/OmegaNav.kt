@@ -183,7 +183,7 @@ fun OmegaEmptyState(
 ) {
     val s = LocalOmegaSkin.current
     Column(modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 28.dp), horizontalAlignment = Alignment.Start) {
-        PebbleFace("Ω", size = 44.dp, state = PebbleState.OFF, color = s.accent)
+        OmegaFace(44.dp)
         Spacer(Modifier.height(14.dp))
         Text(title, style = OmegaType.Title, color = s.ink)
         Spacer(Modifier.height(6.dp))

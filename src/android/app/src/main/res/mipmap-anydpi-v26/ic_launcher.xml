@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- [omegabot] Omega launcher icon (omega_icon_cine.png, 72% of 108dp, black bg). -->
+<!-- [omegabot 1.0.4b] Omega launcher icon = the round grey Omega face (PebbleFace geometry, work104/face/render_icons.py). -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/omega_icon_bg" />
+    <background android:drawable="@drawable/omega_icon_bg_gradient" />
     <foreground android:drawable="@mipmap/omega_launcher_foreground" />
     <monochrome android:drawable="@mipmap/omega_launcher_monochrome" />
 </adaptive-icon>

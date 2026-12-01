@@ -873,6 +873,14 @@ class MainActivity : ComponentActivity() {
             com.omegabot.ui.OmegaIconPrefs.init(this)
             com.omegabot.ui.OmegaIconPrefs.set(this, com.omegabot.ui.OmegaIconStyle.byId(it))
         }
+        // [omegabot 1.0.4b] CI: post one notification so the shade shot shows the Omega face small icon.
+        if (intent.getBooleanExtra("ci_demo_notification", false)) runCatching {
+            val nm = getSystemService(android.app.NotificationManager::class.java)
+            nm.createNotificationChannel(android.app.NotificationChannel("omega_ci", "Omega 预览", android.app.NotificationManager.IMPORTANCE_DEFAULT))
+            nm.notify(0x0E6C, android.app.Notification.Builder(this, "omega_ci")
+                .setSmallIcon(R.drawable.ic_notification_omega)
+                .setContentTitle("Omega").setContentText("通知图标预览 · Omega 圆脸").build())
+        }
         intent.getStringExtra("ci_appearance_anchor")?.let { com.omegabot.ui.OmegaShellDebug.appearanceAnchor.value = it }
         intent.getStringExtra("ci_route")?.let { com.omegabot.ui.OmegaShellDebug.route.value = it }
         // Seed three demo sessions (once, only into an empty list) so the drawer gallery has rows.

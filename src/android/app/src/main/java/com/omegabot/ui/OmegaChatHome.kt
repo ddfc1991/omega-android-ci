@@ -212,11 +212,7 @@ fun OmegaChatEmptyState(fill: (String) -> Unit) {
             Modifier.widthIn(max = 520.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(
-                Modifier.size(60.dp).clip(RoundedCornerShape(18.dp))
-                    .background(Brush.linearGradient(listOf(Color(0xFF22D3EE), Color(0xFF3B82F6), Color(0xFF8B5CF6)))),
-                contentAlignment = Alignment.Center,
-            ) { Text("Ω", style = OmegaType.Title.copy(fontSize = 30.sp), color = Color.White) }
+            OmegaFace(64.dp)
             Spacer(Modifier.height(18.dp))
             Text(greeting(), style = OmegaType.Hero.copy(fontSize = 30.sp, lineHeight = 36.sp), color = s.ink, textAlign = TextAlign.Center)
             Spacer(Modifier.height(6.dp))

@@ -458,9 +458,7 @@ fun OmegaDrawer(
                     // Footer
                     Box(Modifier.fillMaxWidth().height(0.6.dp).background(s.edge))
                     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(40.dp).clip(CircleShape).background(s.accentBrush), contentAlignment = Alignment.Center) {
-                            Text("Ω", style = OmegaType.Row.copy(fontWeight = FontWeight.Bold), color = s.onAccent)
-                        }
+                        OmegaFace(40.dp, online = true)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             val soul by com.openminis.app.agent.SoulStore.cachedMetadata.collectAsState()

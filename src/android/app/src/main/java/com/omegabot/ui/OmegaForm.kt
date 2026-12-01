@@ -73,6 +73,13 @@ fun OmegaDivider(start: Dp = 0.dp) {
 /** Rounded square with a tinted background holding a glyph (list rows, quick grid). */
 @Composable
 fun OmegaIconTile(glyph: OmegaGlyphDef, tint: Color, modifier: Modifier = Modifier, size: Dp = 44.dp, iconSize: Dp = 22.dp) {
+    // [omegabot 1.0.4b] 彩色方块: solid colour tile + white glyph; other styles keep the soft 16% tile.
+    if (OmegaIconState.style == OmegaIconStyle.CLASSIC) {
+        Box(modifier.size(size).clip(RoundedCornerShape(size * 0.28f)).background(tint), contentAlignment = Alignment.Center) {
+            OmegaTileGlyph(glyph, iconSize, Color.White)
+        }
+        return
+    }
     Box(modifier.size(size).clip(RoundedCornerShape(size * 0.3f)).background(tint.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
         OmegaGlyph(glyph, null, tint = tint, size = iconSize)
     }

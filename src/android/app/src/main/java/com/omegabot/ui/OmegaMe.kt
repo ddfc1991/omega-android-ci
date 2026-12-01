@@ -114,10 +114,7 @@ fun OmegaMeTab(nav: NavController, navBarHeight: Dp) {
         item(key = "profile") {
             OmegaCard(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth()) {
                 Row(Modifier.pressable { go(Routes.SOUL) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Color(0xFF22D3EE), Color(0xFF3B82F6), Color(0xFF8B5CF6)))),
-                        contentAlignment = Alignment.Center,
-                    ) { Text("Ω", style = OmegaType.Title.copy(fontSize = 28.sp), color = Color.White) }
+                    OmegaFace(56.dp, Modifier.testTag("omega_me_face"), online = true)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(soul.name.ifBlank { "Omega" }, style = OmegaType.Row.copy(fontSize = 19.sp), color = s.ink)

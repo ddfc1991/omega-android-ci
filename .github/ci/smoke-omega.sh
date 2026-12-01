@@ -243,7 +243,19 @@ for ic in lucide tabler phosphor material classic omega; do
   home; launch --es ci_icon_style "$ic"; sleep 2
   tap bottom "对话" >/dev/null 2>&1 || true
   gal "icons-$ic-home" 2
+  tap bottom "我的" >/dev/null 2>&1 && gal "icons-$ic-me" 3
 done
+# [1.0.4b] Omega face: launcher icon (app drawer) + notification small icon (shade, while the engine demo runs).
+home; adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS > /dev/null 2>&1; launch --ez ci_demo_notification true; sleep 3
+adb shell input keyevent KEYCODE_HOME; sleep 2
+adb shell cmd statusbar expand-notifications > /dev/null 2>&1; sleep 2
+adb exec-out screencap -p > "$OUT/g-notification-shade.png"; note "GALLERY g-notification-shade.png"
+adb shell cmd statusbar collapse > /dev/null 2>&1; sleep 1
+adb shell input keyevent KEYCODE_HOME; sleep 1
+adb shell input swipe 540 1900 540 500 300; sleep 3
+adb exec-out screencap -p > "$OUT/g-launcher-drawer.png"; note "GALLERY g-launcher-drawer.png"
+adb shell input keyevent KEYCODE_HOME; sleep 1
+launch --es ci_engine_demo none; sleep 2
 home; tap bottom "我的" >/dev/null 2>&1 && gal me-font-standard 3
 for st in gradient_capsule glass minimal_dark floating_capsule sliding_line; do
   home; launch --es ci_nav_style "$st"; sleep 2

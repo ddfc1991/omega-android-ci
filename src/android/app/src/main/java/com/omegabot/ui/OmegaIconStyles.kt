@@ -31,12 +31,12 @@ import kotlinx.coroutines.flow.asStateFlow
  * (official SVGs of each set, only the glyphs the app uses).
  */
 enum class OmegaIconStyle(val id: String, val title: String, val desc: String, val credit: String) {
-    OMEGA("omega", "Omega 签名", "圆润几何 · 1.6 线宽双色调，选中为导航渐变", "OmegaBot 原创"),
-    LUCIDE("lucide", "Lucide", "细线 1.5，选中加粗", "lucide-static · ISC"),
-    TABLER("tabler", "Tabler", "线性图标，选中为实心", "@tabler/icons · MIT"),
-    PHOSPHOR("phosphor", "Phosphor", "Regular，选中为 Fill", "@phosphor-icons/core · MIT"),
-    MATERIAL("material", "Material Symbols", "Rounded · 字重 300，选中填充", "@material-symbols/svg-300 · Apache-2.0"),
-    CLASSIC("classic", "经典", "1.0.4 原有图标", "OmegaBot 原创");
+    OMEGA("omega", "Omega 签名", "双色调 · 1.6 线 + 25% 柔和填充，选中为导航渐变", "OmegaBot 原创"),
+    LUCIDE("lucide", "细线", "1.25 极细线，永不填充，选中只变色", "lucide-static · ISC"),
+    TABLER("tabler", "粗线", "2.3 粗线 · 圆头圆角", "@tabler/icons · MIT"),
+    PHOSPHOR("phosphor", "双色", "Phosphor Duotone · 主题色填充层 + 线条", "@phosphor-icons/core · MIT"),
+    MATERIAL("material", "实心", "Material Symbols Rounded · 全部实心", "@material-symbols/svg-300 · Apache-2.0"),
+    CLASSIC("classic", "彩色方块", "白色图标 + 各自彩色圆角方块（类 iOS 设置）", "OmegaBot 原创");
 
     companion object {
         fun byId(id: String?): OmegaIconStyle = entries.firstOrNull { it.id == id } ?: OMEGA
@@ -73,7 +73,7 @@ val OmegaNavGradient = listOf(Color(0xFF8AA4FF), Color(0xFFB58CFF), Color(0xFFF0
 
 @Immutable
 class OLayer(val kind: Int, val d: String, val width: Float) {
-    companion object { const val STROKE = 0; const val FILL = 1; const val DUO = 2; const val DOT = 3; const val INNER = 4 }
+    companion object { const val STROKE = 0; const val FILL = 1; const val DUO = 2; const val DOT = 3; const val INNER = 4; const val ACCENT = 5 }
 }
 
 @Immutable
@@ -88,6 +88,10 @@ class OPair(val normal: OGlyph, val selected: OGlyph?)
 internal fun OmegaStyledGlyph(pair: OPair, style: OmegaIconStyle, selected: Boolean, tint: Color, size: Dp, modifier: Modifier, cutColor: Color = Color.Transparent) {
     val g = if (selected) pair.selected ?: pair.normal else pair.normal
     val gradient = selected && style == OmegaIconStyle.OMEGA
+    // [omegabot 1.0.4b] 双色: Phosphor duotone layer in the theme accent (the nav gradient when the skin accent is grey).
+    val acc = LocalOmegaSkin.current.accent
+    val accGrey = run { val mx = maxOf(acc.red, acc.green, acc.blue); val mn = minOf(acc.red, acc.green, acc.blue); mx - mn < 0.18f }
+    val duoAlpha = if (selected) 0.45f else 0.28f
     Canvas(modifier.size(size)) {
         val k = this.size.minDimension / g.box
         val paths = g.paths
@@ -99,6 +103,8 @@ internal fun OmegaStyledGlyph(pair: OPair, style: OmegaIconStyle, selected: Bool
                     val stroke = Stroke(width = l.width, cap = StrokeCap.Round, join = StrokeJoin.Round)
                     when (l.kind) {
                         OLayer.STROKE -> if (brush != null) drawPath(p, brush, style = stroke) else drawPath(p, tint, style = stroke)
+                        OLayer.ACCENT -> if (accGrey) drawPath(p, Brush.linearGradient(OmegaNavGradient, start = Offset(g.minX, g.minY), end = Offset(g.minX + g.box, g.minY + g.box)), alpha = duoAlpha, style = Fill)
+                            else drawPath(p, acc.copy(alpha = duoAlpha), style = Fill)
                         OLayer.FILL, OLayer.DOT -> if (brush != null) drawPath(p, brush, style = Fill) else drawPath(p, tint, style = Fill)
                         // Selected Omega 签名: the duotone shape turns solid gradient and inner details cut out.
                         OLayer.INNER -> if (brush != null) drawPath(p, if (cutColor.alpha > 0f) cutColor else Color.White, style = stroke) else drawPath(p, tint, style = stroke)
