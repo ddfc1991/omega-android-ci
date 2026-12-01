@@ -63,7 +63,7 @@ fun NetworkStatusBadges(onOpen: (String) -> Unit) {
                 ts, applying, lastError, NetworkAlertEvent.Subject.Tailscale in failing,
             )
             val (state, color) = tailscaleDisplay(level)
-            Pill(Icons.Outlined.VpnLock, "Tailscale", state, color) { onOpen(Routes.NETWORK_TAILSCALE) }
+            Pill(com.omegabot.ui.icons.Lx.VpnLock, "Tailscale", state, color) { onOpen(Routes.NETWORK_TAILSCALE) }
         }
         val proxies = NetworkStatusMonitor.proxiesInUse(settings)
         if (proxies.isNotEmpty()) {
@@ -71,7 +71,7 @@ fun NetworkStatusBadges(onOpen: (String) -> Unit) {
             val (state, color) = proxyDisplay(worst)
             val single = proxies.singleOrNull()
             val name = single?.displayName ?: (stringResource(R.string.network_proxies) + " ×${proxies.size}")
-            Pill(Icons.Outlined.Router, name, state, color) {
+            Pill(com.omegabot.ui.icons.Lx.Router, name, state, color) {
                 single?.let { NetworkHub.pendingProxyEditor.value = it.id }
                 onOpen(Routes.NETWORK_PROXIES)
             }
@@ -116,9 +116,9 @@ private fun Pill(icon: ImageVector, name: String, state: String, color: Color, o
 // own line height a 10sp pill is as tall as the title line.
 private val PILL_LINE = 12.sp
 
-private val Green = com.omegabot.ui.OmegaTokens.ok
-private val Orange = com.omegabot.ui.OmegaTokens.warn
-private val Red = com.omegabot.ui.OmegaTokens.bad
+private val Green = Color(0xFF34C759)
+private val Orange = Color(0xFFFF9500)
+private val Red = Color(0xFFFF3B30)
 
 @Composable
 private fun tailscaleDisplay(level: TailscaleLevel): Pair<String, Color> {

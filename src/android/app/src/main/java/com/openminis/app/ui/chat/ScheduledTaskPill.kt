@@ -335,18 +335,18 @@ private fun PillCard(
                 if (offerRunNow) {
                     DropdownMenuItem(
                         text = { Text(runNowLabel) },
-                        leadingIcon = { Icon(Icons.Filled.PlayArrow, contentDescription = null) },
+                        leadingIcon = { Icon(com.omegabot.ui.icons.Lx.PlayArrow, contentDescription = null) },
                         onClick = { menuOpen = false; onRunNow() },
                     )
                 }
                 DropdownMenuItem(
                     text = { Text(hideLabel) },
-                    leadingIcon = { Icon(Icons.Outlined.VisibilityOff, contentDescription = null) },
+                    leadingIcon = { Icon(com.omegabot.ui.icons.Lx.VisibilityOff, contentDescription = null) },
                     onClick = { menuOpen = false; onHide() },
                 )
                 DropdownMenuItem(
                     text = { Text(cancelLabel, color = MaterialTheme.colorScheme.error) },
-                    leadingIcon = { Icon(Icons.Outlined.Cancel, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                    leadingIcon = { Icon(com.omegabot.ui.icons.Lx.Cancel, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                     onClick = { menuOpen = false; onCancelAll() },
                 )
             }
@@ -379,7 +379,7 @@ private fun PillRing(fraction: Float, waiting: Boolean) {
             }
         }
         Icon(
-            if (waiting) Icons.Outlined.HourglassEmpty else Icons.Default.Schedule,
+            if (waiting) com.omegabot.ui.icons.Lx.HourglassEmpty else com.omegabot.ui.icons.Lx.Schedule,
             contentDescription = null,
             tint = ScheduledAccent,
             modifier = Modifier.size(12.dp),

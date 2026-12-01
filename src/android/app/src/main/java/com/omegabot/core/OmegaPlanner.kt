@@ -215,6 +215,7 @@ ${OmegaTaste.voiceAndProactive(ctx).take(1500)}
     private suspend fun runStep(ctx: Context, planId: String, s: PlanStep) {
         val plan = get(planId) ?: return
         updateStep(ctx, planId, s.id) { it.copy(status = StepStatus.RUNNING) }
+        OmegaActivity.log(OmegaActivity.Source.PLAN, "开始：${s.title}", why = "计划「${plan.goal.take(20)}」", planId = planId, display = s.display)
         val q = TaskRunQueue.get(ctx)
         val run = q.enqueue("计划·${s.title}", TaskKind.TOOL, priority = s.priority)
         val prior = plan.steps.filter { it.id in s.deps }.joinToString("\n") { "- ${it.title}：${it.result.orEmpty().take(300)}" }
@@ -228,16 +229,15 @@ ${OmegaTaste.voiceAndProactive(ctx).take(1500)}
         val app = ctx.applicationContext as? MinisApp
         val sid = runCatching {
             if (app == null) null else ScheduledAgentRunner.run(
-                app, ScheduledTask(label = "计划·${s.title}".take(40), timeOfDayHour = 0, timeOfDayMinute = 0, repeatMode = ScheduledRepeatMode.ONCE, prompt = prompt),
+                app, ScheduledTask(id = "omegaplan~$planId~${s.id}", label = "计划·${s.title}".take(40), timeOfDayHour = 0, timeOfDayMinute = 0, repeatMode = ScheduledRepeatMode.ONCE, prompt = prompt),
                 waitForCompletion = true,
             )
         }.getOrNull()
-        // [omegabot 1.0.4] Planner / engine sessions are tagged so the drawer files them under 自动.
-        if (sid != null) runCatching { app?.chatRepository?.dao?.updateSource(sid, "omega_auto") }
         val result = sid?.let { id -> runCatching { app?.chatRepository?.getSession(id)?.lastMessage }.getOrNull() }
         val ok = sid != null
         q.complete(run.id, failed = !ok)
         updateStep(ctx, planId, s.id) { it.copy(status = if (ok) StepStatus.DONE else StepStatus.FAILED, result = result ?: if (ok) "完成" else "未能启动（检查模型配置）", sessionId = sid) }
+        OmegaActivity.log(OmegaActivity.Source.PLAN, (if (ok) "完成：" else "失败：") + s.title, why = result?.take(80) ?: "计划「${plan.goal.take(20)}」", sessionId = sid, planId = planId, display = s.display, ok = ok)
     }
 
     suspend fun replan(ctx: Context, planId: String, reason: String) {

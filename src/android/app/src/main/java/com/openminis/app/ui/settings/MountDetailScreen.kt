@@ -93,11 +93,11 @@ fun MountDetailScreen(
 
     Scaffold(
         topBar = {
-            com.omegabot.ui.OmegaAppBar(
+            com.omegabot.ui.HqTopAppBar(
                 title = { Text(stringResource(R.string.mount_detail_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                        Icon(com.omegabot.ui.icons.Lx.ArrowBack, contentDescription = null)
                     }
                 },
                 actions = {
@@ -159,7 +159,7 @@ fun MountDetailScreen(
             Spacer(Modifier.height(20.dp))
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
@@ -189,15 +189,15 @@ fun MountDetailScreen(
 
             Spacer(Modifier.height(20.dp))
             ActionRow(
-                icon = Icons.Outlined.Folder,
-                tint = com.omegabot.ui.OmegaTokens.accent,
+                icon = com.omegabot.ui.icons.Lx.Folder,
+                tint = Color(0xFF007AFF),
                 label = stringResource(R.string.mount_detail_browse_files),
                 onClick = onBrowseFiles,
             )
 
             Spacer(Modifier.height(12.dp))
             ActionRow(
-                icon = Icons.Outlined.Folder,
+                icon = com.omegabot.ui.icons.Lx.Folder,
                 tint = MaterialTheme.colorScheme.error,
                 label = stringResource(R.string.mount_unmount_confirm),
                 destructive = true,
@@ -240,7 +240,7 @@ fun MountDetailScreen(
 private fun HeaderCard(entry: MountedFoldersStore.Entry) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
+        shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -251,11 +251,11 @@ private fun HeaderCard(entry: MountedFoldersStore.Entry) {
                 modifier = Modifier
                     .size(36.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(com.omegabot.ui.OmegaTokens.warn),
+                    .background(Color(0xFFFF9500)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.FolderShared,
+                    imageVector = com.omegabot.ui.icons.Lx.FolderShared,
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(20.dp),
@@ -303,7 +303,7 @@ private fun ActionRow(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
+        shape = RoundedCornerShape(12.dp),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),

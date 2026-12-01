@@ -103,7 +103,7 @@ fun EnvironmentVariablesScreen(
         // kept here for visual continuity.
         actions = {
             IconButton(onClick = { showAddSheet = true }) {
-                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.env_var_add))
+                Icon(com.omegabot.ui.icons.Lx.Add, contentDescription = stringResource(R.string.env_var_add))
             }
         },
     ) {
@@ -182,7 +182,7 @@ fun EnvironmentVariablesScreen(
                                         visibleKeys.value + entry.key
                                 }) {
                                     Icon(
-                                        if (isVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                        if (isVisible) com.omegabot.ui.icons.Lx.Visibility else com.omegabot.ui.icons.Lx.VisibilityOff,
                                         contentDescription = stringResource(R.string.env_var_toggle_visibility),
                                         modifier = Modifier.size(20.dp),
                                     )
@@ -192,7 +192,7 @@ fun EnvironmentVariablesScreen(
                                     clipboardManager.setText(AnnotatedString("${entry.key}=$v"))
                                 }) {
                                     Icon(
-                                        Icons.Default.ContentCopy,
+                                        com.omegabot.ui.icons.Lx.ContentCopy,
                                         contentDescription = stringResource(R.string.common_copy),
                                         modifier = Modifier.size(20.dp),
                                     )
@@ -203,7 +203,7 @@ fun EnvironmentVariablesScreen(
                                 // Android row's equivalent).
                                 IconButton(onClick = { envVarRepository.setEnabled(entry.id, !entry.enabled) }) {
                                     Icon(
-                                        if (entry.enabled) Icons.Outlined.Block else Icons.Outlined.CheckCircle,
+                                        if (entry.enabled) com.omegabot.ui.icons.Lx.Block else com.omegabot.ui.icons.Lx.CheckCircle,
                                         contentDescription = stringResource(
                                             if (entry.enabled) R.string.env_var_action_disable else R.string.env_var_action_enable
                                         ),
@@ -212,7 +212,7 @@ fun EnvironmentVariablesScreen(
                                 }
                                 IconButton(onClick = { deleteEntryId = entry.id }) {
                                     Icon(
-                                        Icons.Default.Delete,
+                                        com.omegabot.ui.icons.Lx.Delete,
                                         contentDescription = stringResource(R.string.common_delete),
                                         modifier = Modifier.size(20.dp),
                                         tint = MaterialTheme.colorScheme.error,
@@ -388,7 +388,7 @@ private fun EnvVarFormSheet(
                         .then(
                             if (highlightEnabled && !enabled) Modifier.background(
                                 MaterialTheme.colorScheme.primaryContainer,
-                                RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
+                                RoundedCornerShape(12.dp),
                             ) else Modifier
                         )
                         .padding(horizontal = 4.dp, vertical = 4.dp),

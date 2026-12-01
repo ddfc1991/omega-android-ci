@@ -216,7 +216,7 @@ private fun ConfirmRow(
                 )
                 Spacer(Modifier.width(6.dp))
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    imageVector = com.omegabot.ui.icons.Lx.ArrowForward,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.padding(top = 2.dp),
@@ -240,7 +240,7 @@ private fun ConfirmRow(
             ConfigReadableDivider()
             Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(top = 2.dp)) {
                 Icon(
-                    imageVector = Icons.Outlined.ChatBubbleOutline,
+                    imageVector = com.omegabot.ui.icons.Lx.ChatBubbleOutline,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 3.dp).height(14.dp).width(14.dp),
@@ -257,13 +257,13 @@ private fun ConfirmRow(
             ConfigRisk.DESTRUCTIVE -> RiskHint(
                 text = stringResource(R.string.config_confirm_risk_destructive),
                 color = MaterialTheme.colorScheme.error,
-                icon = Icons.Filled.Warning,
+                icon = com.omegabot.ui.icons.Lx.Warning,
             )
             // iOS: exclamationmark.circle for a sensitive change.
             ConfigRisk.SENSITIVE -> RiskHint(
                 text = stringResource(R.string.config_confirm_risk_sensitive),
                 color = Color(0xFFE65100),
-                icon = Icons.Outlined.ErrorOutline,
+                icon = com.omegabot.ui.icons.Lx.ErrorOutline,
             )
             else -> Unit
         }

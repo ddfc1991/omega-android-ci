@@ -31,7 +31,6 @@ import androidx.lifecycle.lifecycleScope
 import com.openminis.app.offload.OffloadPermissionManager
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.first
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.openminis.app.deeplink.DeepLinkAction
@@ -163,25 +162,16 @@ class MainActivity : ComponentActivity() {
         // [omegabot] Omega engines: control defaults, planner, proactive service.
         runCatching {
             com.omegabot.core.OmegaControl.init(this)
+            com.omegabot.core.OmegaActivity.init(this)
+            com.omegabot.core.OmegaRouter.init(this)
             com.omegabot.core.OmegaPlanner.init(this)
             com.omegabot.core.ProactiveEngine.init(this)
             if (com.omegabot.core.ProactiveEngine.enabled(this)) com.omegabot.core.OmegaProactiveService.start(this)
         }
-        applyPromptWindowFlags(intent)
-        applyCiExtras(intent)
-        // [omegabot 1.0.3] Sandbox watchdog (auto-reconnect a dropped shell),
-        // the live activity feed behind the 正在做什么 panel, and the prompt
-        // escalator that brings verification dialogs to the front.
-        runCatching {
-            val minisApp = application as? MinisApp
-            com.omegabot.core.SandboxDoctor.prewarm(this)
-            com.omegabot.core.SandboxDoctor.startWatchdog(this) {
-                (minisApp?.isAppForeground() == true) || SessionActivityTracker.processingSessions.value.isNotEmpty()
-            }
-        }
 
         // [fork/glass-ui] CI screenshot runs pass --ez glass_demo true to fill
         // the sidebar with sample rows. Debug builds only.
+        com.omegabot.ui.OmegaDebug.handle(this, intent, BuildConfig.DEBUG)
         if (BuildConfig.DEBUG && intent?.getBooleanExtra("glass_demo", false) == true) {
             com.openminis.app.ui.glass.GlassDemo.enabled = true
         }
@@ -637,6 +627,7 @@ class MainActivity : ComponentActivity() {
             MinisTheme(darkTheme = darkTheme, fontScale = fontScale, mibot = mibotOn) {
               // [fork/frost] Publishes the shared backdrop every frosted surface blurs.
               com.openminis.app.ui.glass.FrostHost(enabled = mibotOn) {
+                com.openminis.app.mibot.vault.VaultConfirmHost()
                 val navController = rememberNavController().also { this.navController = it }
 
                 // T166: drive `SessionActivityTracker.setPresent` /
@@ -690,19 +681,6 @@ class MainActivity : ComponentActivity() {
                 // agent triggers a change. Mirrors iOS MinisApp.swift
                 // root-level `.sheet(item: gate.pending)`.
                 com.openminis.app.ui.settings.ConfigConfirmDialogHost()
-
-                // [omegabot 1.0.3] 正在做什么 live panel (home + chat).
-                com.omegabot.ui.OmegaActivityPanelHost(navController)
-                // [omegabot 1.0.3] First-run sandbox install progress (取消 / 重试).
-                com.omegabot.ui.OmegaSandboxInstallBanner()
-
-                // [omegabot 1.0.3] Every verification prompt is hosted HERE, after
-                // the NavHost, so it renders above whatever screen is showing
-                // (the tool-permission dialog used to exist only inside a chat).
-                // OmegaPromptEscalator brings the activity forward when a prompt
-                // arrives while the app is in the background.
-                com.openminis.app.mibot.vault.VaultConfirmHost()
-                com.openminis.app.ui.chat.OffloadPermissionDialog()
 
                 // [FEAT-261021-05] A proxy or Tailscale that keeps failing:
                 // a floating banner over every screen (iOS ContentView).
@@ -824,71 +802,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /**
-     * [omegabot 1.0.3] Opened for a pending verification prompt: show over the
-     * lock screen and wake the display while the prompt waits. Cleared again
-     * once nothing is pending, so a normal launch never shows when locked.
-     */
-    private var promptFlagJob: kotlinx.coroutines.Job? = null
-
-    private fun applyPromptWindowFlags(intent: Intent?) {
-        if (intent?.getBooleanExtra(com.omegabot.core.OmegaPromptEscalator.EXTRA_PROMPT, false) != true) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-            setShowWhenLocked(true)
-            setTurnScreenOn(true)
-        }
-        promptFlagJob?.cancel()
-        promptFlagJob = lifecycleScope.launch {
-            com.omegabot.core.OmegaPromptEscalator.pending.collect { p ->
-                if (p == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                    setShowWhenLocked(false)
-                    setTurnScreenOn(false)
-                }
-            }
-        }
-    }
-
-    /** [omegabot 1.0.3] Debug-only CI extras: pin the nav style, show the activity panel demo. */
-    private fun applyCiExtras(intent: Intent?) {
-        if (!BuildConfig.DEBUG || intent == null) return
-        intent.getStringExtra("ci_nav_style")?.let {
-            com.omegabot.ui.OmegaPrefs.init(this)
-            com.omegabot.ui.OmegaNavPrefs.init(this)
-            com.omegabot.ui.OmegaNavPrefs.set(this, com.omegabot.ui.OmegaNavStyle.byId(it))
-        }
-        if (intent.hasExtra("ci_activity_demo")) com.omegabot.core.OmegaActivityFeed.setDemo(intent.getBooleanExtra("ci_activity_demo", false))
-        // [omegabot 1.0.4] Gallery extras: engine orb state + unread badge, open the
-        // engine sheet / the session drawer (optionally with the first row's menu).
-        intent.getStringExtra("ci_engine_demo")?.let { st ->
-            val status = com.omegabot.core.OmegaEngine.Status.entries.firstOrNull { it.name.equals(st, ignoreCase = true) }
-            com.omegabot.core.OmegaEngine.setDemo(status, intent.getIntExtra("ci_engine_unread", 0))
-        }
-        if (intent.getBooleanExtra("ci_open_engine", false)) com.omegabot.ui.OmegaShellDebug.openEngine.value = true
-        if (intent.getBooleanExtra("ci_open_drawer", false)) {
-            com.omegabot.ui.OmegaShellDebug.menuForFirstRow.value = intent.getBooleanExtra("ci_drawer_menu", false)
-            com.omegabot.ui.OmegaShellDebug.openDrawer.value = true
-        }
-        intent.getStringExtra("ci_route")?.let { com.omegabot.ui.OmegaShellDebug.route.value = it }
-        // Seed three demo sessions (once, only into an empty list) so the drawer gallery has rows.
-        if (intent.getBooleanExtra("ci_seed_sessions", false)) {
-            val repo = (application as? MinisApp)?.chatRepositoryOrNull
-            if (repo != null) lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                runCatching {
-                    if (repo.dao.observeSessionsSorted().first().isEmpty()) {
-                        listOf("周报润色" to null, "计划·整理相册" to "omega_auto", "每日新闻摘要" to "scheduled").forEach { (t, src) ->
-                            val se = repo.createSession(modelId = "demo", title = t, memoryEnabled = false)
-                            if (src != null) repo.dao.updateSource(se.id, src)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        applyPromptWindowFlags(intent)
-        applyCiExtras(intent)
+        com.omegabot.ui.OmegaDebug.handle(this, intent, BuildConfig.DEBUG)
         // T51: warm-start share — ShareReceiverActivity re-launches with
         // FLAG_ACTIVITY_CLEAR_TOP, which delivers the new intent here when
         // MainActivity is already alive. Process the buffered share before

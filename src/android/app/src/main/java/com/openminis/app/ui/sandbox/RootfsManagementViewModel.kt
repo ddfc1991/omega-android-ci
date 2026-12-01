@@ -46,22 +46,17 @@ class RootfsManagementViewModel : ViewModel() {
                     is RootfsInstallState.Idle -> Unit
                     is RootfsInstallState.Preparing ->
                         _uiState.value = _uiState.value.copy(
-                            statusMessage = "正在准备系统镜像…",
+                            statusMessage = "Preparing rootfs…",
                             installProgress = 0f,
-                        )
-                    is RootfsInstallState.Downloading ->
-                        _uiState.value = _uiState.value.copy(
-                            statusMessage = if (state.progress >= 0f) "正在下载系统镜像（${state.source}）… ${(state.progress * 100).toInt()}%" else "正在下载系统镜像（${state.source}）…",
-                            installProgress = state.progress.coerceAtLeast(0f),
                         )
                     is RootfsInstallState.Extracting ->
                         _uiState.value = _uiState.value.copy(
-                            statusMessage = "正在解压系统镜像… ${(state.progress * 100).toInt()}%",
+                            statusMessage = "Extracting rootfs… ${(state.progress * 100).toInt()}%",
                             installProgress = state.progress,
                         )
                     is RootfsInstallState.Finalizing ->
                         _uiState.value = _uiState.value.copy(
-                            statusMessage = "即将完成…",
+                            statusMessage = "Finalizing…",
                             installProgress = 1f,
                         )
                     is RootfsInstallState.Installed,

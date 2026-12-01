@@ -39,7 +39,7 @@ import com.openminis.app.ui.components.openExternalUrl
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val tileBlue = com.omegabot.ui.OmegaTokens.accent
+    val tileBlue = Color(0xFF007AFF)
 
     SettingsScaffold(title = stringResource(R.string.about_title), onBack = onBack) {
         Column(
@@ -110,7 +110,7 @@ fun AboutScreen(onBack: () -> Unit) {
 
         SettingsSection(header = stringResource(R.string.about_links)) {
             SettingsRow(
-                icon = Icons.Outlined.Code,
+                icon = com.omegabot.ui.icons.Lx.Code,
                 iconColor = tileBlue,
                 title = stringResource(R.string.about_github_repository),
                 // Settings → ABOUT siblings (Privacy Policy / Submit GitHub

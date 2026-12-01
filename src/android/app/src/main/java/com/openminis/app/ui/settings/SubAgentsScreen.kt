@@ -168,7 +168,7 @@ fun SubAgentsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                             enabled = i > 1,
                         ) {
                             Icon(
-                                Icons.Default.KeyboardArrowUp,
+                                com.omegabot.ui.icons.Lx.KeyboardArrowUp,
                                 contentDescription = stringResource(R.string.sub_agents_move_up),
                             )
                         }
@@ -177,7 +177,7 @@ fun SubAgentsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                             enabled = i < roster.lastIndex,
                         ) {
                             Icon(
-                                Icons.Default.KeyboardArrowDown,
+                                com.omegabot.ui.icons.Lx.KeyboardArrowDown,
                                 contentDescription = stringResource(R.string.sub_agents_move_down),
                             )
                         }
@@ -190,7 +190,7 @@ fun SubAgentsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                 SettingsValueRow(
                     title = stringResource(R.string.sub_agents_add),
                     value = "",
-                    icon = Icons.Default.Add,
+                    icon = com.omegabot.ui.icons.Lx.Add,
                     onClick = {
                         // [T-sub-agents-v1] Nothing is persisted yet: a
                         // nameless definition is dropped by normalize (the name
@@ -386,8 +386,8 @@ fun SubAgentDetailScreen(agentId: String, onBack: () -> Unit) {
                     thinking = if (enabled) (thinking ?: ThinkingLevel.MEDIUM) else null
                     persist()
                 },
-                icon = Icons.Default.Psychology,
-                iconColor = com.omegabot.ui.OmegaTokens.accent2,
+                icon = com.omegabot.ui.icons.Lx.Psychology,
+                iconColor = Color(0xFFAF52DE),
                 showDivider = on,
             )
             if (on) {
@@ -560,7 +560,7 @@ private fun SubAgentRosterRow(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
-                Icons.Default.Groups,
+                com.omegabot.ui.icons.Lx.Groups,
                 contentDescription = null,
                 tint = com.openminis.app.ui.chat.HelperAccentStatic,
                 modifier = Modifier.size(20.dp),

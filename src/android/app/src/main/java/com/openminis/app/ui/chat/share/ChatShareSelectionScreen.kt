@@ -292,14 +292,14 @@ private fun ChatShareSelectionContent(request: ChatShareRequest, onDismiss: () -
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(44.dp)
-                    .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+                    .clip(RoundedCornerShape(12.dp))
                     .background(if (enabled) accent else accent.copy(alpha = 0.35f))
                     .clickable(enabled = enabled) {
                         previewState = ChatSharePreviewState()
                         showPreview = true
                     },
             ) {
-                Icon(Icons.Outlined.Share, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Icon(com.omegabot.ui.icons.Lx.Share, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                 Text(
                     text = stringResource(R.string.chat_share_share_count, selection.size),
                     color = Color.White,
@@ -403,7 +403,7 @@ private fun ChatShareRow(
                     .clip(CircleShape)
                     .background(accent),
             ) {
-                Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(9.dp))
+                Icon(com.omegabot.ui.icons.Lx.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(9.dp))
             }
         }
         // The row's own touch layer, above the chat content: the chat's taps and
@@ -422,12 +422,12 @@ private fun ChatShareRow(
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.chat_share_select_all_below)) },
                 onClick = { menu = false; onBelow(true) },
-                leadingIcon = { Icon(Icons.Filled.VerticalAlignBottom, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                leadingIcon = { Icon(com.omegabot.ui.icons.Lx.VerticalAlignBottom, contentDescription = null, modifier = Modifier.size(18.dp)) },
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.chat_share_deselect_all_below)) },
                 onClick = { menu = false; onBelow(false) },
-                leadingIcon = { Icon(Icons.Outlined.VerticalAlignBottom, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                leadingIcon = { Icon(com.omegabot.ui.icons.Lx.VerticalAlignBottom, contentDescription = null, modifier = Modifier.size(18.dp)) },
             )
         }
     }
@@ -538,21 +538,21 @@ private fun ChatShareFloatingActions(
                 // the row's own width; wider → scrolls from the leading edge.
                 modifier = Modifier.widthIn(min = fullWidth).padding(horizontal = 8.dp, vertical = 6.dp),
             ) {
-                ChatShareFloatingChip(stringResource(R.string.chat_share_select_below), Icons.Filled.VerticalAlignBottom, onClick = onSelectBelow)
+                ChatShareFloatingChip(stringResource(R.string.chat_share_select_below), com.omegabot.ui.icons.Lx.VerticalAlignBottom, onClick = onSelectBelow)
                 ChatShareFloatingChip(
                     stringResource(if (hideTools) R.string.chat_share_show_tools else R.string.chat_share_hide_tools),
-                    Icons.Outlined.Visibility, struck = hideTools, onClick = onToggleTools,
+                    com.omegabot.ui.icons.Lx.Visibility, struck = hideTools, onClick = onToggleTools,
                 )
                 ChatShareFloatingChip(
                     stringResource(if (hideThinking) R.string.chat_share_show_thinking else R.string.chat_share_hide_thinking),
-                    Icons.Outlined.Psychology, struck = hideThinking, onClick = onToggleThinking,
+                    com.omegabot.ui.icons.Lx.Psychology, struck = hideThinking, onClick = onToggleThinking,
                 )
                 AnimatedVisibility(
                     visible = hasSelection,
                     enter = fadeIn(tween(200)) + scaleIn(tween(200), initialScale = 0.9f),
                     exit = fadeOut(tween(200)) + scaleOut(tween(200), targetScale = 0.9f),
                 ) {
-                    ChatShareFloatingChip(stringResource(R.string.chat_share_clear_selection), Icons.Filled.Close, onClick = onClear)
+                    ChatShareFloatingChip(stringResource(R.string.chat_share_clear_selection), com.omegabot.ui.icons.Lx.Close, onClick = onClear)
                 }
             }
         }

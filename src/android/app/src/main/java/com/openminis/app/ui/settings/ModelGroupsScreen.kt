@@ -159,16 +159,16 @@ fun ModelGroupsScreen(
 
     Scaffold(
         topBar = {
-            com.omegabot.ui.OmegaAppBar(
+            com.omegabot.ui.HqTopAppBar(
                 title = { Text(stringResource(R.string.model_groups_model_groups)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.model_group_detail_back))
+                        Icon(com.omegabot.ui.icons.Lx.ArrowBack, contentDescription = stringResource(R.string.model_group_detail_back))
                     }
                 },
                 actions = {
                     IconButton(onClick = { showNewGroupDialog = true }) {
-                        Icon(Icons.Default.Add, contentDescription = stringResource(R.string.model_groups_new_group))
+                        Icon(com.omegabot.ui.icons.Lx.Add, contentDescription = stringResource(R.string.model_groups_new_group))
                     }
                 },
             )
@@ -195,7 +195,7 @@ fun ModelGroupsScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Icon(
-                            Icons.Default.Layers,
+                            com.omegabot.ui.icons.Lx.Layers,
                             contentDescription = null,
                             modifier = Modifier.size(48.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -259,14 +259,14 @@ fun ModelGroupsScreen(
                                     actions = listOf(
                                         SwipeRowAction(
                                             label = stringResource(R.string.common_edit),
-                                            icon = Icons.Filled.Edit,
+                                            icon = com.omegabot.ui.icons.Lx.Edit,
                                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
                                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                                             onClick = { onGroupClick(group.id) },
                                         ),
                                         SwipeRowAction(
                                             label = stringResource(R.string.common_delete),
-                                            icon = Icons.Filled.Delete,
+                                            icon = com.omegabot.ui.icons.Lx.Delete,
                                             containerColor = MaterialTheme.colorScheme.errorContainer,
                                             contentColor = MaterialTheme.colorScheme.onErrorContainer,
                                             onClick = { groupToDelete = group },
@@ -675,7 +675,7 @@ private fun LazyListScope.agentLoopModelsSectionItems(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 Icon(
-                    Icons.Default.Add,
+                    com.omegabot.ui.icons.Lx.Add,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
@@ -689,7 +689,7 @@ private fun LazyListScope.agentLoopModelsSectionItems(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 Icon(
-                    Icons.Default.Add,
+                    com.omegabot.ui.icons.Lx.Add,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
@@ -736,7 +736,7 @@ private fun AgentLoopRow(
             modifier = dragHandleModifier.size(36.dp),
         ) {
             Icon(
-                imageVector = Icons.Default.DragHandle,
+                imageVector = com.omegabot.ui.icons.Lx.DragHandle,
                 contentDescription = stringResource(R.string.model_group_detail_drag_to_reorder),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                 modifier = Modifier.size(20.dp),
@@ -768,7 +768,7 @@ private fun AgentLoopRow(
             modifier = Modifier.size(36.dp),
         ) {
             Icon(
-                imageVector = Icons.Default.Close,
+                imageVector = com.omegabot.ui.icons.Lx.Close,
                 contentDescription = stringResource(R.string.agent_loop_section_remove),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp),
@@ -889,14 +889,14 @@ private fun GroupModalityIcon(marker: GroupModalityMarker) {
     val inputTint = MaterialTheme.colorScheme.onSurfaceVariant
     val size = Modifier.size(14.dp)
     val (vector, labelRes, tint) = when {
-        marker.isOutput && marker.kind == "video" -> Triple(Icons.Default.MovieCreation, R.string.modeldetail_video_output, outputTint)
-        marker.isOutput && marker.kind == "image" -> Triple(Icons.Default.AddPhotoAlternate, R.string.modeldetail_image_output, outputTint)
-        marker.isOutput && marker.kind == "audio" -> Triple(Icons.Default.VolumeUp, R.string.modelgroup_speech_output, outputTint)
-        marker.isOutput && marker.kind == "text" -> Triple(Icons.AutoMirrored.Filled.Article, R.string.modelgroup_text_generation, outputTint)
-        marker.kind == "audio" -> Triple(Icons.Default.Mic, R.string.modelgroup_speech_transcription, inputTint)
-        marker.kind == "video" -> Triple(Icons.Default.Videocam, R.string.modeldetail_video_input, inputTint)
-        marker.kind == "image" -> Triple(Icons.Default.Image, R.string.modeldetail_image_input, inputTint)
-        marker.kind == "pdf" -> Triple(Icons.AutoMirrored.Filled.InsertDriveFile, R.string.modeldetail_pdf_input, inputTint)
+        marker.isOutput && marker.kind == "video" -> Triple(com.omegabot.ui.icons.Lx.MovieCreation, R.string.modeldetail_video_output, outputTint)
+        marker.isOutput && marker.kind == "image" -> Triple(com.omegabot.ui.icons.Lx.AddPhotoAlternate, R.string.modeldetail_image_output, outputTint)
+        marker.isOutput && marker.kind == "audio" -> Triple(com.omegabot.ui.icons.Lx.VolumeUp, R.string.modelgroup_speech_output, outputTint)
+        marker.isOutput && marker.kind == "text" -> Triple(com.omegabot.ui.icons.Lx.Article, R.string.modelgroup_text_generation, outputTint)
+        marker.kind == "audio" -> Triple(com.omegabot.ui.icons.Lx.Mic, R.string.modelgroup_speech_transcription, inputTint)
+        marker.kind == "video" -> Triple(com.omegabot.ui.icons.Lx.Videocam, R.string.modeldetail_video_input, inputTint)
+        marker.kind == "image" -> Triple(com.omegabot.ui.icons.Lx.Image, R.string.modeldetail_image_input, inputTint)
+        marker.kind == "pdf" -> Triple(com.omegabot.ui.icons.Lx.InsertDriveFile, R.string.modeldetail_pdf_input, inputTint)
         else -> return
     }
     Icon(imageVector = vector, contentDescription = stringResource(labelRes), modifier = size, tint = tint)
@@ -965,7 +965,7 @@ private fun GroupRow(
                 modifier = dragHandleModifier.size(36.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Default.DragHandle,
+                    imageVector = com.omegabot.ui.icons.Lx.DragHandle,
                     contentDescription = stringResource(R.string.model_group_detail_drag_to_reorder),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                     modifier = Modifier.size(20.dp),
@@ -1028,7 +1028,7 @@ private fun GroupRow(
             }
         }
         Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            com.omegabot.ui.icons.Lx.KeyboardArrowRight,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )

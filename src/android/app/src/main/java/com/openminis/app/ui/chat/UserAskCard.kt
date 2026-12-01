@@ -176,10 +176,10 @@ internal data class UserAskTypography(val body: Float) {
 }
 
 internal object UserAskTint {
-    val question = com.omegabot.ui.OmegaTokens.accent
-    val medium = com.omegabot.ui.OmegaTokens.warn
-    val high = com.omegabot.ui.OmegaTokens.bad
-    val muted = com.omegabot.ui.OmegaTokens.ink2
+    val question = Color(0xFF0A84FF)
+    val medium = Color(0xFFFF9500)
+    val high = Color(0xFFFF3B30)
+    val muted = Color(0xFF8E8E93)
 
     fun forQuestion(q: UserAskQuestion?): Color = when {
         q == null || q.type != UserAskQuestionType.CONFIRM -> question
@@ -229,7 +229,7 @@ internal fun UserAskBlock(block: AssistantBlock, fallback: @Composable () -> Uni
 @Composable
 private fun UserAskWaiting(t: UserAskTypography) {
     val tint = UserAskTint.question
-    val shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)
+    val shape = RoundedCornerShape(12.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -241,7 +241,7 @@ private fun UserAskWaiting(t: UserAskTypography) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Icon(Icons.Default.QuestionMark, null, tint = tint, modifier = Modifier.size(16.dp))
+        Icon(com.omegabot.ui.icons.Lx.QuestionMark, null, tint = tint, modifier = Modifier.size(16.dp))
         Text(stringResource(R.string.user_ask_waiting), fontSize = t.secondary.tsp, color = ChatColors.secondaryText)
     }
 }
@@ -273,7 +273,7 @@ private fun UserAskPendingCard(ask: PendingAsk, t: UserAskTypography) {
     val answer = ask.answers[index]
     val tint = UserAskTint.forQuestion(q)
     val haptic = LocalHapticFeedback.current
-    val shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)
+    val shape = RoundedCornerShape(12.dp)
     var input by remember(ask.requestId, index) { mutableStateOf<InputKind?>(null) }
     var expanded by rememberSaveable(ask.requestId, index) { mutableStateOf(false) }
     // [T-user-ask-fold-by-layout] Whether the question does not fit the folded
@@ -438,7 +438,7 @@ private fun PendingHeaderLeading(q: UserAskQuestion, tint: Color, t: UserAskTypo
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                if (q.type == UserAskQuestionType.CONFIRM) Icons.Default.Shield else Icons.Default.QuestionMark,
+                if (q.type == UserAskQuestionType.CONFIRM) com.omegabot.ui.icons.Lx.Shield else com.omegabot.ui.icons.Lx.QuestionMark,
                 null, tint = tint, modifier = Modifier.size(14.dp),
             )
         }
@@ -467,7 +467,7 @@ private fun Countdown(expiresAtMs: Long, t: UserAskTypography) {
     val left = ((expiresAtMs - now) / 1000).coerceAtLeast(0)
     val color = if (left <= 30) UserAskTint.medium else ChatColors.secondaryText
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        Icon(Icons.Default.Timer, stringResource(R.string.user_ask_time_left), tint = color, modifier = Modifier.size(12.dp))
+        Icon(com.omegabot.ui.icons.Lx.Timer, stringResource(R.string.user_ask_time_left), tint = color, modifier = Modifier.size(12.dp))
         Text(String.format(java.util.Locale.US, "%d:%02d", left / 60, left % 60), fontSize = t.meta.tsp, fontWeight = FontWeight.Medium, color = color)
     }
 }
@@ -495,9 +495,9 @@ private fun OptionsBody(
         val selected = i in answer.selected && !answer.delegated
         ChoiceRow(
             icon = if (q.multiSelect) {
-                if (selected) Icons.Default.CheckBox else Icons.Default.CheckBoxOutlineBlank
+                if (selected) com.omegabot.ui.icons.Lx.CheckBox else com.omegabot.ui.icons.Lx.CheckBoxOutlineBlank
             } else {
-                if (selected) Icons.Default.RadioButtonChecked else Icons.Default.RadioButtonUnchecked
+                if (selected) com.omegabot.ui.icons.Lx.RadioButtonChecked else com.omegabot.ui.icons.Lx.RadioButtonUnchecked
             },
             selected = selected, tint = tint, t = t,
             onClick = {
@@ -520,9 +520,9 @@ private fun OptionsBody(
     val otherSelected = other.isNotEmpty() && !answer.delegated
     ChoiceRow(
         icon = when {
-            q.isOpenEnded -> Icons.Default.Edit
-            otherSelected -> Icons.Default.RadioButtonChecked
-            else -> Icons.Default.RadioButtonUnchecked
+            q.isOpenEnded -> com.omegabot.ui.icons.Lx.Edit
+            otherSelected -> com.omegabot.ui.icons.Lx.RadioButtonChecked
+            else -> com.omegabot.ui.icons.Lx.RadioButtonUnchecked
         },
         selected = otherSelected, tint = tint, t = t, onClick = { UserAskCenter.noteInteraction(ask.requestId); onInput(InputKind.OTHER) },
     ) {
@@ -536,7 +536,7 @@ private fun OptionsBody(
     }
     if (!q.isOpenEnded) {
         ChoiceRow(
-            icon = if (answer.delegated) Icons.Default.RadioButtonChecked else Icons.Default.RadioButtonUnchecked,
+            icon = if (answer.delegated) com.omegabot.ui.icons.Lx.RadioButtonChecked else com.omegabot.ui.icons.Lx.RadioButtonUnchecked,
             selected = answer.delegated, tint = tint, t = t,
             onClick = {
                 UserAskCenter.updateAnswer(ask.requestId, index, UserAskAnswer(delegated = true, note = answer.note))
@@ -552,7 +552,7 @@ private fun OptionsBody(
     }
     val note = answer.note?.trim().orEmpty()
     SecondaryRow(
-        icon = if (note.isEmpty()) Icons.Default.Add else Icons.Default.Edit,
+        icon = if (note.isEmpty()) com.omegabot.ui.icons.Lx.Add else com.omegabot.ui.icons.Lx.Edit,
         text = note.ifEmpty { stringResource(R.string.user_ask_add_note) },
         filled = note.isNotEmpty(), t = t, onClick = { UserAskCenter.noteInteraction(ask.requestId); onInput(InputKind.NOTE) },
     )
@@ -562,13 +562,13 @@ private fun OptionsBody(
 private fun ConfirmBody(q: UserAskQuestion, answer: UserAskAnswer, tint: Color, t: UserAskTypography, onInput: (InputKind) -> Unit) {
     q.impact?.takeIf { it.isNotEmpty() }?.let { impact ->
         Row(modifier = Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(Icons.Default.Warning, null, tint = tint, modifier = Modifier.size(14.dp).padding(top = 2.dp))
+            Icon(com.omegabot.ui.icons.Lx.Warning, null, tint = tint, modifier = Modifier.size(14.dp).padding(top = 2.dp))
             Text(impact, fontSize = t.secondary.tsp, color = ChatColors.primaryText)
         }
     }
     val reason = answer.note?.trim().orEmpty()
     SecondaryRow(
-        icon = if (reason.isEmpty()) Icons.Default.Add else Icons.Default.Edit,
+        icon = if (reason.isEmpty()) com.omegabot.ui.icons.Lx.Add else com.omegabot.ui.icons.Lx.Edit,
         text = reason.ifEmpty { stringResource(R.string.user_ask_cancel_with_reason) },
         filled = reason.isNotEmpty(), t = t, onClick = { onInput(InputKind.DENY_REASON) },
     )
@@ -821,10 +821,10 @@ private fun UserAskResolvedCard(
     val anyTimeout = results.any { it.status == UserAskResultStatus.TIMEOUT }
     val anyDenied = results.any { it.status == UserAskResultStatus.DENIED }
     val glyph = when {
-        allDismissed -> Icons.Default.Close
-        anyTimeout -> Icons.Default.Timer
-        anyDenied -> Icons.Default.Close
-        else -> Icons.Default.Done
+        allDismissed -> com.omegabot.ui.icons.Lx.Close
+        anyTimeout -> com.omegabot.ui.icons.Lx.Timer
+        anyDenied -> com.omegabot.ui.icons.Lx.Close
+        else -> com.omegabot.ui.icons.Lx.Done
     }
     val statusColor = if (dismissReason != null || anyTimeout || anyDenied) ChatColors.secondaryText else tint
     // HOOK(notification, P2): iOS appends "(from notification)" when source == NOTIFICATION.

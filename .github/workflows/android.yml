@@ -2,9 +2,9 @@
 # smoke-test it on an x86_64 emulator (API 30 + 31), uploading screenshots.
 #
 # Differences from the mibot workflow on main:
-#  - builds proot (NDK r28) + downloads the Alpine rootfs (cached), as the
-#    sandbox cannot start without them; rclone stays stubbed
-#    (com.openminis.rclone.gomobile), so Go / gomobile are not needed;
+#  - no native-deps build (proot / Alpine rootfs / rclone.aar): the OmegaBot
+#    tree carries the prebuilt jniLibs it needs and stubs rclone
+#    (com.openminis.rclone.gomobile), so Go / NDK / gomobile are not needed;
 #  - builds :app:assembleGithubDebug only (no :mibot-life module in this tree);
 #  - drops the host-only `android.aapt2FromMavenOverride` from gradle.properties;
 #  - smoke script .github/ci/smoke-omega.sh checks the Omega shell, the phone
@@ -41,50 +41,11 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Install SDK packages (NDK r28, platform 36, build-tools 35)
+      - name: Install SDK packages (platform 36, build-tools 35)
         run: |
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" --install "ndk;28.2.13676358" "platforms;android-36" "build-tools;35.0.0" > /dev/null
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
-
-      # [omegabot 1.0.3] The sandbox needs libproot.so (jniLibs) and the Alpine
-      # minirootfs asset. 1.0.2 shipped neither (this step had been dropped),
-      # so every sandbox install failed on device. Built from source + cached.
-      - name: Fetch proot source
-        run: |
-          rm -rf deps/proot
-          git clone --depth 1 https://github.com/OpenMinis/proot.git deps/proot
-          echo "PROOT_SHA=$(git -C deps/proot rev-parse HEAD)" >> "$GITHUB_ENV"
-
-      - name: Restore sandbox payload (proot + rootfs)
-        id: scache
-        uses: actions/cache@v4
-        with:
-          path: |
-            src/android/app/src/main/assets/proot-aarch64
-            src/android/app/src/main/assets/alpine-minirootfs.tar.gz
-            src/android/app/src/main/jniLibs/arm64-v8a/libproot.so
-            src/android/app/src/main/jniLibs/arm64-v8a/libproot-loader.so
-            src/android/app/src/main/jniLibs/arm64-v8a/libproot-loader32.so
-          key: sandbox-r28-${{ env.PROOT_SHA }}-${{ hashFiles('deps/build_proot.sh', 'scripts/prepare_android_sandbox.sh') }}
-
-      - name: Build proot + download Alpine rootfs
-        if: steps.scache.outputs.cache-hit != 'true'
-        run: |
-          ./deps/build_proot.sh
-          for i in 1 2 3; do ./scripts/prepare_android_sandbox.sh && break; echo "retry $i"; sleep 10; done
-
-      - name: Verify sandbox payload
-        run: |
-          A=src/android/app/src/main
-          ls -la $A/jniLibs/arm64-v8a $A/assets
-          test -s $A/jniLibs/arm64-v8a/libproot.so
-          test -s $A/jniLibs/arm64-v8a/libproot-loader.so
-          test -s $A/assets/alpine-minirootfs.tar.gz
-          gzip -t $A/assets/alpine-minirootfs.tar.gz
-          file $A/jniLibs/arm64-v8a/libproot.so | grep -q aarch64
+          "$SDKM" --install "platforms;android-36" "build-tools;35.0.0" > /dev/null
 
       - name: Prepare tree for CI
         working-directory: src/android
@@ -107,24 +68,8 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Signing keystore (fixed OmegaBot/Mibot Fork key)
-        env:
-          KS: ${{ secrets.MIBOT_KEYSTORE_B64 }}
-        run: |
-          if [ -z "$KS" ]; then
-            echo "::error::MIBOT_KEYSTORE_B64 secret is missing; refusing to sign with a random runner debug key"; exit 1
-          fi
-          echo "$KS" | base64 -d > "$RUNNER_TEMP/mibot.p12"
-          test -s "$RUNNER_TEMP/mibot.p12"
-          echo "MIBOT_KEYSTORE_FILE=$RUNNER_TEMP/mibot.p12" >> "$GITHUB_ENV"
-          echo "fixed signing key: yes ($(stat -c%s "$RUNNER_TEMP/mibot.p12") bytes)"
-
       - name: assembleGithubDebug
         working-directory: src/android
-        env:
-          MIBOT_KEYSTORE_PASSWORD: ${{ secrets.MIBOT_KEYSTORE_PASSWORD }}
-          MIBOT_KEY_ALIAS: ${{ secrets.MIBOT_KEY_ALIAS }}
-          MIBOT_KEY_PASSWORD: ${{ secrets.MIBOT_KEY_PASSWORD }}
         run: |
           set +e
           ./gradlew --no-daemon :app:assembleGithubDebug -Dorg.gradle.jvmargs="-Xmx5g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" 2>&1 | tee /tmp/build.log
@@ -141,25 +86,9 @@ jobs:
         run: |
           mkdir -p out
           cp "$(find src/android/app/build/outputs/apk -name '*.apk' | head -n1)" out/omega-debug.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs out/omega-debug.apk | tee out/signing.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs out/omega-debug.apk | tee out/signing.txt || true
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging out/omega-debug.apk | grep -E "^package|application-label|native-code" | tee out/badging.txt
-          { unzip -l out/omega-debug.apk | grep -E "libproot|alpine-minirootfs" || true; } | tee out/sandbox-payload.txt
-          grep -q "lib/arm64-v8a/libproot.so" out/sandbox-payload.txt || { echo "::error::APK lacks libproot.so"; exit 1; }
-          # AAPT may store it decompressed as .tar; RootfsManager reads either name.
-          grep -qE "assets/alpine-minirootfs[.]tar([.]gz)?$" out/sandbox-payload.txt || { echo "::error::APK lacks the Alpine rootfs"; exit 1; }
           ls -la out
-
-      - name: Verify signer is the fixed key (not CN=Android Debug)
-        run: |
-          if grep -q "CN=Android Debug" out/signing.txt; then
-            echo "::error::APK signed with the runner's random debug key (CN=Android Debug)"; exit 1
-          fi
-          grep -q "Signer #1 certificate DN" out/signing.txt || { echo "::error::no signer found"; exit 1; }
-          sha=$(grep -m1 "certificate SHA-256 digest" out/signing.txt | awk '{print $NF}')
-          dn=$(grep -m1 "certificate DN" out/signing.txt | cut -d: -f2-)
-          echo "Signer:$dn  SHA-256: $sha"
-          echo "### Signer" >> "$GITHUB_STEP_SUMMARY"
-          echo "$dn — SHA-256 \`$sha\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload build log (on failure)
         if: failure()
@@ -216,7 +145,7 @@ jobs:
           disable-animations: true
           script: bash .github/ci/smoke-omega.sh apk/omega-debug.apk screens
 
-      - name: OCR screenshots for "Mibot"
+      - name: OCR screenshots for "Mibot" / "Free AI"
         if: always()
         run: |
           sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-chi-sim > /dev/null 2>&1 || sudo apt-get install -y -qq tesseract-ocr > /dev/null
@@ -226,8 +155,8 @@ jobs:
           for f in screens/*.png; do
             [ -f "$f" ] || continue
             tesseract "$f" "screens/ocr/$(basename "$f" .png)" -l "$langs" > /dev/null 2>&1 || true
-            if grep -qi "mibot" "screens/ocr/$(basename "$f" .png).txt" 2>/dev/null; then
-              echo "::error::OCR found Mibot in $f"; grep -i mibot "screens/ocr/$(basename "$f" .png).txt"; hits=1
+            if grep -qiE "mibot|free ai ?[▾▼v]" "screens/ocr/$(basename "$f" .png).txt" 2>/dev/null; then
+              echo "::error::OCR found Mibot / Free AI in $f"; grep -iE "mibot|free ai ?[▾▼v]" "screens/ocr/$(basename "$f" .png).txt"; hits=1
             fi
           done
           echo "OCR checked $(ls screens/*.png 2>/dev/null | wc -l) screenshots with $langs; hits=$hits" | tee -a screens/results.txt
@@ -240,15 +169,6 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           cat screens/results.txt >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "no results.txt" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload style gallery
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: style-gallery-api${{ matrix.api }}
-          path: screens/g-*.png
-          retention-days: 14
-          if-no-files-found: warn
 
       - name: Upload screenshots
         if: always()

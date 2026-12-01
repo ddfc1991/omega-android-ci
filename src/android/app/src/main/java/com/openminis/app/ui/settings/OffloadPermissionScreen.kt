@@ -122,8 +122,8 @@ fun OffloadPermissionScreen(
         // system-layer status, and (when system-layer is not satisfied) a
         // deeplink back to the OS settings page that fixes it.
         IntegrationSection(
-            iconVector = Icons.Outlined.Accessibility,
-            iconTint = com.omegabot.ui.OmegaTokens.ok,
+            iconVector = com.omegabot.ui.icons.Lx.Accessibility,
+            iconTint = Color(0xFF34C759),
             sectionHeaderRes = R.string.perm_section_a11y,
             sectionFooterRes = R.string.perm_a11y_section_footer,
             toolName = "a11y_cli",
@@ -195,8 +195,8 @@ fun OffloadPermissionScreen(
         }
 
         IntegrationSection(
-            iconVector = Icons.Outlined.Shield,
-            iconTint = com.omegabot.ui.OmegaTokens.accent2,
+            iconVector = com.omegabot.ui.icons.Lx.Shield,
+            iconTint = Color(0xFFAF52DE),
             // [T-android-privileged-backend] One section covers both Shizuku
             // and AXManager (they share the same binder slot + protocol);
             // toolName stays "shizuku_cli" so user authz is preserved.

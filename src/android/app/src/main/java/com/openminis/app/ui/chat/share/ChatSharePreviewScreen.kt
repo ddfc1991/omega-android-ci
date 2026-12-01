@@ -228,7 +228,7 @@ private fun ChatSharePreviewContent(
             trailingContent = {
                 if (current != null) {
                     Icon(
-                        Icons.Outlined.Share,
+                        com.omegabot.ui.icons.Lx.Share,
                         contentDescription = stringResource(R.string.common_share),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
@@ -263,7 +263,7 @@ private fun ChatSharePreviewContent(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+                        .clip(RoundedCornerShape(14.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f))
                         .padding(20.dp),
                 ) {
@@ -277,7 +277,7 @@ private fun ChatSharePreviewContent(
             } else if (err != null && current == null) {
                 Text(
                     text = stringResource(err),
-                    color = com.omegabot.ui.OmegaTokens.bad,
+                    color = Color(0xFFFF3B30),
                     modifier = Modifier.align(Alignment.Center).padding(16.dp),
                 )
             }
@@ -306,7 +306,7 @@ private fun ChatSharePreviewContent(
         ChatShareControlStrip(
             items = listOf(
                 ChatShareControl(
-                    icon = if (wideLayout) Icons.Outlined.TabletAndroid else Icons.Outlined.PhoneAndroid,
+                    icon = if (wideLayout) com.omegabot.ui.icons.Lx.TabletAndroid else com.omegabot.ui.icons.Lx.PhoneAndroid,
                     label = widthLabel,
                     active = wideLayout,
                     onClick = {
@@ -315,7 +315,7 @@ private fun ChatSharePreviewContent(
                     },
                 ),
                 ChatShareControl(
-                    icon = if (adaptiveTables) Icons.Outlined.Height else Icons.Outlined.TableChart,
+                    icon = if (adaptiveTables) com.omegabot.ui.icons.Lx.Height else com.omegabot.ui.icons.Lx.TableChart,
                     iconRotation = if (adaptiveTables) 90f else 0f,
                     label = tableLabel,
                     active = adaptiveTables,
@@ -325,7 +325,7 @@ private fun ChatSharePreviewContent(
                     },
                 ),
                 ChatShareControl(
-                    icon = if (dark) Icons.Filled.DarkMode else Icons.Outlined.LightMode,
+                    icon = if (dark) com.omegabot.ui.icons.Lx.DarkMode else com.omegabot.ui.icons.Lx.LightMode,
                     label = appearanceLabel,
                     active = dark,
                     onClick = {

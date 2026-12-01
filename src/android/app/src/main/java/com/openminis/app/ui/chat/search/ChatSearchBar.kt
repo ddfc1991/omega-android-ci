@@ -95,20 +95,20 @@ internal fun ChatSearchBar(controller: ChatSearchController, modifier: Modifier 
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .padding(bottom = 6.dp)
-                    .background(ChatColors.toolCapsuleBg, RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+                    .background(ChatColors.toolCapsuleBg, RoundedCornerShape(12.dp))
                     .padding(horizontal = 12.dp, vertical = 5.dp),
             )
         }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(ChatColors.inputBg, RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card))
+                .background(ChatColors.inputBg, RoundedCornerShape(20.dp))
                 .padding(start = 12.dp, end = 4.dp)
                 .height(52.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                Icons.Default.Search, contentDescription = null,
+                com.omegabot.ui.icons.Lx.Search, contentDescription = null,
                 tint = ChatColors.secondaryText, modifier = Modifier.size(18.dp),
             )
             Spacer(Modifier.width(8.dp))
@@ -136,7 +136,7 @@ internal fun ChatSearchBar(controller: ChatSearchController, modifier: Modifier 
             if (q.isNotEmpty()) {
                 IconButton(onClick = { controller.updateQuery("") }, modifier = Modifier.size(36.dp)) {
                     Icon(
-                        Icons.Default.Cancel,
+                        com.omegabot.ui.icons.Lx.Cancel,
                         contentDescription = stringResource(R.string.chat_search_clear),
                         tint = ChatColors.secondaryText,
                         modifier = Modifier.size(18.dp),
@@ -167,10 +167,10 @@ internal fun ChatSearchBar(controller: ChatSearchController, modifier: Modifier 
             }
             val canStep = controller.matchCount > 0
             IconButton(onClick = { controller.previous() }, enabled = canStep, modifier = Modifier.size(40.dp)) {
-                Icon(Icons.Default.KeyboardArrowUp, contentDescription = stringResource(R.string.chat_search_previous))
+                Icon(com.omegabot.ui.icons.Lx.KeyboardArrowUp, contentDescription = stringResource(R.string.chat_search_previous))
             }
             IconButton(onClick = { controller.next() }, enabled = canStep, modifier = Modifier.size(40.dp)) {
-                Icon(Icons.Default.KeyboardArrowDown, contentDescription = stringResource(R.string.chat_search_next))
+                Icon(com.omegabot.ui.icons.Lx.KeyboardArrowDown, contentDescription = stringResource(R.string.chat_search_next))
             }
             TextButton(onClick = { controller.deactivate() }) {
                 Text(stringResource(R.string.chat_search_done), fontWeight = FontWeight.SemiBold)

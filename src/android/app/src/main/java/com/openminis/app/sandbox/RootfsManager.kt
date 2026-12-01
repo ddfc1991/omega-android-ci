@@ -28,11 +28,6 @@ sealed class RootfsInstallState {
     object Preparing : RootfsInstallState()
     /** progress in 0f..1f, based on compressed asset bytes consumed. */
     data class Extracting(val progress: Float) : RootfsInstallState()
-    /**
-     * [omegabot 1.0.3] Downloading the rootfs because the APK carries no
-     * bundled asset. [progress] 0..1 (−1 = unknown size), [source] = mirror host.
-     */
-    data class Downloading(val progress: Float, val source: String) : RootfsInstallState()
     object Finalizing : RootfsInstallState()
     object Installed : RootfsInstallState()
     data class Failed(val error: String) : RootfsInstallState()
@@ -64,12 +59,6 @@ class RootfsManager private constructor(private val context: Context) {
     )
     val installState: StateFlow<RootfsInstallState> = _installState.asStateFlow()
 
-    /** [omegabot 1.0.3] Set by 取消 in the install banner / 沙箱 page; checked while downloading and extracting. */
-    @Volatile var cancelRequested: Boolean = false
-        private set
-
-    fun cancelInstall() { cancelRequested = true }
-
     /**
      * Install Alpine rootfs from assets if not already present.
      * Extracts alpine-minirootfs.tar.gz using manual POSIX tar parsing.
@@ -83,7 +72,6 @@ class RootfsManager private constructor(private val context: Context) {
             return@withContext
         }
 
-        cancelRequested = false
         try {
             _installState.value = RootfsInstallState.Preparing
             Log.i(TAG, "Installing Alpine rootfs...")
@@ -96,29 +84,12 @@ class RootfsManager private constructor(private val context: Context) {
 
             // Extract rootfs from assets.
             // AAPT may decompress .tar.gz → .tar automatically, so try both names.
-            // [omegabot 1.0.3] When the APK has no bundled rootfs (1.0.2 shipped
-            // without one, which made every install fail with a bare
-            // FileNotFoundException), download it instead: mirrors in order,
-            // retries with HTTP Range resume, sha256 checked before extracting.
-            val assetName: String? = listOf(ROOTFS_ASSET, ROOTFS_ASSET_TAR).firstOrNull { name ->
-                runCatching { context.assets.open(name).close(); true }.getOrDefault(false)
+            val assetName = try {
+                context.assets.open(ROOTFS_ASSET).close()
+                ROOTFS_ASSET
+            } catch (_: java.io.FileNotFoundException) {
+                ROOTFS_ASSET_TAR
             }
-
-            if (assetName == null) {
-                val archive = RootfsDownloader.download(context, { cancelRequested }) { frac, host ->
-                    _installState.value = RootfsInstallState.Downloading(frac, host)
-                }
-                _installState.value = RootfsInstallState.Extracting(0f)
-                java.io.FileInputStream(archive).use { raw ->
-                    val progressStream = ProgressInputStream(raw, archive.length()) { fraction ->
-                        _installState.value = RootfsInstallState.Extracting(fraction)
-                    }
-                    GZIPInputStream(progressStream, 65536).use { extractTar(it, rootfsDir) }
-                }
-                if (!File(rootfsDir, "bin/busybox").exists() && !File(rootfsDir, "bin/sh").exists()) {
-                    throw java.io.IOException("解压后的 rootfs 不完整（缺少 /bin/sh），请重试“修复沙箱”")
-                }
-            } else {
 
             // Asset size for progress calculation — compressed length (for .gz)
             // or uncompressed length (for .tar). openFd() fails for 0-length
@@ -144,7 +115,6 @@ class RootfsManager private constructor(private val context: Context) {
                 } else {
                     extractTar(progressStream, rootfsDir)
                 }
-            }
             }
 
             _installState.value = RootfsInstallState.Finalizing
@@ -181,12 +151,7 @@ class RootfsManager private constructor(private val context: Context) {
             _installState.value = RootfsInstallState.Installed
         } catch (t: Throwable) {
             Log.e(TAG, "Rootfs installation failed", t)
-            // A half-extracted tree must not look installed next time.
-            runCatching { archFile.delete() }
-            _installState.value = RootfsInstallState.Failed(
-                if (t.message == RootfsDownloader.CANCELLED) "已取消安装。点“重试”继续（已下载的部分会断点续传）" else friendlyError(t),
-            )
-            runCatching { com.omegabot.diag.OmegaDiagLog.init(context); com.omegabot.diag.OmegaDiagLog.log("sandbox", "rootfs install failed: ${t.javaClass.simpleName}: ${t.message}") }
+            _installState.value = RootfsInstallState.Failed(t.message ?: t.javaClass.simpleName)
             throw t
         }
     }
@@ -199,12 +164,10 @@ class RootfsManager private constructor(private val context: Context) {
      */
     suspend fun installProotIfNeeded() = withContext(Dispatchers.IO) {
         if (!prootBinary.exists() || !prootBinary.canExecute()) {
-            // [omegabot 1.0.3] Cannot be downloaded at runtime: Android only
-            // executes binaries from nativeLibraryDir (W^X), so it must ship
-            // inside the APK. Say so plainly instead of a path dump.
-            val msg = "安装包缺少沙箱核心组件 PRoot（libproot.so），沙箱无法启动。请安装 OmegaBot 1.0.3 或更新版本的 APK。"
-            _installState.value = RootfsInstallState.Failed(msg)
-            throw IllegalStateException("$msg [$prootBinary]")
+            throw IllegalStateException(
+                "PRoot binary not found at $prootBinary. " +
+                "It should be auto-extracted from jniLibs."
+            )
         }
 
         // No libtalloc staging: deps/build_proot.sh links talloc statically
@@ -666,12 +629,11 @@ class RootfsManager private constructor(private val context: Context) {
      * the asset stream (not the gzip stream) so progress is monotonic against
      * a size we can cheaply know up front.
      */
-    private inner class ProgressInputStream(
+    private class ProgressInputStream(
         inner: InputStream,
         private val total: Long,
         private val onProgress: (Float) -> Unit,
     ) : FilterInputStream(inner) {
-        private fun cancelCheck(): Boolean = cancelRequested
         private var read: Long = 0
         private var lastReportedPercent: Int = -1
 
@@ -694,25 +656,12 @@ class RootfsManager private constructor(private val context: Context) {
         }
 
         private fun publish() {
-            if (cancelCheck()) throw java.io.IOException(RootfsDownloader.CANCELLED)
             if (total <= 0) return
             val pct = ((read * 100) / total).toInt().coerceIn(0, 99)
             if (pct != lastReportedPercent) {
                 lastReportedPercent = pct
                 onProgress(pct / 100f)
             }
-        }
-    }
-
-    /** Chinese, actionable text for an install failure (shown in 沙箱 and 诊断). */
-    private fun friendlyError(t: Throwable): String {
-        val m = t.message.orEmpty()
-        return when {
-            t is java.net.UnknownHostException || m.contains("Unable to resolve host") -> "下载沙箱失败：无法解析域名，请检查网络后点“修复沙箱”"
-            t is java.net.SocketTimeoutException -> "下载沙箱超时，请换个网络后点“修复沙箱”"
-            m.contains("ENOSPC", ignoreCase = true) || m.contains("No space", ignoreCase = true) -> "手机存储空间不足，清理后点“修复沙箱”"
-            m.isNotBlank() && m.any { it.code > 0x2E80 } -> m
-            else -> "沙箱安装失败：${t.javaClass.simpleName}${if (m.isNotBlank()) "：$m" else ""}"
         }
     }
 

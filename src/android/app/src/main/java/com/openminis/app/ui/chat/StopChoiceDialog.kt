@@ -122,10 +122,10 @@ private fun StopActionSheet(
     // iOS system colours for an action sheet: the grouped card, the tint and
     // the destructive red, in each appearance.
     val card = if (dark) Color(0xFF2C2C2E) else Color(0xFFF9F9F9)
-    val accent = if (dark) com.omegabot.ui.OmegaTokens.accent else com.omegabot.ui.OmegaTokens.accent
-    val red = if (dark) com.omegabot.ui.OmegaTokens.bad else com.omegabot.ui.OmegaTokens.bad
+    val accent = if (dark) Color(0xFF0A84FF) else Color(0xFF007AFF)
+    val red = if (dark) Color(0xFFFF453A) else Color(0xFFFF3B30)
     val hairline = ChatColors.separator
-    val shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)
+    val shape = RoundedCornerShape(14.dp)
     val noRipple = remember { MutableInteractionSource() }
 
     Dialog(

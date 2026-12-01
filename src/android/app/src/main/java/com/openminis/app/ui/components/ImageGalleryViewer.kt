@@ -219,8 +219,8 @@ fun ImageGalleryViewer(
                         .padding(8.dp),
                 ) {
                     Icon(
-                        Icons.Default.Close,
-                        contentDescription = "关闭",
+                        com.omegabot.ui.icons.Lx.Close,
+                        contentDescription = "Close",
                         tint = Color.White,
                         modifier = Modifier.size(28.dp),
                     )
@@ -253,7 +253,7 @@ fun ImageGalleryViewer(
                                     .padding(bottom = 12.dp)
                                     .background(
                                         color = Color.Black.copy(alpha = 0.55f),
-                                        shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
+                                        shape = RoundedCornerShape(14.dp),
                                     )
                                     .padding(horizontal = 12.dp, vertical = 6.dp),
                             ) {
@@ -268,7 +268,7 @@ fun ImageGalleryViewer(
                             }
                         }
 
-                        val pillShape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Sheet)
+                        val pillShape = RoundedCornerShape(32.dp)
                         Row(
                             modifier = Modifier
                                 .background(color = Color(0xFF3A3A3C), shape = pillShape)
@@ -282,13 +282,13 @@ fun ImageGalleryViewer(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             ImageActionButton(
-                                icon = Icons.Outlined.ContentCopy,
+                                icon = com.omegabot.ui.icons.Lx.ContentCopy,
                                 label = stringResource(R.string.image_action_copy),
                                 onClick = { copyBitmapToClipboard(context, scope, currentItem.model) },
                             )
                             var sharing by remember { mutableStateOf(false) }
                             ImageActionButton(
-                                icon = Icons.Outlined.Share,
+                                icon = com.omegabot.ui.icons.Lx.Share,
                                 label = stringResource(R.string.image_action_share),
                                 onClick = onClick@{
                                     if (sharing) return@onClick
@@ -305,7 +305,7 @@ fun ImageGalleryViewer(
                             val savedToAlbumMsg = stringResource(R.string.image_saved_to_album_toast)
                             val saveFailedMsg = stringResource(R.string.image_save_failed_toast)
                             ImageActionButton(
-                                icon = Icons.Outlined.Download,
+                                icon = com.omegabot.ui.icons.Lx.Download,
                                 label = stringResource(R.string.image_action_save),
                                 onClick = {
                                     scope.launch {

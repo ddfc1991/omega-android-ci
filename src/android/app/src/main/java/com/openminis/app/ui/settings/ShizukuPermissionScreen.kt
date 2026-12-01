@@ -247,16 +247,16 @@ private data class ShizukuCapability(
 )
 
 private val ShizukuCapabilities: List<ShizukuCapability> = listOf(
-    ShizukuCapability("package", R.string.shizuku_cap_package_desc, Icons.Default.Apps),
-    ShizukuCapability("permission", R.string.shizuku_cap_permission_desc, Icons.Default.Lock),
-    ShizukuCapability("activity", R.string.shizuku_cap_activity_desc, Icons.Default.Launch),
-    ShizukuCapability("display", R.string.shizuku_cap_display_desc, Icons.Default.Fullscreen),
-    ShizukuCapability("settings", R.string.shizuku_cap_settings_desc, Icons.Default.Settings),
-    ShizukuCapability("user", R.string.shizuku_cap_user_desc, Icons.Default.Person),
-    ShizukuCapability("network", R.string.shizuku_cap_network_desc, Icons.Default.Wifi),
-    ShizukuCapability("input", R.string.shizuku_cap_input_desc, Icons.Default.TouchApp),
-    ShizukuCapability("notification", R.string.shizuku_cap_notification_desc, Icons.Default.Notifications),
-    ShizukuCapability("file", R.string.shizuku_cap_file_desc, Icons.Default.Folder),
-    ShizukuCapability("device", R.string.shizuku_cap_device_desc, Icons.Default.PhoneAndroid),
-    ShizukuCapability("service", R.string.shizuku_cap_service_desc, Icons.Default.Dns),
+    ShizukuCapability("package", R.string.shizuku_cap_package_desc, com.omegabot.ui.icons.Lx.Apps),
+    ShizukuCapability("permission", R.string.shizuku_cap_permission_desc, com.omegabot.ui.icons.Lx.Lock),
+    ShizukuCapability("activity", R.string.shizuku_cap_activity_desc, com.omegabot.ui.icons.Lx.Launch),
+    ShizukuCapability("display", R.string.shizuku_cap_display_desc, com.omegabot.ui.icons.Lx.Fullscreen),
+    ShizukuCapability("settings", R.string.shizuku_cap_settings_desc, com.omegabot.ui.icons.Lx.Settings),
+    ShizukuCapability("user", R.string.shizuku_cap_user_desc, com.omegabot.ui.icons.Lx.Person),
+    ShizukuCapability("network", R.string.shizuku_cap_network_desc, com.omegabot.ui.icons.Lx.Wifi),
+    ShizukuCapability("input", R.string.shizuku_cap_input_desc, com.omegabot.ui.icons.Lx.TouchApp),
+    ShizukuCapability("notification", R.string.shizuku_cap_notification_desc, com.omegabot.ui.icons.Lx.Notifications),
+    ShizukuCapability("file", R.string.shizuku_cap_file_desc, com.omegabot.ui.icons.Lx.Folder),
+    ShizukuCapability("device", R.string.shizuku_cap_device_desc, com.omegabot.ui.icons.Lx.PhoneAndroid),
+    ShizukuCapability("service", R.string.shizuku_cap_service_desc, com.omegabot.ui.icons.Lx.Dns),
 )

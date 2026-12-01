@@ -86,7 +86,7 @@ fun AddAgentLoopModelsScreen(
 
     Scaffold(
         topBar = {
-            com.omegabot.ui.OmegaAppBar(
+            com.omegabot.ui.HqTopAppBar(
                 title = {
                     Text(
                         stringResource(R.string.agent_loop_section_add_models_title),
@@ -96,7 +96,7 @@ fun AddAgentLoopModelsScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            com.omegabot.ui.icons.Lx.ArrowBack,
                             contentDescription = stringResource(R.string.model_group_detail_back),
                         )
                     }
@@ -182,7 +182,7 @@ fun AddAgentLoopGroupsScreen(
 
     Scaffold(
         topBar = {
-            com.omegabot.ui.OmegaAppBar(
+            com.omegabot.ui.HqTopAppBar(
                 title = {
                     Text(
                         stringResource(R.string.agent_loop_section_add_groups_title),
@@ -192,7 +192,7 @@ fun AddAgentLoopGroupsScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            com.omegabot.ui.icons.Lx.ArrowBack,
                             contentDescription = stringResource(R.string.model_group_detail_back),
                         )
                     }
@@ -251,13 +251,13 @@ fun AddAgentLoopGroupsScreen(
                             .padding(horizontal = 16.dp, vertical = 16.dp)
                             .background(
                                 MaterialTheme.colorScheme.surfaceContainer,
-                                RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
+                                RoundedCornerShape(12.dp),
                             ),
                     ) {
                         available.forEachIndexed { index, group ->
                             val isSelected = group.id in selectedIds
                             val rowShape = when {
-                                available.size == 1 -> RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)
+                                available.size == 1 -> RoundedCornerShape(12.dp)
                                 index == 0 -> RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
                                 index == available.size - 1 -> RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)
                                 else -> RoundedCornerShape(0.dp)
@@ -288,9 +288,9 @@ fun AddAgentLoopGroupsScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
-                                    if (isSelected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                                    if (isSelected) com.omegabot.ui.icons.Lx.CheckCircle else com.omegabot.ui.icons.Lx.RadioButtonUnchecked,
                                     contentDescription = null,
-                                    tint = if (isSelected) com.omegabot.ui.OmegaTokens.accent
+                                    tint = if (isSelected) Color(0xFF007AFF)
                                     else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
                                     modifier = Modifier.size(20.dp),
                                 )

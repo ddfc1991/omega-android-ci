@@ -242,7 +242,7 @@ fun ScheduledTaskEditScreen(
 
     Scaffold(
         topBar = {
-            com.omegabot.ui.OmegaAppBar(
+            com.omegabot.ui.HqTopAppBar(
                 title = {
                     Text(
                         stringResource(
@@ -255,7 +255,7 @@ fun ScheduledTaskEditScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            com.omegabot.ui.icons.Lx.ArrowBack,
                             contentDescription = stringResource(R.string.back),
                         )
                     }
@@ -612,7 +612,7 @@ private fun EditFormBody(
         HorizontalDivider()
 
         MinisOutlinedButton(onClick = onRunNow, enabled = canRunNow, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(com.omegabot.ui.icons.Lx.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.scheduled_task_run_now))
         }
@@ -778,7 +778,7 @@ private fun PickerRow(
         trailingIcon = if (onClear != null) {
             {
                 IconButton(onClick = onClear) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(0.dp))
+                    Icon(com.omegabot.ui.icons.Lx.PlayArrow, contentDescription = null, modifier = Modifier.size(0.dp))
                     Text("✕", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -1000,7 +1000,7 @@ private fun ThinkingChoiceRow(label: String, selected: Boolean, onClick: () -> U
         Text(label, modifier = Modifier.weight(1f))
         if (selected) {
             Icon(
-                Icons.Filled.Check,
+                com.omegabot.ui.icons.Lx.Check,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
             )

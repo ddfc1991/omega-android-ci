@@ -8,8 +8,6 @@
          apps" for this package the first time they upgrade. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- [omegabot 1.0.4] voice input: take focus back from a virtual display (moveTaskToFront) -->
-    <uses-permission android:name="android.permission.REORDER_TASKS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <!-- T-android-fgs-timeout-crash: switched from dataSync to mediaPlayback.
          dataSync has a hard 6h/24h cumulative cap on Android 14+, after
@@ -44,8 +42,6 @@
          can be issued without falling through to the broader settings list. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- [omegabot 1.0.3] Verification prompts reach the user while the agent works in another app / screen off. -->
-    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <!-- [fork/mibot-v3] Background phone control: FGS while controlling; WRITE_SECURE_SETTINGS
          is only ever granted by the user through the paired helper / Shizuku (pm grant). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />

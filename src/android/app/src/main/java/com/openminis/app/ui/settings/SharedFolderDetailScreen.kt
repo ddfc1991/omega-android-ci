@@ -64,11 +64,11 @@ fun SharedFolderDetailScreen(
 
     Scaffold(
         topBar = {
-            com.omegabot.ui.OmegaAppBar(
+            com.omegabot.ui.HqTopAppBar(
                 title = { Text(stringResource(R.string.shared_folder_detail_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                        Icon(com.omegabot.ui.icons.Lx.ArrowBack, contentDescription = null)
                     }
                 },
             )
@@ -87,7 +87,7 @@ fun SharedFolderDetailScreen(
             Spacer(Modifier.height(20.dp))
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onBrowseFiles),
@@ -98,9 +98,9 @@ fun SharedFolderDetailScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Folder,
+                        imageVector = com.omegabot.ui.icons.Lx.Folder,
                         contentDescription = null,
-                        tint = com.omegabot.ui.OmegaTokens.accent,
+                        tint = Color(0xFF007AFF),
                     )
                     Text(
                         text = stringResource(R.string.shared_folder_browse_files),
@@ -119,7 +119,7 @@ fun SharedFolderDetailScreen(
 private fun HeaderCard(folder: SharedFolderEntry) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
+        shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -169,9 +169,9 @@ private fun HeaderCard(folder: SharedFolderEntry) {
 @Composable
 private fun AccessBadge(writable: Boolean) {
     val (textRes, color) = if (writable) {
-        R.string.mount_badge_rw to com.omegabot.ui.OmegaTokens.ok
+        R.string.mount_badge_rw to Color(0xFF34C759)
     } else {
-        R.string.mount_badge_readonly to com.omegabot.ui.OmegaTokens.warn
+        R.string.mount_badge_readonly to Color(0xFFFF9500)
     }
     Surface(
         shape = RoundedCornerShape(8.dp),

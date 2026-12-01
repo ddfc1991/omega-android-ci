@@ -197,7 +197,7 @@ internal fun StorageManagementScreen(
             item(key = "overview") {
                 SettingsSection(header = stringResource(R.string.storage_section_overview)) {
                     StorageOverviewRow(
-                        color = com.omegabot.ui.OmegaTokens.ink2,
+                        color = Color(0xFF8E8E93),
                         label = stringResource(R.string.storage_overview_shell),
                         value = Formatter.formatFileSize(context, state.shellSize),
                         onClick = {
@@ -207,26 +207,26 @@ internal fun StorageManagementScreen(
                         showDivider = true,
                     )
                     StorageOverviewRow(
-                        color = com.omegabot.ui.OmegaTokens.accent,
+                        color = Color(0xFF007AFF),
                         label = stringResource(R.string.storage_overview_database),
                         value = Formatter.formatFileSize(context, state.dbSize),
                         showDivider = true,
                     )
                     StorageOverviewRow(
-                        color = com.omegabot.ui.OmegaTokens.accent2,
+                        color = Color(0xFF5856D6),
                         label = stringResource(R.string.storage_overview_sessions),
                         value = Formatter.formatFileSize(context, state.totalSessionSize),
                         showDivider = true,
                     )
                     StorageOverviewRow(
-                        color = com.omegabot.ui.OmegaTokens.warn,
+                        color = Color(0xFFFF9500),
                         label = stringResource(R.string.storage_overview_logs_caches),
                         value = Formatter.formatFileSize(context, state.logsCachesSize),
                         showDivider = state.orphanBytes > 0,
                     )
                     if (state.orphanBytes > 0) {
                         StorageOverviewRow(
-                            color = com.omegabot.ui.OmegaTokens.bad,
+                            color = Color(0xFFFF3B30),
                             label = stringResource(R.string.storage_overview_orphaned),
                             value = Formatter.formatFileSize(context, state.orphanBytes),
                             showDivider = false,
@@ -492,7 +492,7 @@ private fun StorageSessionRow(
         ) {
             if (selecting) {
                 Icon(
-                    if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                    if (selected) com.omegabot.ui.icons.Lx.CheckCircle else com.omegabot.ui.icons.Lx.RadioButtonUnchecked,
                     contentDescription = null,
                     tint = if (selected) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
@@ -517,7 +517,7 @@ private fun StorageSessionRow(
             if (!selecting) {
                 Spacer(Modifier.width(4.dp))
                 Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    com.omegabot.ui.icons.Lx.KeyboardArrowRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                     modifier = Modifier.size(20.dp),
@@ -799,7 +799,7 @@ private fun StorageOverviewRow(
             if (onClick != null) {
                 Spacer(Modifier.width(4.dp))
                 Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    com.omegabot.ui.icons.Lx.KeyboardArrowRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                     modifier = Modifier.size(20.dp),

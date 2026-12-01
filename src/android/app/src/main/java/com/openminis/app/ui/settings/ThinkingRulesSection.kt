@@ -69,7 +69,7 @@ fun ThinkingRulesSection(
                 verticalAlignment = Alignment.Top,
             ) {
                 Icon(
-                    Icons.Default.Info,
+                    com.omegabot.ui.icons.Lx.Info,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
@@ -146,13 +146,13 @@ fun ThinkingRulesSection(
         // --- Default (built-in) rules, collapsed ---
         SettingsRow(
             title = stringResource(R.string.thinking_rules_default_rules_count, builtIns.size),
-            icon = Icons.Default.Lock,
+            icon = com.omegabot.ui.icons.Lx.Lock,
             iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
             onClick = { defaultsExpanded = !defaultsExpanded },
             showChevron = false,
             trailing = {
                 Icon(
-                    if (defaultsExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.ArrowDropDown,
+                    if (defaultsExpanded) com.omegabot.ui.icons.Lx.KeyboardArrowUp else com.omegabot.ui.icons.Lx.ArrowDropDown,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -184,7 +184,7 @@ fun ThinkingRulesSection(
         // --- Add rule ---
         SettingsRow(
             title = stringResource(R.string.thinking_rules_add_rule),
-            icon = Icons.Default.Add,
+            icon = com.omegabot.ui.icons.Lx.Add,
             iconColor = MaterialTheme.colorScheme.primary,
             onClick = {
                 editorRequest = ThinkingRuleEditorRequest(
@@ -251,7 +251,7 @@ private fun ThinkingRuleRow(
         ) {
             if (locked) {
                 Icon(
-                    Icons.Default.Lock,
+                    com.omegabot.ui.icons.Lx.Lock,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp),
@@ -276,7 +276,7 @@ private fun ThinkingRuleRow(
             }
             if (onMoveUp != null) {
                 Icon(
-                    Icons.Default.KeyboardArrowUp,
+                    com.omegabot.ui.icons.Lx.KeyboardArrowUp,
                     contentDescription = stringResource(R.string.thinking_rules_move_up),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(24.dp).clickable(onClick = onMoveUp),
@@ -285,7 +285,7 @@ private fun ThinkingRuleRow(
             }
             if (onMoveDown != null) {
                 Icon(
-                    Icons.Default.KeyboardArrowDown,
+                    com.omegabot.ui.icons.Lx.KeyboardArrowDown,
                     contentDescription = stringResource(R.string.thinking_rules_move_down),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(24.dp).clickable(onClick = onMoveDown),

@@ -247,8 +247,8 @@ fun FullscreenImageViewer(
                         .padding(8.dp),
                 ) {
                     Icon(
-                        Icons.Default.Close,
-                        contentDescription = "关闭",
+                        com.omegabot.ui.icons.Lx.Close,
+                        contentDescription = "Close",
                         tint = Color.White,
                         modifier = Modifier.size(28.dp),
                     )
@@ -270,7 +270,7 @@ fun FullscreenImageViewer(
                 // white@15% hairline border so the pill shape reads cleanly
                 // against pure black. The opaque bg also makes label text
                 // contrast more reliable than the prior 0xCC alpha blend.
-                val pillShape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Sheet)
+                val pillShape = RoundedCornerShape(32.dp)
                 Row(
                     modifier = Modifier
                         .navigationBarsPadding()
@@ -287,7 +287,7 @@ fun FullscreenImageViewer(
                 ) {
                     // Copy
                     ImageActionButton(
-                        icon = Icons.Outlined.ContentCopy,
+                        icon = com.omegabot.ui.icons.Lx.ContentCopy,
                         label = stringResource(R.string.image_action_copy),
                         onClick = {
                             // T139: copyBitmapToClipboard is now self-contained —
@@ -300,7 +300,7 @@ fun FullscreenImageViewer(
                     // concurrent loadBitmap coroutines (OOM on big PNGs).
                     var sharing by remember { mutableStateOf(false) }
                     ImageActionButton(
-                        icon = Icons.Outlined.Share,
+                        icon = com.omegabot.ui.icons.Lx.Share,
                         label = stringResource(R.string.image_action_share),
                         onClick = onClick@{
                             if (sharing) return@onClick
@@ -318,7 +318,7 @@ fun FullscreenImageViewer(
                     val savedToAlbumMsg = stringResource(R.string.image_saved_to_album_toast)
                     val saveFailedMsg = stringResource(R.string.image_save_failed_toast)
                     ImageActionButton(
-                        icon = Icons.Outlined.Download,
+                        icon = com.omegabot.ui.icons.Lx.Download,
                         label = stringResource(R.string.image_action_save),
                         onClick = {
                             scope.launch {

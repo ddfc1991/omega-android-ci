@@ -164,7 +164,7 @@ private fun TaskCardHeadRow(
             Spacer(Modifier.width(8.dp))
         }
         Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            com.omegabot.ui.icons.Lx.KeyboardArrowRight,
             contentDescription = null,
             tint = ChatColors.tertiaryText,
             modifier = Modifier.size(TaskCardMetrics.chevron),

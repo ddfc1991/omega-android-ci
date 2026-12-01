@@ -373,38 +373,38 @@ internal fun SubAgentStatChips(digest: SubAgentRunDigest, remainingMs: Long?, bu
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         if (digest.total > 0) {
-            StatChip(Icons.Default.Build, pluralStringResource(R.plurals.subagent_detail_tool_calls, digest.total, digest.total))
+            StatChip(com.omegabot.ui.icons.Lx.Build, pluralStringResource(R.plurals.subagent_detail_tool_calls, digest.total, digest.total))
         }
         if (digest.okCount > 0) {
             StatChip(
-                Icons.Default.CheckCircle, "${digest.okCount}", tint = HelperStatusGreen,
+                com.omegabot.ui.icons.Lx.CheckCircle, "${digest.okCount}", tint = HelperStatusGreen,
                 label = stringResource(R.string.subagent_detail_succeeded, digest.okCount),
             )
         }
         if (digest.failedCount > 0) {
             StatChip(
-                Icons.Default.Cancel, "${digest.failedCount}", tint = HelperStatusRed,
+                com.omegabot.ui.icons.Lx.Cancel, "${digest.failedCount}", tint = HelperStatusRed,
                 label = stringResource(R.string.subagent_detail_failed, digest.failedCount),
             )
         }
         if (digest.turns > 0) {
-            StatChip(Icons.Default.Loop, pluralStringResource(R.plurals.subagent_detail_turns, digest.turns, digest.turns))
+            StatChip(com.omegabot.ui.icons.Lx.Loop, pluralStringResource(R.plurals.subagent_detail_turns, digest.turns, digest.turns))
         }
         if (digest.hasTokens) {
             val tin = SubAgentRunDigest.compact(digest.tokensIn)
             val tout = SubAgentRunDigest.compact(digest.tokensOut)
-            StatChip(Icons.Default.SwapVert, "$tin / $tout", label = stringResource(R.string.subagent_detail_tokens, tin, tout))
+            StatChip(com.omegabot.ui.icons.Lx.SwapVert, "$tin / $tout", label = stringResource(R.string.subagent_detail_tokens, tin, tout))
         }
         val left = remainingMs?.let { SubAgentTimeBudget.remainingLabel(it) }
         if (left != null) {
             StatChip(
-                Icons.Default.Timer,
+                com.omegabot.ui.icons.Lx.Timer,
                 if (left.first > 0) stringResource(R.string.subagent_detail_minutes_left, left.first)
                 else stringResource(R.string.subagent_detail_seconds_left, left.second),
                 tint = if (remainingMs < 60_000L) HelperStatusYellow else null,
             )
         } else if (budgetMinutes != null) {
-            StatChip(Icons.Default.Timer, stringResource(R.string.subagent_detail_minutes_budget, budgetMinutes))
+            StatChip(com.omegabot.ui.icons.Lx.Timer, stringResource(R.string.subagent_detail_minutes_budget, budgetMinutes))
         }
     }
 }
@@ -484,7 +484,7 @@ internal fun SubAgentCollapsibleText(text: String, monospaced: Boolean = false) 
 /** What the sub agent was asked to do: the task, and the extra context when the delegation carried any. */
 @Composable
 internal fun SubAgentTaskCard(args: SubAgentTaskArgs) {
-    AgentDetailCard(title = stringResource(R.string.subagent_detail_task), icon = Icons.AutoMirrored.Filled.Notes) {
+    AgentDetailCard(title = stringResource(R.string.subagent_detail_task), icon = com.omegabot.ui.icons.Lx.Notes) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SubAgentCollapsibleText(args.task)
             if (args.context.isNotEmpty()) {
@@ -507,7 +507,7 @@ internal fun SubAgentTaskCard(args: SubAgentTaskArgs) {
 internal fun SubAgentToolTimelineCard(digest: SubAgentRunDigest, limit: Int = 8) {
     AgentDetailCard(
         title = stringResource(R.string.subagent_detail_recent_tool_calls),
-        icon = Icons.AutoMirrored.Filled.List,
+        icon = com.omegabot.ui.icons.Lx.List,
         trailing = if (digest.total > limit) ({
             Text(
                 stringResource(R.string.subagent_detail_latest_of, limit, digest.total),
@@ -551,11 +551,11 @@ private fun TimelineRow(call: SubAgentRunDigest.Call) {
                 SubAgentRunDigest.CallState.RUNNING ->
                     DecorativeSpinner(color = accent, modifier = Modifier.size(11.dp), strokeWidth = 1.6.dp)
                 SubAgentRunDigest.CallState.OK ->
-                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = HelperStatusGreen, modifier = Modifier.size(12.dp))
+                    Icon(com.omegabot.ui.icons.Lx.CheckCircle, contentDescription = null, tint = HelperStatusGreen, modifier = Modifier.size(12.dp))
                 SubAgentRunDigest.CallState.FAILED ->
-                    Icon(Icons.Default.Cancel, contentDescription = null, tint = HelperStatusRed, modifier = Modifier.size(12.dp))
+                    Icon(com.omegabot.ui.icons.Lx.Cancel, contentDescription = null, tint = HelperStatusRed, modifier = Modifier.size(12.dp))
                 SubAgentRunDigest.CallState.CANCELLED ->
-                    Icon(Icons.Default.RemoveCircle, contentDescription = null, tint = ChatColors.tertiaryText, modifier = Modifier.size(12.dp))
+                    Icon(com.omegabot.ui.icons.Lx.RemoveCircle, contentDescription = null, tint = ChatColors.tertiaryText, modifier = Modifier.size(12.dp))
             }
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -579,7 +579,7 @@ private fun TimelineRow(call: SubAgentRunDigest.Call) {
 /** What the sub agent last wrote, while it runs (the block itself only carries a progress line). */
 @Composable
 internal fun SubAgentLatestOutputCard(text: String) {
-    AgentDetailCard(title = stringResource(R.string.subagent_detail_latest_output), icon = Icons.Default.ChatBubbleOutline) {
+    AgentDetailCard(title = stringResource(R.string.subagent_detail_latest_output), icon = com.omegabot.ui.icons.Lx.ChatBubbleOutline) {
         SubAgentCollapsibleText(text)
     }
 }
@@ -597,7 +597,7 @@ internal fun SubAgentActionsCard(childSessionId: String, canSteer: Boolean) {
     var confirmStop by remember { mutableStateOf(false) }
     val isBlank = draft.isBlank()
 
-    AgentDetailCard(title = stringResource(R.string.subagent_detail_actions), icon = Icons.Default.Tune) {
+    AgentDetailCard(title = stringResource(R.string.subagent_detail_actions), icon = com.omegabot.ui.icons.Lx.Tune) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (canSteer) {
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -626,7 +626,7 @@ internal fun SubAgentActionsCard(childSessionId: String, canSteer: Boolean) {
                         },
                     ) {
                         Icon(
-                            Icons.AutoMirrored.Filled.Send, contentDescription = sendLabel,
+                            com.omegabot.ui.icons.Lx.Send, contentDescription = sendLabel,
                             tint = if (isBlank) ChatColors.tertiaryText else accent,
                         )
                     }
@@ -646,7 +646,7 @@ internal fun SubAgentActionsCard(childSessionId: String, canSteer: Boolean) {
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Default.StopCircle, contentDescription = null, tint = HelperStatusRed, modifier = Modifier.size(16.dp))
+                Icon(com.omegabot.ui.icons.Lx.StopCircle, contentDescription = null, tint = HelperStatusRed, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.helper_stop), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = HelperStatusRed)
             }

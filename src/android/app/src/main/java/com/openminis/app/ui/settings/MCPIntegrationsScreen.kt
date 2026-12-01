@@ -98,7 +98,7 @@ fun MCPIntegrationsScreen(
         onBack = onBack,
         actions = {
             IconButton(onClick = { showAddSheet = true }) {
-                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.mcp_add))
+                Icon(com.omegabot.ui.icons.Lx.Add, contentDescription = stringResource(R.string.mcp_add))
             }
         },
     ) {
@@ -115,7 +115,7 @@ fun MCPIntegrationsScreen(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Icon(
-                        Icons.Outlined.Extension,
+                        com.omegabot.ui.icons.Lx.Extension,
                         contentDescription = null,
                         modifier = Modifier.size(36.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
@@ -133,7 +133,7 @@ fun MCPIntegrationsScreen(
                 }
             } else {
                 servers.forEachIndexed { index, server ->
-                    val transportIcon = if (server.isStdio) Icons.Outlined.Terminal else Icons.Outlined.Language
+                    val transportIcon = if (server.isStdio) com.omegabot.ui.icons.Lx.Terminal else com.omegabot.ui.icons.Lx.Language
                     SettingsRow(
                         title = server.id,
                         subtitle = server.transportSummary.takeIf { it.isNotBlank() },

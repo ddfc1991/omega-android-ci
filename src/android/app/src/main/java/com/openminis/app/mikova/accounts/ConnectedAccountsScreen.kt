@@ -123,7 +123,7 @@ fun ConnectedAccountsScreen(
                             title = acc.displayName.ifBlank { tpl.name },
                             subtitle = t("连接于 ", "Connected ") + ago(acc.connectedAt) +
                                 (if (expired) " · " + t("已过期", "expired") else ""),
-                            icon = Icons.Outlined.Key,
+                            icon = com.omegabot.ui.icons.Lx.Key,
                             color = tpl.color,
                             onClick = null,
                             showDivider = i < list.lastIndex,

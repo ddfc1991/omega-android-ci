@@ -144,11 +144,11 @@ fun ModelGroupDetailScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            com.omegabot.ui.OmegaAppBar(
+            com.omegabot.ui.HqTopAppBar(
                 title = { Text(group.name, fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.model_group_detail_back))
+                        Icon(com.omegabot.ui.icons.Lx.ArrowBack, contentDescription = stringResource(R.string.model_group_detail_back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -307,7 +307,7 @@ fun ModelGroupDetailScreen(
                                 },
                                 leadingContent = {
                                     Icon(
-                                        imageVector = Icons.Default.Warning,
+                                        imageVector = com.omegabot.ui.icons.Lx.Warning,
                                         contentDescription = stringResource(R.string.model_group_detail_unavailable),
                                         tint = MaterialTheme.colorScheme.error,
                                     )
@@ -319,7 +319,7 @@ fun ModelGroupDetailScreen(
                                         providerRepository.updateGroup(group.copy(memberEntryIds = newIds.toMutableList()))
                                     }) {
                                         Icon(
-                                            imageVector = Icons.Default.Delete,
+                                            imageVector = com.omegabot.ui.icons.Lx.Delete,
                                             contentDescription = stringResource(R.string.common_remove),
                                             tint = MaterialTheme.colorScheme.error,
                                         )
@@ -382,13 +382,13 @@ fun ModelGroupDetailScreen(
                                         modifier = Modifier.draggableHandle(),
                                         onClick = {},
                                     ) {
-                                        Icon(Icons.Default.DragHandle, contentDescription = stringResource(R.string.model_group_detail_drag_to_reorder))
+                                        Icon(com.omegabot.ui.icons.Lx.DragHandle, contentDescription = stringResource(R.string.model_group_detail_drag_to_reorder))
                                     }
                                 },
                                 trailingContent = {
                                     Box {
                                         IconButton(onClick = { showMenu = true }) {
-                                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.model_group_detail_more_options))
+                                            Icon(com.omegabot.ui.icons.Lx.MoreVert, contentDescription = stringResource(R.string.model_group_detail_more_options))
                                         }
                                         com.openminis.app.ui.components.MinisMenu(
                                             expanded = showMenu,
@@ -447,8 +447,8 @@ fun ModelGroupDetailScreen(
                                 group.copy(defaultThinkingLevel = newLevel)
                             )
                         },
-                        icon = Icons.Default.Psychology,
-                        iconColor = com.omegabot.ui.OmegaTokens.accent2,
+                        icon = com.omegabot.ui.icons.Lx.Psychology,
+                        iconColor = Color(0xFFAF52DE),
                         showDivider = reasoningEnabled,
                     )
                     if (reasoningEnabled) {
@@ -582,8 +582,8 @@ fun ModelGroupDetailScreen(
                                 )
                             }
                         },
-                        icon = Icons.Default.Memory,
-                        iconColor = com.omegabot.ui.OmegaTokens.accent2,
+                        icon = com.omegabot.ui.icons.Lx.Memory,
+                        iconColor = Color(0xFF5856D6),
                         showDivider = contextEnabled,
                     )
                     if (contextEnabled) {

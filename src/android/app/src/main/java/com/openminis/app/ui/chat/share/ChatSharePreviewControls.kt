@@ -124,14 +124,14 @@ internal fun ChatShareFormatSwitch(
         }
         Row {
             FormatSegment(
-                ChatExportOptions.Format.IMAGE, stringResource(R.string.chat_share_long_image), Icons.Outlined.Image,
+                ChatExportOptions.Format.IMAGE, stringResource(R.string.chat_share_long_image), com.omegabot.ui.icons.Lx.Image,
                 selected = format == ChatExportOptions.Format.IMAGE,
                 blocked = imageUnavailable,
                 onClick = { select(ChatExportOptions.Format.IMAGE) },
                 onFrame = { frames[ChatExportOptions.Format.IMAGE] = it },
             )
             FormatSegment(
-                ChatExportOptions.Format.PDF, stringResource(R.string.chat_share_pdf), Icons.Outlined.Description,
+                ChatExportOptions.Format.PDF, stringResource(R.string.chat_share_pdf), com.omegabot.ui.icons.Lx.Description,
                 selected = format == ChatExportOptions.Format.PDF,
                 blocked = false,
                 onClick = { select(ChatExportOptions.Format.PDF) },
@@ -212,12 +212,12 @@ internal fun ChatShareToast(message: ChatShareToastMessage?, onDone: (ChatShareT
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .widthIn(max = 520.dp)
-                .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card))
+                .clip(RoundedCornerShape(18.dp))
                 .background(Color.Black.copy(alpha = 0.8f))
                 .padding(horizontal = 16.dp, vertical = 10.dp),
         ) {
             Icon(
-                if (m.info) Icons.Filled.Info else Icons.Filled.CheckCircle,
+                if (m.info) com.omegabot.ui.icons.Lx.Info else com.omegabot.ui.icons.Lx.CheckCircle,
                 contentDescription = null,
                 tint = Color.White,
                 modifier = Modifier.size(16.dp),

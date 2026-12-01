@@ -133,7 +133,7 @@ fun BotsPage(onOpen: (String) -> Unit, onNew: () -> Unit, onAgentSettings: () ->
                 MibotRow(
                     title = t("插件市场", "Plugin market"),
                     subtitle = t("SkillHub 开源插件 · 手机能用的优先 · 试装 / 转换（实验）", "SkillHub open-source plugins · phone-ready first · try / convert (beta)"),
-                    icon = Icons.Outlined.Extension,
+                    icon = com.omegabot.ui.icons.Lx.Extension,
                     onClick = onPlugins,
                 )
             }
@@ -166,7 +166,7 @@ fun BotsPage(onOpen: (String) -> Unit, onNew: () -> Unit, onAgentSettings: () ->
                 MibotRow(
                     t("委派设置", "Delegation settings"),
                     t("允许主 AI 委派、排序与并发", "Allow delegation, order and concurrency"),
-                    Icons.Outlined.Tune, MibotTokens.Steel, onClick = onAgentSettings,
+                    com.omegabot.ui.icons.Lx.Tune, MibotTokens.Steel, onClick = onAgentSettings,
                 )
             }
             MibotFootnote(t(

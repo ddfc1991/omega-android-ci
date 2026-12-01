@@ -205,7 +205,7 @@ fun MemoryGetDetailBody(record: MemoryToolRecord) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Default.Search,
+                    imageVector = com.omegabot.ui.icons.Lx.Search,
                     contentDescription = null,
                     tint = ChatColors.secondaryText,
                     modifier = Modifier.size(14.dp),

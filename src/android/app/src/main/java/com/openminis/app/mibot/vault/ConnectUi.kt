@@ -257,7 +257,7 @@ fun ConnectWebLayer() {
         if (full) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.38f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {})
         val shell = when {
             chip -> Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.navigationBars).padding(end = 12.dp, bottom = 84.dp).width(208.dp)
-                .frosted(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small), FrostLevel.Sheet, border = false, elevation = 6.dp).border(1.dp, MibotTokens.accent().copy(alpha = 0.5f), RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+                .frosted(RoundedCornerShape(16.dp), FrostLevel.Sheet, border = false, elevation = 6.dp).border(1.dp, MibotTokens.accent().copy(alpha = 0.5f), RoundedCornerShape(16.dp))
             full -> Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.9f)
                 .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)).background(MaterialTheme.colorScheme.surface.copy(alpha = 1f))
             else -> Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.5f)
@@ -429,9 +429,9 @@ fun ConnectChoiceSheet(s: VaultService, onDismiss: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             @Composable
             fun Option(title: String, sub: String, primary: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
-                Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+                Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(12.dp))
                     .background(if (primary) MibotTokens.selected() else MibotTokens.tile())
-                    .border(1.dp, if (primary) MibotTokens.accent().copy(alpha = 0.4f) else MibotTokens.hairline(), RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+                    .border(1.dp, if (primary) MibotTokens.accent().copy(alpha = 0.4f) else MibotTokens.hairline(), RoundedCornerShape(12.dp))
                     .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier).padding(12.dp)) {
                     Text(title, fontSize = MibotType.Body, fontWeight = MibotType.Semi, color = if (primary) MibotTokens.accent() else MaterialTheme.colorScheme.onSurface)
                     Text(sub, fontSize = MibotType.Secondary, lineHeight = MibotType.SecondaryLine, color = MaterialTheme.colorScheme.onSurfaceVariant)

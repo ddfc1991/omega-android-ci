@@ -63,8 +63,8 @@ object QuotaTagStyle {
         val dark = LocalChatPalette.current.isDark
         return when (level) {
             QuotaLevel.normal -> MaterialTheme.colorScheme.onSurface.copy(alpha = if (dark) 0.12f else 0.08f)
-            QuotaLevel.low -> if (dark) com.omegabot.ui.OmegaTokens.warn else com.omegabot.ui.OmegaTokens.warn
-            QuotaLevel.depleted -> if (dark) com.omegabot.ui.OmegaTokens.bad else com.omegabot.ui.OmegaTokens.bad
+            QuotaLevel.low -> if (dark) Color(0xFFFFD60A) else Color(0xFFFFCC00)
+            QuotaLevel.depleted -> if (dark) Color(0xFFFF453A) else Color(0xFFFF3B30)
         }
     }
 
@@ -121,7 +121,7 @@ fun QuotaSectionHeaderBadge(instanceId: String, onTap: (() -> Unit)?) {
             style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
         )
         if (onTap != null) {
-            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = fg, modifier = Modifier.size(10.dp))
+            Icon(com.omegabot.ui.icons.Lx.ChevronRight, contentDescription = null, tint = fg, modifier = Modifier.size(10.dp))
         }
     }
 }
@@ -168,7 +168,7 @@ fun ModelQuotaMemberPill(instanceId: String, modelId: String, onTap: () -> Unit)
             maxLines = 1,
             style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
         )
-        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = fg, modifier = Modifier.size(8.dp))
+        Icon(com.omegabot.ui.icons.Lx.ChevronRight, contentDescription = null, tint = fg, modifier = Modifier.size(8.dp))
     }
 }
 
@@ -206,7 +206,7 @@ fun ModelQuotaHintView(instanceId: String, modelId: String) {
         modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = spoken },
     ) {
         Icon(
-            if (hint.status == QuotaStatus.rateLimited) Icons.Filled.Timer else Icons.Filled.Error,
+            if (hint.status == QuotaStatus.rateLimited) com.omegabot.ui.icons.Lx.Timer else com.omegabot.ui.icons.Lx.Error,
             contentDescription = null,
             tint = color,
             modifier = Modifier.size(10.dp),
@@ -249,9 +249,9 @@ fun rememberQuotaLow(isAuthed: Boolean, instanceId: String?, modelId: String?): 
 }
 
 fun quotaDotColor(isAuthed: Boolean, quotaLow: Boolean): Color = when {
-    !isAuthed -> com.omegabot.ui.OmegaTokens.warn
-    quotaLow -> com.omegabot.ui.OmegaTokens.warn
-    else -> com.omegabot.ui.OmegaTokens.ok
+    !isAuthed -> Color(0xFFFF9500)
+    quotaLow -> Color(0xFFFFCC00)
+    else -> Color(0xFF34C759)
 }
 
 /**

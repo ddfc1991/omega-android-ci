@@ -152,9 +152,9 @@ fun BrowserSheet(
             IconButton(onClick = { showSettings = true }) {
                 Icon(
                     when (userAgentProfile) {
-                        UserAgentProfile.MOBILE_CHROME -> Icons.Default.PhoneAndroid
-                        UserAgentProfile.DESKTOP_CHROME -> Icons.Default.Computer
-                        UserAgentProfile.CUSTOM -> Icons.Default.Edit
+                        UserAgentProfile.MOBILE_CHROME -> com.omegabot.ui.icons.Lx.PhoneAndroid
+                        UserAgentProfile.DESKTOP_CHROME -> com.omegabot.ui.icons.Lx.Computer
+                        UserAgentProfile.CUSTOM -> com.omegabot.ui.icons.Lx.Edit
                     },
                     contentDescription = stringResource(R.string.browser_settings_title),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -178,7 +178,7 @@ fun BrowserSheet(
                     enabled = tabs.size < 3 && !isAgentBusy,
                     modifier = Modifier.size(36.dp),
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.browser_new_tab), modifier = Modifier.size(20.dp))
+                    Icon(com.omegabot.ui.icons.Lx.Add, contentDescription = stringResource(R.string.browser_new_tab), modifier = Modifier.size(20.dp))
                 }
                 LazyRow(
                     modifier = Modifier
@@ -220,7 +220,7 @@ fun BrowserSheet(
                     enabled = !isAgentBusy,
                     modifier = Modifier.size(36.dp),
                 ) {
-                    Icon(Icons.Default.History, contentDescription = stringResource(R.string.browser_history_action), modifier = Modifier.size(20.dp))
+                    Icon(com.omegabot.ui.icons.Lx.History, contentDescription = stringResource(R.string.browser_history_action), modifier = Modifier.size(20.dp))
                 }
             }
 
@@ -290,7 +290,7 @@ fun BrowserSheet(
                             modifier = Modifier.size(28.dp),
                         ) {
                             Icon(
-                                Icons.Default.Close,
+                                com.omegabot.ui.icons.Lx.Close,
                                 contentDescription = stringResource(R.string.browser_stop),
                                 modifier = Modifier.size(14.dp),
                             )
@@ -363,7 +363,7 @@ fun BrowserSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Icon(
-                        Icons.Default.Download,
+                        com.omegabot.ui.icons.Lx.Download,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                         tint = accent,
@@ -398,13 +398,13 @@ fun BrowserSheet(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ToolbarIcon(
-                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    icon = com.omegabot.ui.icons.Lx.ArrowBack,
                     contentDesc = stringResource(R.string.browser_nav_back),
                     enabled = canGoBack && !isAgentBusy,
                     onClick = { selectedTab?.manager?.goBack() },
                 )
                 ToolbarIcon(
-                    icon = Icons.AutoMirrored.Filled.ArrowForward,
+                    icon = com.omegabot.ui.icons.Lx.ArrowForward,
                     contentDesc = stringResource(R.string.browser_nav_forward),
                     enabled = canGoForward && !isAgentBusy,
                     onClick = { selectedTab?.manager?.goForward() },
@@ -423,7 +423,7 @@ fun BrowserSheet(
                         },
                     ) {
                         ToolbarIcon(
-                            icon = Icons.Default.Download,
+                            icon = com.omegabot.ui.icons.Lx.Download,
                             contentDesc = stringResource(R.string.browser_downloads_title),
                             enabled = true,
                             tint = accent,
@@ -433,7 +433,7 @@ fun BrowserSheet(
                 }
                 if (isLoading) {
                     ToolbarIcon(
-                        icon = Icons.Default.Close,
+                        icon = com.omegabot.ui.icons.Lx.Close,
                         contentDesc = stringResource(R.string.browser_stop),
                         enabled = !isAgentBusy,
                         tint = accent,
@@ -441,7 +441,7 @@ fun BrowserSheet(
                     )
                 } else {
                     ToolbarIcon(
-                        icon = Icons.Default.Refresh,
+                        icon = com.omegabot.ui.icons.Lx.Refresh,
                         contentDesc = stringResource(R.string.browser_reload),
                         enabled = !isAgentBusy,
                         tint = accent,
@@ -521,7 +521,7 @@ private fun TabChip(
                 modifier = Modifier.size(16.dp),
             ) {
                 Icon(
-                    Icons.Default.Close,
+                    com.omegabot.ui.icons.Lx.Close,
                     contentDescription = stringResource(R.string.browser_close_tab),
                     modifier = Modifier.size(10.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -562,7 +562,7 @@ private fun BrowserAddressBarIcon(isLoading: Boolean, accent: Color) {
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            Icons.Default.Language,
+            com.omegabot.ui.icons.Lx.Language,
             contentDescription = null,
             modifier = Modifier.size(14.dp),
             tint = if (isLoading) accent else MaterialTheme.colorScheme.onSurfaceVariant,

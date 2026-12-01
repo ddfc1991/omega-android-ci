@@ -125,7 +125,7 @@ fun SessionMemorySheet(
                     }
                 }) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        imageVector = com.omegabot.ui.icons.Lx.ArrowBack,
                         contentDescription = stringResource(R.string.memory_action_back),
                     )
                 }
@@ -273,7 +273,7 @@ private fun DetailToolbar(
         if (showEdit) {
             IconButton(onClick = onEdit) {
                 Icon(
-                    Icons.Default.Edit,
+                    com.omegabot.ui.icons.Lx.Edit,
                     contentDescription = stringResource(R.string.memory_action_edit),
                 )
             }
@@ -286,7 +286,7 @@ private fun DetailToolbar(
         if (showRevoke) {
             IconButton(onClick = onRevoke) {
                 Icon(
-                    Icons.AutoMirrored.Filled.Undo,
+                    com.omegabot.ui.icons.Lx.Undo,
                     contentDescription = stringResource(R.string.memory_action_revoke),
                     tint = MaterialTheme.colorScheme.error,
                 )

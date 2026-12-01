@@ -555,7 +555,7 @@ internal fun FolderBrowser(vm: RcloneDestinationsViewModel, onSaved: (String) ->
             )
             IconButton(onClick = { showNewFolder = true }, enabled = !busy) {
                 Icon(
-                    Icons.Outlined.CreateNewFolder,
+                    com.omegabot.ui.icons.Lx.CreateNewFolder,
                     contentDescription = stringResource(R.string.backup_dest_new_folder),
                     tint = MaterialTheme.colorScheme.primary,
                 )
@@ -569,14 +569,14 @@ internal fun FolderBrowser(vm: RcloneDestinationsViewModel, onSaved: (String) ->
             Modifier
                 .fillMaxWidth()
                 .padding(top = 4.dp)
-                .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+                .clip(RoundedCornerShape(12.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
         ) {
             // First row in the list, not a separate button above it: going up
             // is navigation of the same kind as going down.
             if (b.path.isNotEmpty()) {
                 FolderPickerRow(
-                    icon = Icons.Outlined.NorthWest,
+                    icon = com.omegabot.ui.icons.Lx.NorthWest,
                     label = stringResource(R.string.backup_dest_up),
                     tint = MaterialTheme.colorScheme.primary,
                     enabled = !busy,
@@ -587,7 +587,7 @@ internal fun FolderBrowser(vm: RcloneDestinationsViewModel, onSaved: (String) ->
 
             b.entries.forEachIndexed { i, entry ->
                 FolderPickerRow(
-                    icon = Icons.Outlined.Folder,
+                    icon = com.omegabot.ui.icons.Lx.Folder,
                     label = entry.name,
                     tint = MaterialTheme.colorScheme.primary,
                     enabled = !busy,

@@ -308,10 +308,10 @@ fun AppearanceScreen(
     // [fork/mibot-v4] One muted tint for every row icon on Mibot screens.
     val mibotUi = com.openminis.app.ui.theme.LocalMibotActive.current
     val muted = com.openminis.app.mibot.design.MibotTokens.iconTint()
-    val tilePurple = if (mibotUi) muted else com.omegabot.ui.OmegaTokens.accent2
-    val tileBlue = if (mibotUi) muted else com.omegabot.ui.OmegaTokens.accent
-    val tileOrange = if (mibotUi) muted else com.omegabot.ui.OmegaTokens.warn
-    val tileGreen = if (mibotUi) muted else com.omegabot.ui.OmegaTokens.ok
+    val tilePurple = if (mibotUi) muted else Color(0xFF5856D6)
+    val tileBlue = if (mibotUi) muted else Color(0xFF007AFF)
+    val tileOrange = if (mibotUi) muted else Color(0xFFFF9500)
+    val tileGreen = if (mibotUi) muted else Color(0xFF34C759)
     val tileTeal = if (mibotUi) muted else Color(0xFF5AC8FA)
 
     SettingsScaffold(title = stringResource(R.string.appearance_title), onBack = onBack) {
@@ -327,9 +327,9 @@ fun AppearanceScreen(
         ) {
             data class ThemeRow(val label: String, val icon: ImageVector, val tint: Color)
             val themeRows = listOf(
-                ThemeRow(stringResource(R.string.appearance_theme_system), Icons.Outlined.BrightnessAuto, tilePurple),
-                ThemeRow(stringResource(R.string.appearance_theme_light), Icons.Outlined.LightMode, tileOrange),
-                ThemeRow(stringResource(R.string.appearance_theme_dark), Icons.Outlined.DarkMode, tilePurple),
+                ThemeRow(stringResource(R.string.appearance_theme_system), com.omegabot.ui.icons.Lx.BrightnessAuto, tilePurple),
+                ThemeRow(stringResource(R.string.appearance_theme_light), com.omegabot.ui.icons.Lx.LightMode, tileOrange),
+                ThemeRow(stringResource(R.string.appearance_theme_dark), com.omegabot.ui.icons.Lx.DarkMode, tilePurple),
             )
             themeRows.forEachIndexed { idx, row ->
                 SettingsChoiceRow(
@@ -358,10 +358,10 @@ fun AppearanceScreen(
         ) {
             data class LaunchRow(val label: String, val icon: ImageVector, val tint: Color)
             val launchRows = listOf(
-                LaunchRow(stringResource(R.string.appearance_launch_auto), Icons.Outlined.Bolt, tileBlue),
-                LaunchRow(stringResource(R.string.appearance_launch_last), Icons.Outlined.History, tileTeal),
-                LaunchRow(stringResource(R.string.appearance_launch_new), Icons.Outlined.ChatBubbleOutline, tileGreen),
-                LaunchRow(stringResource(R.string.appearance_launch_home), Icons.Outlined.Home, tileBlue),
+                LaunchRow(stringResource(R.string.appearance_launch_auto), com.omegabot.ui.icons.Lx.Bolt, tileBlue),
+                LaunchRow(stringResource(R.string.appearance_launch_last), com.omegabot.ui.icons.Lx.History, tileTeal),
+                LaunchRow(stringResource(R.string.appearance_launch_new), com.omegabot.ui.icons.Lx.ChatBubbleOutline, tileGreen),
+                LaunchRow(stringResource(R.string.appearance_launch_home), com.omegabot.ui.icons.Lx.Home, tileBlue),
             )
             launchRows.forEachIndexed { idx, row ->
                 SettingsChoiceRow(
@@ -402,9 +402,9 @@ fun AppearanceScreen(
                     },
                     leading = {
                         if (idx == 0) {
-                            AppearanceRowIcon(Icons.AutoMirrored.Outlined.KeyboardReturn, tilePurple)
+                            AppearanceRowIcon(com.omegabot.ui.icons.Lx.KeyboardReturn, tilePurple)
                         } else {
-                            AppearanceRowIcon(Icons.AutoMirrored.Outlined.Send, tileGreen)
+                            AppearanceRowIcon(com.omegabot.ui.icons.Lx.Send, tileGreen)
                         }
                     },
                     showDivider = idx < returnRows.size - 1,
@@ -422,7 +422,7 @@ fun AppearanceScreen(
             footer = stringResource(R.string.appearance_keep_awake_footer),
         ) {
             SettingsSwitchRow(
-                icon = Icons.Outlined.ScreenLockPortrait,
+                icon = com.omegabot.ui.icons.Lx.ScreenLockPortrait,
                 iconColor = tileGreen,
                 title = stringResource(R.string.appearance_keep_awake_title),
                 checked = keepScreenAwake,
@@ -440,7 +440,7 @@ fun AppearanceScreen(
             footer = stringResource(R.string.appearance_tool_preview_footer),
         ) {
             SettingsSwitchRow(
-                icon = Icons.Outlined.Visibility,
+                icon = com.omegabot.ui.icons.Lx.Visibility,
                 iconColor = tileTeal,
                 title = stringResource(R.string.appearance_tool_preview_title),
                 checked = toolPreview,
@@ -460,7 +460,7 @@ fun AppearanceScreen(
             footer = stringResource(R.string.tool_fold_setting_footer),
         ) {
             SettingsSwitchRow(
-                icon = Icons.Outlined.UnfoldLess,
+                icon = com.omegabot.ui.icons.Lx.UnfoldLess,
                 iconColor = tileTeal,
                 title = stringResource(R.string.tool_fold_setting_title),
                 checked = foldTools,
@@ -482,7 +482,7 @@ fun AppearanceScreen(
             footer = stringResource(R.string.appearance_auto_expand_thinking_footer),
         ) {
             SettingsSwitchRow(
-                icon = Icons.Outlined.Psychology,
+                icon = com.omegabot.ui.icons.Lx.Psychology,
                 iconColor = tilePurple,
                 title = stringResource(R.string.appearance_auto_expand_thinking_title),
                 checked = autoExpandThinking,
@@ -502,7 +502,7 @@ fun AppearanceScreen(
             footer = stringResource(R.string.appearance_auto_focus_after_reply_footer),
         ) {
             SettingsSwitchRow(
-                icon = Icons.Outlined.Keyboard,
+                icon = com.omegabot.ui.icons.Lx.Keyboard,
                 iconColor = tileBlue,
                 title = stringResource(R.string.appearance_auto_focus_after_reply_title),
                 checked = autoFocusAfterReply,
@@ -522,8 +522,8 @@ fun AppearanceScreen(
             footer = stringResource(R.string.appearance_confirm_before_stopping_footer),
         ) {
             SettingsSwitchRow(
-                icon = Icons.Outlined.StopCircle,
-                iconColor = com.omegabot.ui.OmegaTokens.bad,
+                icon = com.omegabot.ui.icons.Lx.StopCircle,
+                iconColor = Color(0xFFFF3B30),
                 title = stringResource(R.string.appearance_confirm_before_stopping_title),
                 checked = confirmBeforeStopping,
                 onCheckedChange = {
@@ -543,7 +543,7 @@ fun AppearanceScreen(
             footer = stringResource(R.string.appearance_show_chat_title_footer),
         ) {
             SettingsSwitchRow(
-                icon = Icons.Outlined.ChatBubbleOutline,
+                icon = com.omegabot.ui.icons.Lx.ChatBubbleOutline,
                 iconColor = tileBlue,
                 title = stringResource(R.string.appearance_show_chat_title),
                 subtitle = stringResource(R.string.appearance_show_chat_title_subtitle),
@@ -564,7 +564,7 @@ fun AppearanceScreen(
             footer = stringResource(R.string.appearance_auto_grouping_footer),
         ) {
             SettingsSwitchRow(
-                icon = Icons.Outlined.Folder,
+                icon = com.omegabot.ui.icons.Lx.Folder,
                 iconColor = tileBlue,
                 title = stringResource(R.string.appearance_auto_grouping),
                 subtitle = stringResource(R.string.appearance_auto_grouping_subtitle),
@@ -583,7 +583,7 @@ fun AppearanceScreen(
             footer = stringResource(R.string.appearance_font_size_footer),
         ) {
             SettingsRow(
-                icon = Icons.Outlined.FormatSize,
+                icon = com.omegabot.ui.icons.Lx.FormatSize,
                 iconColor = tileOrange,
                 title = stringResource(R.string.appearance_font_scale_title),
                 subtitle = stringResource(R.string.appearance_font_scale_subtitle),
@@ -742,7 +742,7 @@ fun AppearanceScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(1f)
-                                .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card))
+                                .clip(RoundedCornerShape(18.dp))
                                 .border(
                                     width = if (isSelected) 2.dp else 0.5.dp,
                                     color = if (isSelected) {
@@ -750,7 +750,7 @@ fun AppearanceScreen(
                                     } else {
                                         MaterialTheme.colorScheme.outlineVariant
                                     },
-                                    shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card),
+                                    shape = RoundedCornerShape(18.dp),
                                 ),
                         ) {
                             Image(
@@ -758,7 +758,7 @@ fun AppearanceScreen(
                                 contentDescription = null,
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card)),
+                                    .clip(RoundedCornerShape(18.dp)),
                             )
                             if (isSelected) {
                                 Box(
@@ -773,7 +773,7 @@ fun AppearanceScreen(
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Icon(
-                                        Icons.Filled.CheckCircle,
+                                        com.omegabot.ui.icons.Lx.CheckCircle,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(22.dp),

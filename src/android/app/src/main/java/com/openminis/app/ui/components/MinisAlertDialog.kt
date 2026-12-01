@@ -62,7 +62,7 @@ fun MinisAlertDialog(
         properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true),
     ) {
         Surface(
-            shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
+            shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp,
         ) {

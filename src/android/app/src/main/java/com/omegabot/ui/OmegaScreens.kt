@@ -12,6 +12,9 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -82,30 +85,8 @@ import java.util.Locale
  */
 @Composable
 fun OmegaTopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null) {
-    OmegaBar(title, onBack, modifier) { if (trailing != null) trailing() }
-}
-
-/**
- * [omegabot 1.0.3] THE top bar of every pushed page in the app — Omega pages,
- * Mibot pages (MibotTopBar) and settings pages (SettingsScaffold) all draw
- * this: round glass back button, centred 18sp bold title, trailing actions.
- */
-@Composable
-fun OmegaBar(
-    title: String,
-    onBack: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-    actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
-) {
-    val s = LocalOmegaSkin.current
-    Box(modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp).height(48.dp)) {
-        if (onBack != null) {
-            GlassCircleButton(Icons.AutoMirrored.Outlined.ArrowBack, "返回", modifier = Modifier.align(Alignment.CenterStart), onClick = onBack)
-        }
-        Text(title, style = OmegaType.Row.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold), color = s.ink,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp))
-        Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp), content = actions)
-    }
+    // [omegabot 1.0.3] Every Omega page uses the HQ glass pill bar.
+    HqTopBar(title, onBack, modifier, trailing = if (trailing != null) ({ trailing() }) else null)
 }
 
 @Composable
@@ -114,7 +95,7 @@ fun OmegaPage(title: String, onBack: () -> Unit, trailing: (@Composable () -> Un
         OmegaBackdrop()
         Column(Modifier.fillMaxSize()) {
             OmegaTopBar(title, onBack, trailing = trailing)
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = 48.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = 48.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())) {
                 content()
             }
         }
@@ -129,7 +110,7 @@ private fun ToggleRow(title: String, sub: String?, value: Boolean, onChange: (Bo
             Text(title, style = OmegaType.Row, color = s.ink)
             if (sub != null) Text(sub, style = OmegaType.Caption, color = s.ink2)
         }
-        Switch(value, onChange, colors = SwitchDefaults.colors(checkedTrackColor = s.accent, checkedThumbColor = s.onAccent))
+        HqToggle(value, onChange)
     }
 }
 
@@ -140,9 +121,50 @@ private fun androidx.compose.foundation.lazy.LazyListScope.card(content: @Compos
 // ───────────────────────── 外观 ─────────────────────────
 
 @Composable
-fun OmegaAppearanceScreen(onBack: () -> Unit, onMore: () -> Unit) {
-    // [omegabot 1.0.4] Redone per mockup 12 (skins, fonts, size, nav skins).
-    OmegaAppearancePage(onBack, onMore)
+fun OmegaAppearanceScreen(onBack: () -> Unit, onMore: () -> Unit, onBars: () -> Unit = {}) {
+    val ctx = LocalContext.current
+    val cur by com.omegabot.ui.OmegaPrefs.skin.collectAsState()
+    val s = LocalOmegaSkin.current
+    OmegaPage("外观", onBack) {
+        item {
+            // animated live preview of the current skin
+            GlassCard(Modifier.padding(16.dp).fillMaxWidth().animateContentSize()) {
+                Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    OmegaOrb(OrbState.IDLE, size = 84.dp)
+                    Spacer(Modifier.height(10.dp))
+                    Text(cur.name, style = OmegaType.Title, color = s.ink)
+                    Text(cur.tagline, style = OmegaType.Caption, color = s.ink2)
+                }
+            }
+        }
+        item {
+            val bar by OmegaBarPrefs.style.collectAsState()
+            HqGroup { HqRow("底栏样式", "五种底栏，点开预览并立即切换", icon = com.omegabot.ui.icons.Lx.PanelBottom, tint = HqTint.Slate, value = bar.label, divider = false, onClick = onBars) }
+        }
+        item { HqSection("皮肤") }
+        itemsIndexed(OmegaSkins.all, key = { _, k -> k.id }) { i, sk ->
+            val sel = sk.id == cur.id
+            val scale by animateFloatAsState(if (sel) 1f else 0.985f, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow), label = "sk")
+            Row(
+                Modifier.padding(horizontal = 16.dp, vertical = 5.dp).fillMaxWidth().staggerIn(i).graphicsLayer { scaleX = scale; scaleY = scale }
+                    .clip(RoundedCornerShape(20.dp)).background(sk.bg).border(if (sel) 2.dp else 0.8.dp, if (sel) sk.accent else sk.edge, RoundedCornerShape(20.dp))
+                    .pressable { com.omegabot.ui.OmegaPrefs.setSkin(ctx, sk) }.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(42.dp).clip(CircleShape).background(Brush.linearGradient(listOf(sk.accent, sk.accent2))))
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(sk.name, style = OmegaType.Row, color = sk.ink)
+                    Text(sk.tagline, style = OmegaType.Caption, color = sk.ink2)
+                }
+                Box(Modifier.size(14.dp).clip(CircleShape).background(sk.surface2))
+                Spacer(Modifier.width(4.dp))
+                Box(Modifier.size(14.dp).clip(CircleShape).background(sk.ink2))
+                if (sel) { Spacer(Modifier.width(8.dp)); Text("使用中", style = OmegaType.Mono, color = sk.accent) }
+            }
+        }
+        item { Text("背景照片与更多外观 ›", style = OmegaType.Caption, color = s.accent, modifier = Modifier.padding(20.dp).pressable(onClick = onMore)) }
+    }
 }
 
 // ───────────────────────── 主动引擎 ─────────────────────────
@@ -163,9 +185,9 @@ fun OmegaProactiveScreen(onBack: () -> Unit) {
             ToggleRow("主动模式", "感知 → 判断 → 行动，常驻前台服务", on) { on = it; ProactiveEngine.setEnabled(ctx, it) }
             Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("立即思考一次", style = OmegaType.Caption.copy(fontWeight = FontWeight.Bold), color = s.onAccent,
-                    modifier = Modifier.clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)).background(s.accentBrush).pressable { scope.launch { ProactiveEngine.decide(ctx, "手动") } }.padding(horizontal = 14.dp, vertical = 8.dp))
+                    modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(s.accentBrush).pressable { scope.launch { ProactiveEngine.decide(ctx, "手动") } }.padding(horizontal = 14.dp, vertical = 8.dp))
                 Text(if (OmegaShizuku.batteryExempt(ctx)) "已豁免电池优化" else "申请电池优化豁免", style = OmegaType.Caption.copy(fontWeight = FontWeight.Bold), color = s.ink,
-                    modifier = Modifier.clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)).background(s.glass).pressable { OmegaShizuku.requestBatteryExemption(ctx) }.padding(horizontal = 14.dp, vertical = 8.dp))
+                    modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(s.glass).pressable { OmegaShizuku.requestBatteryExemption(ctx) }.padding(horizontal = 14.dp, vertical = 8.dp))
             }
         }
         item { SectionLabel("感知信号", Modifier.padding(horizontal = 16.dp)) }
@@ -214,71 +236,6 @@ private fun StepperRow(title: String, value: String, onMinus: () -> Unit, onPlus
 
 // ───────────────────────── 控制与授权 ─────────────────────────
 
-@Composable
-fun OmegaControlScreen(onBack: () -> Unit) {
-    val ctx = LocalContext.current
-    val s = LocalOmegaSkin.current
-    val scope = rememberCoroutineScope()
-    val autonomy by OmegaControl.autonomyFlow.collectAsState()
-    var tick by remember { mutableStateOf(0) }
-    var grants by remember { mutableStateOf<List<OmegaShizuku.Grant>>(emptyList()) }
-    OmegaPage("控制与授权", onBack) {
-        item { SectionLabel("自治等级", Modifier.padding(horizontal = 16.dp)) }
-        item { AutonomyDial(autonomy, { OmegaControl.setAutonomy(ctx, it) }, Modifier.padding(horizontal = 16.dp).fillMaxWidth()) }
-        item {
-            Text("建议：只提醒 · 半自动：点一下再执行 · 全自动：直接执行（付款确认仍按下方开关）。全自动同时把原有自动化等级设为「最高」。",
-                style = OmegaType.Caption, color = s.ink2, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
-        }
-        item { SectionLabel("确认", Modifier.padding(horizontal = 16.dp)) }
-        card {
-            key(tick) {
-                ToggleRow("付款前确认", "默认开启", OmegaControl.confirmPayments(ctx)) { OmegaControl.setFlag(ctx, "confirm_pay", it); tick++ }
-                ToggleRow("对外发消息前确认", "默认关闭", OmegaControl.confirmMessages(ctx)) { OmegaControl.setFlag(ctx, "confirm_msg", it); tick++ }
-                ToggleRow("其他敏感操作前确认", "删除等，默认关闭", OmegaControl.confirmOther(ctx)) { OmegaControl.setFlag(ctx, "confirm_other", it); tick++ }
-                ToggleRow("失败时自动重新规划", null, OmegaControl.flag(ctx, "auto_replan", true)) { OmegaControl.setFlag(ctx, "auto_replan", it); tick++ }
-            }
-        }
-        item { SectionLabel("上限（0 = 不限，默认不限）", Modifier.padding(horizontal = 16.dp)) }
-        card {
-            key(tick) {
-                listOf("parallel" to "并行虚拟屏数", "steps" to "单任务步数", "minutes" to "单任务时长(分)").forEach { (k, l) ->
-                    val v = OmegaControl.cap(ctx, k)
-                    StepperRow(l, if (v == 0) "不限" else "$v", { OmegaControl.setCap(ctx, k, v - 1); tick++ }) { OmegaControl.setCap(ctx, k, v + 1); tick++ }
-                }
-            }
-        }
-        item { SectionLabel("Shizuku（最高权限通道，无需 root）", Modifier.padding(horizontal = 16.dp)) }
-        card {
-            Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                LiveDot(if (OmegaShizuku.ready()) s.ok else s.warn, pulse = !OmegaShizuku.ready(), size = 9.dp)
-                Spacer(Modifier.width(8.dp))
-                Text(if (OmegaShizuku.ready()) "Shizuku 已连接" else "Shizuku 未连接：请安装并在 Shizuku 中授权 Omega", style = OmegaType.Body, color = s.ink, modifier = Modifier.weight(1f))
-            }
-            Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("一键授予全部权限", style = OmegaType.Caption.copy(fontWeight = FontWeight.Bold), color = s.onAccent,
-                    modifier = Modifier.clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)).background(s.accentBrush).pressable {
-                        runCatching { com.openminis.app.offload.ShizukuManager.requestPermission() }
-                        scope.launch(kotlinx.coroutines.Dispatchers.IO) { grants = OmegaShizuku.grantAll(ctx) }
-                    }.padding(horizontal = 14.dp, vertical = 8.dp))
-            }
-            grants.forEach { g ->
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 3.dp)) {
-                    Text(if (g.ok) "✓" else "×", style = OmegaType.Mono, color = if (g.ok) s.ok else s.bad)
-                    Spacer(Modifier.width(8.dp))
-                    Text(g.name, style = OmegaType.Caption, color = s.ink, modifier = Modifier.weight(1f))
-                    Text(g.detail.take(40), style = OmegaType.Mono, color = s.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
-        item { Text("图片/滑块验证码始终交给你处理，Omega 不会尝试破解。", style = OmegaType.Caption, color = s.ink2, modifier = Modifier.padding(20.dp)) }
-        item {
-            Box(Modifier.padding(horizontal = 16.dp)) {
-                GradientButton("紧急停止所有任务", Modifier.fillMaxWidth()) { OmegaControl.emergencyStop(ctx) }
-            }
-        }
-    }
-}
-
 // ───────────────────────── magpie ─────────────────────────
 
 @Composable
@@ -302,12 +259,12 @@ fun OmegaMagpieScreen(onBack: () -> Unit) {
             Field("API Key（可选）", key) { key = it }
             Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(if (busy) "检测中…" else "检测连接", style = OmegaType.Caption.copy(fontWeight = FontWeight.Bold), color = s.ink,
-                    modifier = Modifier.clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)).background(s.glass).pressable(enabled = !busy) {
+                    modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(s.glass).pressable(enabled = !busy) {
                         busy = true
                         scope.launch { hello = Magpie.hello(url, key); models = if (hello?.ok == true) Magpie.models(url, key) else emptyList(); busy = false }
                     }.padding(horizontal = 14.dp, vertical = 8.dp))
                 Text("保存为模型服务", style = OmegaType.Caption.copy(fontWeight = FontWeight.Bold), color = s.onAccent,
-                    modifier = Modifier.clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)).background(s.accentBrush).pressable(enabled = !busy) {
+                    modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(s.accentBrush).pressable(enabled = !busy) {
                         busy = true
                         scope.launch { saved = Magpie.save(ctx, url, key).fold({ "已保存：${it.label}（OpenAI 兼容）" }, { "保存失败：${it.message}" }); busy = false }
                     }.padding(horizontal = 14.dp, vertical = 8.dp))
@@ -341,7 +298,7 @@ private fun Field(label: String, value: String, onChange: (String) -> Unit) {
         Text(label, style = OmegaType.Caption, color = s.ink2)
         Spacer(Modifier.height(4.dp))
         BasicTextField(value, onChange, singleLine = true, textStyle = OmegaType.Mono.copy(color = s.ink, fontSize = 14.sp), cursorBrush = SolidColor(s.accent),
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)).background(s.glass).padding(12.dp))
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(s.glass).padding(12.dp))
     }
 }
 
@@ -433,12 +390,12 @@ fun OmegaPlanScreen(goal: String?, planId: String?, onBack: () -> Unit, onOpenSe
                         Spacer(Modifier.width(8.dp))
                         if (editing) {
                             BasicTextField(st.title, { v -> edit[i] = st.copy(title = v) }, textStyle = OmegaType.Row.copy(color = s.ink), cursorBrush = SolidColor(s.accent), modifier = Modifier.weight(1f))
-                            Icon(Icons.Outlined.KeyboardArrowUp, "上移", tint = s.ink2, modifier = Modifier.size(24.dp).pressable { if (i > 0) { val t = edit[i]; edit[i] = edit[i - 1]; edit[i - 1] = t } })
-                            Icon(Icons.Outlined.KeyboardArrowDown, "下移", tint = s.ink2, modifier = Modifier.size(24.dp).pressable { if (i < edit.lastIndex) { val t = edit[i]; edit[i] = edit[i + 1]; edit[i + 1] = t } })
-                            Icon(Icons.Outlined.Delete, "删除", tint = s.bad, modifier = Modifier.size(22.dp).pressable { edit.removeAt(i) })
+                            Icon(com.omegabot.ui.icons.Lx.KeyboardArrowUp, "上移", tint = s.ink2, modifier = Modifier.size(24.dp).pressable { if (i > 0) { val t = edit[i]; edit[i] = edit[i - 1]; edit[i - 1] = t } })
+                            Icon(com.omegabot.ui.icons.Lx.KeyboardArrowDown, "下移", tint = s.ink2, modifier = Modifier.size(24.dp).pressable { if (i < edit.lastIndex) { val t = edit[i]; edit[i] = edit[i + 1]; edit[i + 1] = t } })
+                            Icon(com.omegabot.ui.icons.Lx.Delete, "删除", tint = s.bad, modifier = Modifier.size(22.dp).pressable { edit.removeAt(i) })
                         } else {
                             Text(st.title, style = OmegaType.Row, color = s.ink, modifier = Modifier.weight(1f))
-                            if (st.status == StepStatus.FAILED) Icon(Icons.Outlined.Refresh, "重试", tint = s.accent, modifier = Modifier.size(22.dp).pressable { OmegaPlanner.retry(ctx, plan.id, st.id) })
+                            if (st.status == StepStatus.FAILED) Icon(com.omegabot.ui.icons.Lx.Refresh, "重试", tint = s.accent, modifier = Modifier.size(22.dp).pressable { OmegaPlanner.retry(ctx, plan.id, st.id) })
                         }
                     }
                     Row(Modifier.padding(start = 28.dp, top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -450,7 +407,7 @@ fun OmegaPlanScreen(goal: String?, planId: String?, onBack: () -> Unit, onOpenSe
                     }
                     if (st.status == StepStatus.WAITING) {
                         Text("批准执行", style = OmegaType.Caption.copy(fontWeight = FontWeight.Bold), color = s.onAccent,
-                            modifier = Modifier.padding(start = 28.dp, top = 8.dp).clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)).background(s.accentBrush).pressable { OmegaPlanner.approve(ctx, plan.id, st.id) }.padding(horizontal = 12.dp, vertical = 6.dp))
+                            modifier = Modifier.padding(start = 28.dp, top = 8.dp).clip(RoundedCornerShape(12.dp)).background(s.accentBrush).pressable { OmegaPlanner.approve(ctx, plan.id, st.id) }.padding(horizontal = 12.dp, vertical = 6.dp))
                     }
                     st.result?.let { r ->
                         Text(r.take(240), style = OmegaType.Caption, color = s.ink2, modifier = Modifier.padding(start = 28.dp, top = 6.dp).then(if (st.sessionId != null) Modifier.pressable { onOpenSession(st.sessionId) } else Modifier))
@@ -469,7 +426,7 @@ fun OmegaPlanScreen(goal: String?, planId: String?, onBack: () -> Unit, onOpenSe
                             OmegaPlanner.editSteps(ctx, plan.id, edit.toList()); OmegaPlanner.start(ctx, plan.id)
                         }
                     }
-                    Text("修改", style = OmegaType.Row, color = s.ink, modifier = Modifier.align(Alignment.CenterVertically).clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Large)).background(s.glass)
+                    Text("修改", style = OmegaType.Row, color = s.ink, modifier = Modifier.align(Alignment.CenterVertically).clip(RoundedCornerShape(24.dp)).background(s.glass)
                         .pressable { scope.launch { OmegaPlanner.editSteps(ctx, plan.id, edit.toList()); OmegaPlanner.replan(ctx, plan.id, "用户要求修改") } }.padding(horizontal = 20.dp, vertical = 13.dp))
                 }
             }

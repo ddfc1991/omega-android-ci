@@ -44,6 +44,17 @@ object OmegaLlm {
     fun endpoint(ctx: Context): Endpoint? {
         val app = ctx.applicationContext as? MinisApp ?: return null
         val repo = app.providerRepositoryOrNull ?: return null
+        // [omegabot 1.0.3] Router: the proactive engine uses the cheap / fast model of the auto group
+        // (unless the user pinned a proactive model in 主动引擎).
+        if (OmegaControl.proactiveModel(ctx) == null) runCatching {
+            val e = OmegaRouter.quickEntry(ctx)
+            val inst = e?.let { repo.instance(it.providerInstanceId) }
+            if (e != null && inst != null && inst.isEnabled && inst.providerType in compatTypes) {
+                val base = baseV1(inst)
+                val key = runCatching { repo.loadApiKey(inst.id) }.getOrNull().orEmpty()
+                if (base != null && (key.isNotEmpty() || Magpie.isMagpie(inst))) return Endpoint(base, key.ifEmpty { "magpie" }, e.model.id, inst.label)
+            }
+        }
         val insts = repo.config.value.instances.filter { it.isEnabled && it.providerType in compatTypes }
         val ordered = insts.sortedBy { if (Magpie.isMagpie(it)) 0 else 1 }
         for (inst in ordered) {

@@ -75,15 +75,7 @@ object FrostTokens {
     private val DarkBase = Color(0xFF16181D)
     private val LightBase = Color(0xFFFBFAF8)
 
-    /**
-     * [omegabot 1.0.3] The active Omega skin's surface colours, published by
-     * MinisTheme, so every frosted card / bar / sheet uses the same surface as
-     * the Omega shell instead of a separate graphite / porcelain palette.
-     */
-    @Volatile var skinDarkBase: Color? = null
-    @Volatile var skinLightBase: Color? = null
-
-    fun base(dark: Boolean): Color = if (dark) (skinDarkBase ?: DarkBase) else (skinLightBase ?: LightBase)
+    fun base(dark: Boolean): Color = if (dark) DarkBase else LightBase
 
     /** Scrim alpha over the blurred backdrop. */
     fun scrimAlpha(dark: Boolean, level: FrostLevel, photo: Boolean = false): Float {
@@ -189,6 +181,13 @@ fun Modifier.frosted(
         m = m.shadow(elevation, shape, clip = false, ambientColor = c, spotColor = c)
     }
     m = m.clip(shape)
+    // [omegabot 1.0.3] Legacy frosted surfaces render as HQ soft fills (no rim, no frost).
+    if (com.openminis.app.ui.theme.LocalMibotActive.current) {
+        val skin = com.omegabot.ui.LocalOmegaSkin.current
+        m = m.background(if (level == FrostLevel.Card) com.omegabot.ui.hqFill(skin) else com.omegabot.ui.hqFill2(skin))
+        if (tint.alpha > 0f) m = m.background(tint)
+        return m
+    }
     m = if (blur) {
         m.hazeEffect(state = state, style = FrostTokens.style(dark, level, env.photo)) { blurEnabled = true }
     } else {

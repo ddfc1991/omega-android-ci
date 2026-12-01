@@ -143,11 +143,11 @@ fun BackgroundSettingsScreen(onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            com.omegabot.ui.OmegaAppBar(
+            com.omegabot.ui.HqTopAppBar(
                 title = { Text(stringResource(R.string.bg_section_header)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                        Icon(com.omegabot.ui.icons.Lx.ArrowBack, contentDescription = null)
                     }
                 },
             )
@@ -167,8 +167,8 @@ fun BackgroundSettingsScreen(onBack: () -> Unit) {
             // BackgroundSettingsRepository.DEFAULT_TASK_NOTIFICATIONS).
             BgSectionTitle(stringResource(R.string.settings_section_notifications))
             BgToggleRow(
-                icon = Icons.Outlined.NotificationsActive,
-                iconColor = com.omegabot.ui.OmegaTokens.accent,
+                icon = com.omegabot.ui.icons.Lx.NotificationsActive,
+                iconColor = Color(0xFF007AFF),
                 title = stringResource(R.string.settings_task_notifications),
                 checked = taskNotificationsEnabled,
                 onCheckedChange = { backgroundRepo.setTaskNotificationsEnabled(it) },
@@ -182,8 +182,8 @@ fun BackgroundSettingsScreen(onBack: () -> Unit) {
             // immediately makes the UI reflect ready-to-use state.
             Spacer(Modifier.size(8.dp))
             BgToggleRow(
-                icon = Icons.Outlined.Layers,
-                iconColor = com.omegabot.ui.OmegaTokens.accent2,
+                icon = com.omegabot.ui.icons.Lx.Layers,
+                iconColor = Color(0xFF5856D6),
                 title = stringResource(R.string.settings_bg_overlay),
                 // [T-android-overlay-toggle-reflects-intent] Reflect the user's
                 // PERSISTED intent, not the derived ready-state. Previously this
@@ -238,8 +238,8 @@ fun BackgroundSettingsScreen(onBack: () -> Unit) {
             // devices/versions that don't support it.
             Spacer(Modifier.size(8.dp))
             BgToggleRow(
-                icon = Icons.Outlined.Bolt,
-                iconColor = com.omegabot.ui.OmegaTokens.ok,
+                icon = com.omegabot.ui.icons.Lx.Bolt,
+                iconColor = Color(0xFF34C759),
                 title = stringResource(R.string.settings_dynamic_island),
                 checked = dynamicIslandEnabled && dynamicIslandCapable,
                 enabled = dynamicIslandCapable,
@@ -267,8 +267,8 @@ fun BackgroundSettingsScreen(onBack: () -> Unit) {
             var countdownMenu by remember { mutableStateOf(false) }
             Box {
                 BgRow(
-                    icon = Icons.Outlined.Timer,
-                    iconColor = com.omegabot.ui.OmegaTokens.warn,
+                    icon = com.omegabot.ui.icons.Lx.Timer,
+                    iconColor = Color(0xFFFF9500),
                     title = stringResource(R.string.settings_scheduled_countdown),
                     subtitle = countdownLabels.getOrNull(scheduledCountdownLead),
                     onClick = { countdownMenu = true },
@@ -278,7 +278,7 @@ fun BackgroundSettingsScreen(onBack: () -> Unit) {
                         DropdownMenuItem(
                             text = { Text(label) },
                             trailingIcon = {
-                                if (i == scheduledCountdownLead) Icon(Icons.Default.Check, contentDescription = null)
+                                if (i == scheduledCountdownLead) Icon(com.omegabot.ui.icons.Lx.Check, contentDescription = null)
                             },
                             onClick = {
                                 countdownMenu = false
@@ -293,8 +293,8 @@ fun BackgroundSettingsScreen(onBack: () -> Unit) {
             Spacer(Modifier.size(16.dp))
             BgSectionTitle(stringResource(R.string.battery_opt_section_title))
             BgRow(
-                icon = Icons.Outlined.BatteryFull,
-                iconColor = if (ignoringOptimizations) com.omegabot.ui.OmegaTokens.ok else com.omegabot.ui.OmegaTokens.warn,
+                icon = com.omegabot.ui.icons.Lx.BatteryFull,
+                iconColor = if (ignoringOptimizations) Color(0xFF34C759) else Color(0xFFFF9500),
                 title = stringResource(R.string.battery_opt_row_title),
                 subtitle = if (ignoringOptimizations) {
                     stringResource(R.string.battery_opt_already_exempt)
@@ -313,8 +313,8 @@ fun BackgroundSettingsScreen(onBack: () -> Unit) {
                 Spacer(Modifier.size(16.dp))
                 BgSectionTitle(stringResource(R.string.rom_autostart_section_title))
                 BgRow(
-                    icon = Icons.Outlined.PhoneAndroid,
-                    iconColor = com.omegabot.ui.OmegaTokens.warn,
+                    icon = com.omegabot.ui.icons.Lx.PhoneAndroid,
+                    iconColor = Color(0xFFFF9500),
                     title = stringResource(R.string.rom_autostart_row_title),
                     subtitle = stringResource(
                         R.string.rom_autostart_row_subtitle,
@@ -373,8 +373,8 @@ private fun BgToggleRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(12.dp))
             .clickable(enabled = enabled) { onCheckedChange(!checked) }
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -421,8 +421,8 @@ private fun BgRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -116,7 +116,7 @@ fun ConfigAuditScreen(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(
-                        imageVector = Icons.Filled.History,
+                        imageVector = com.omegabot.ui.icons.Lx.History,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 8.dp),
@@ -274,7 +274,7 @@ private fun AuditRow(
             )
             Spacer(Modifier.width(6.dp))
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                imageVector = com.omegabot.ui.icons.Lx.ArrowForward,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.outline,
                 modifier = Modifier.padding(top = 2.dp),

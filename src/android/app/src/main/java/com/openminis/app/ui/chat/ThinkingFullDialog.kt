@@ -66,7 +66,7 @@ import java.text.NumberFormat
 fun ThinkingFullDialog(content: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
-    val thinkingBlue = com.omegabot.ui.OmegaTokens.accent
+    val thinkingBlue = Color(0xFF007AFF)
     val chunks by produceState<List<ThinkingChunking.Chunk>?>(null, content) {
         value = withContext(Dispatchers.Default) { ThinkingChunking.chunks(content) }
     }

@@ -333,7 +333,7 @@ internal fun AttachmentChip(
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Icon(
-                        Icons.AutoMirrored.Filled.InsertDriveFile,
+                        com.omegabot.ui.icons.Lx.InsertDriveFile,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp),
@@ -364,7 +364,7 @@ internal fun AttachmentChip(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                Icons.Default.Close,
+                com.omegabot.ui.icons.Lx.Close,
                 contentDescription = "Remove",
                 tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                 modifier = Modifier.size(13.dp),
@@ -429,7 +429,7 @@ internal fun MicButton(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            if (isVoiceActive) Icons.Default.Keyboard else Icons.Default.Mic,
+            if (isVoiceActive) com.omegabot.ui.icons.Lx.Keyboard else com.omegabot.ui.icons.Lx.Mic,
             contentDescription = if (isVoiceActive) "Switch to keyboard"
             else if (isRecording) "Stop recording" else "Voice input",
             tint = tint,
@@ -924,7 +924,7 @@ private fun ToolPreviewThumbnail(
                 } else {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Icon(
-                            Icons.Default.Language,
+                            com.omegabot.ui.icons.Lx.Language,
                             contentDescription = null,
                             tint = toolAccent.copy(alpha = 0.6f),
                             modifier = Modifier.size(24.dp),
@@ -1150,10 +1150,10 @@ internal fun FloatingToolStatusBar(
                 )
             } else {
                 val (icon, tint) = when {
-                    isDone -> Icons.Default.CheckCircle to ToolCheckColor
-                    isFailed -> Icons.Default.Error to ToolErrorColor
-                    isCancelled -> Icons.Default.Close to ToolCancelColor
-                    else -> Icons.Default.Build to MaterialTheme.colorScheme.onSurfaceVariant
+                    isDone -> com.omegabot.ui.icons.Lx.CheckCircle to ToolCheckColor
+                    isFailed -> com.omegabot.ui.icons.Lx.Error to ToolErrorColor
+                    isCancelled -> com.omegabot.ui.icons.Lx.Close to ToolCancelColor
+                    else -> com.omegabot.ui.icons.Lx.Build to MaterialTheme.colorScheme.onSurfaceVariant
                 }
                 Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(15.dp))
             }
@@ -1186,7 +1186,7 @@ internal fun FloatingToolStatusBar(
                 DropdownMenu(expanded = showBarMenu, onDismissRequest = { showBarMenu = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.appearance_tool_preview_title)) },
-                        trailingIcon = { if (previewEnabled) Icon(Icons.Default.Check, contentDescription = null) },
+                        trailingIcon = { if (previewEnabled) Icon(com.omegabot.ui.icons.Lx.Check, contentDescription = null) },
                         onClick = {
                             showBarMenu = false
                             setToolPreview(!previewEnabled)
@@ -1202,7 +1202,7 @@ internal fun FloatingToolStatusBar(
                     horizontalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     Icon(
-                        Icons.Default.ChevronLeft,
+                        com.omegabot.ui.icons.Lx.ChevronLeft,
                         contentDescription = "Previous",
                         tint = if (currentIndex > 0) MaterialTheme.colorScheme.onSurface
                                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
@@ -1245,7 +1245,7 @@ internal fun FloatingToolStatusBar(
                         },
                     )
                     Icon(
-                        Icons.Default.ChevronRight,
+                        com.omegabot.ui.icons.Lx.ChevronRight,
                         contentDescription = "Next",
                         tint = if (currentIndex < toolBlocks.lastIndex) MaterialTheme.colorScheme.onSurface
                                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
@@ -1341,7 +1341,7 @@ internal fun ThinkingLevelPicker(
     // up-arrow, signalling "your setting is higher, this model caps here".
     val maxAvailable = availableLevels.lastOrNull { it != ThinkingLevel.OFF }
     val isClamped = current.isEnabled && maxAvailable != null && current.rank > maxAvailable.rank
-    val clampOrange = com.omegabot.ui.OmegaTokens.warn
+    val clampOrange = Color(0xFFFF9500)
     Row(
         modifier = Modifier
             .background(
@@ -1388,7 +1388,7 @@ internal fun ThinkingLevelPicker(
                 )
                 if (isClampedHighlight) {
                     Icon(
-                        imageVector = Icons.Default.KeyboardArrowUp,
+                        imageVector = com.omegabot.ui.icons.Lx.KeyboardArrowUp,
                         contentDescription = null,
                         tint = fg,
                         modifier = Modifier.size(12.dp),

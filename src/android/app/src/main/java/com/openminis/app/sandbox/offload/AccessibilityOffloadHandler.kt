@@ -194,9 +194,32 @@ First-run: enable "Omega" under Settings → Accessibility, then `service ping`.
         // return. Does NOT touch the per-message tool name / running
         // flag — those stay owned by ChatViewModel so the overlay's
         // tool-icon and indeterminate progress are not affected.
+        // [omegabot 1.0.3] Chinese step text for the notification / live views.
         com.openminis.app.service.SessionActivityTracker.updateToolStatus(
-            statusForSubAction(sub, args.positional.getOrNull(1), args),
+            com.omegabot.core.OmegaActivity.describeA11y(sub, args.positional.getOrNull(1), args.positional.getOrNull(2)),
         )
+        val omegaResult = omegaDispatch(sub, args, request)
+        // [omegabot 1.0.3] Visibility + human handoff: record the action (with tap point for the
+        // thumbnail highlight), then check the screen for a verification / blocking dialog. A hit
+        // pauses this tool call until the user handles it in the handoff sheet.
+        if (sub in setOf("tap", "input", "scroll", "gesture", "dialog", "wait")) {
+            runCatching {
+                val verb = args.positional.getOrNull(1)
+                val xy = if (sub == "tap" && (verb == "xy" || verb == "at")) args.positional.getOrNull(2)?.toIntOrNull() to args.positional.getOrNull(3)?.toIntOrNull() else null to null
+                val dm = context.resources.displayMetrics
+                com.omegabot.core.OmegaActivity.action(com.omegabot.core.OmegaActivity.Action(
+                    at = System.currentTimeMillis(), kind = sub,
+                    label = com.omegabot.core.OmegaActivity.describeA11y(sub, verb, args.positional.getOrNull(2)),
+                    x = xy.first, y = xy.second, display = 0, screenW = dm.widthPixels, screenH = dm.heightPixels,
+                ))
+            }
+            val note = runCatching { kotlinx.coroutines.runBlocking { com.omegabot.core.OmegaHandoff.afterAction(context, request.sessionId) } }.getOrNull()
+            if (note != null) return omegaResult.copy(output = omegaResult.output.trimEnd() + "\n" + note + "\n")
+        }
+        return omegaResult
+    }
+
+    private fun omegaDispatch(sub: String, args: OffloadArgs, request: NativeOffloadRequest): NativeOffloadResult {
         return try {
             when (sub) {
                 // [T-android-a11y-helper-mount] Resolve screenshots against the

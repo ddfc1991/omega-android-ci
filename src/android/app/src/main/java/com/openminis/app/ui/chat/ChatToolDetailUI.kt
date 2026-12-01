@@ -327,8 +327,8 @@ internal fun ToolDetailSheet(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        Icons.Default.Close,
-                        contentDescription = "关闭",
+                        com.omegabot.ui.icons.Lx.Close,
+                        contentDescription = "Close",
                         tint = ChatColors.primaryText,
                         modifier = Modifier.size(16.dp),
                     )
@@ -441,11 +441,11 @@ internal fun ToolDetailSheet(
                 ) {
                     Icon(
                         when {
-                            copyDone -> Icons.Default.Check
-                            isAgentTool -> Icons.AutoMirrored.Outlined.Chat
-                            isShellTool -> Icons.Default.Terminal
-                            isBrowserTool -> Icons.Outlined.Public
-                            else -> Icons.Default.ContentCopy
+                            copyDone -> com.omegabot.ui.icons.Lx.Check
+                            isAgentTool -> com.omegabot.ui.icons.Lx.Chat
+                            isShellTool -> com.omegabot.ui.icons.Lx.Terminal
+                            isBrowserTool -> com.omegabot.ui.icons.Lx.Public
+                            else -> com.omegabot.ui.icons.Lx.ContentCopy
                         },
                         contentDescription = when {
                             isAgentTool -> "Open agent conversation"
@@ -578,7 +578,7 @@ internal fun ToolDetailSheet(
                                                 text = linkified,
                                                 fontSize = 13.sp,
                                                 fontFamily = FontFamily.Monospace,
-                                                color = com.omegabot.ui.OmegaTokens.ok,  // iOS .green
+                                                color = Color(0xFF34C759),  // iOS .green
                                                 lineHeight = 18.sp,
                                             )
                                         }
@@ -605,14 +605,14 @@ internal fun ToolDetailSheet(
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Medium,
                                             fontFamily = FontFamily.Monospace,
-                                            color = com.omegabot.ui.OmegaTokens.ok,  // iOS .green
+                                            color = Color(0xFF34C759),  // iOS .green
                                         )
                                         Text(
                                             text = sheetMonitor.formattedMem(),
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Medium,
                                             fontFamily = FontFamily.Monospace,
-                                            color = com.omegabot.ui.OmegaTokens.ok,
+                                            color = Color(0xFF34C759),
                                         )
                                     }
                                 }
@@ -694,9 +694,9 @@ internal fun ToolDetailSheet(
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Icon(
-                                        Icons.Default.EditNote,
+                                        com.omegabot.ui.icons.Lx.EditNote,
                                         contentDescription = null,
-                                        tint = com.omegabot.ui.OmegaTokens.warn,
+                                        tint = Color(0xFFFF9500),
                                         modifier = Modifier.size(12.dp),
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
@@ -824,8 +824,8 @@ internal fun ToolDetailSheet(
                         }
                         EditorCard(
                             title = fileName.ifEmpty { "file" },
-                            icon = if (block.toolName == "file_read") Icons.Default.Description
-                                   else Icons.AutoMirrored.Filled.NoteAdd,
+                            icon = if (block.toolName == "file_read") com.omegabot.ui.icons.Lx.Description
+                                   else com.omegabot.ui.icons.Lx.NoteAdd,
                             iconTint = ChatColors.secondaryText,
                             titleColor = ChatColors.primaryText,
                             sizeColor = ChatColors.tertiaryText,
@@ -916,7 +916,7 @@ internal fun ToolDetailSheet(
                                             fontWeight = FontWeight.SemiBold,
                                             color = Color.White,
                                             modifier = Modifier
-                                                .background(com.omegabot.ui.OmegaTokens.accent, CircleShape)
+                                                .background(Color(0xFF007AFF), CircleShape)
                                                 .padding(horizontal = 10.dp, vertical = 2.dp),
                                         )
                                     }
@@ -1004,7 +1004,7 @@ internal fun ToolDetailSheet(
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Icon(
-                                            Icons.Default.Language,
+                                            com.omegabot.ui.icons.Lx.Language,
                                             contentDescription = null,
                                             tint = ChatColors.tertiaryText,
                                             modifier = Modifier.size(12.dp),
@@ -1048,7 +1048,7 @@ internal fun ToolDetailSheet(
                             "Keywords: $keywords\n\n" else ""
                         EditorCard(
                             title = block.toolName,
-                            icon = Icons.Default.Psychology,
+                            icon = com.omegabot.ui.icons.Lx.Psychology,
                             iconTint = ToolMemoryAccent.copy(alpha = 0.6f),
                             titleColor = ToolMemoryAccent,
                             sizeColor = ToolMemoryAccent.copy(alpha = 0.5f),
@@ -1193,11 +1193,11 @@ internal fun ToolDetailSheet(
                         )
                     } else {
                         val (icon, tint) = when (block.toolStatus) {
-                            ToolBlockStatus.SUCCESS -> Icons.Default.CheckCircle to ToolCheckColor
-                            ToolBlockStatus.FAILED -> Icons.Default.Error to ToolErrorColor
-                            ToolBlockStatus.CANCELLED -> Icons.Default.Cancel to ToolCancelColor
-                            ToolBlockStatus.TIMEOUT -> Icons.Default.Schedule to ToolErrorColor
-                            else -> Icons.Default.CheckCircle to ToolCheckColor
+                            ToolBlockStatus.SUCCESS -> com.omegabot.ui.icons.Lx.CheckCircle to ToolCheckColor
+                            ToolBlockStatus.FAILED -> com.omegabot.ui.icons.Lx.Error to ToolErrorColor
+                            ToolBlockStatus.CANCELLED -> com.omegabot.ui.icons.Lx.Cancel to ToolCancelColor
+                            ToolBlockStatus.TIMEOUT -> com.omegabot.ui.icons.Lx.Schedule to ToolErrorColor
+                            else -> com.omegabot.ui.icons.Lx.CheckCircle to ToolCheckColor
                         }
                         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
                     }
@@ -1278,7 +1278,7 @@ internal fun ToolDetailSheet(
                         modifier = Modifier.size(32.dp),
                     ) {
                         Icon(
-                            Icons.Default.SkipPrevious,
+                            com.omegabot.ui.icons.Lx.SkipPrevious,
                             contentDescription = "Previous",
                             tint = if (currentIdx > 0) ChatColors.primaryText else ChatColors.disabledText,
                             modifier = Modifier.size(22.dp),
@@ -1296,7 +1296,7 @@ internal fun ToolDetailSheet(
                             Box(
                                 modifier = Modifier
                                     .size(7.dp)
-                                    .background(com.omegabot.ui.OmegaTokens.ok, CircleShape),
+                                    .background(Color(0xFF34C759), CircleShape),
                             )
                             Text(
                                 "Live",
@@ -1324,7 +1324,7 @@ internal fun ToolDetailSheet(
                         modifier = Modifier.size(32.dp),
                     ) {
                         Icon(
-                            Icons.Default.SkipNext,
+                            com.omegabot.ui.icons.Lx.SkipNext,
                             contentDescription = "Next",
                             tint = if (currentIdx < toolBlocks.lastIndex) ChatColors.primaryText else ChatColors.disabledText,
                             modifier = Modifier.size(22.dp),
@@ -1621,7 +1621,7 @@ private fun EditorCard(
                     Text(
                         text = if (isStreaming) "($sizeLabel received)" else "($sizeLabel)",
                         fontSize = 11.sp,
-                        color = if (isStreaming) com.omegabot.ui.OmegaTokens.warn.copy(alpha = 0.8f) else sizeColor,
+                        color = if (isStreaming) Color(0xFFFF9500).copy(alpha = 0.8f) else sizeColor,
                     )
                 }
             }

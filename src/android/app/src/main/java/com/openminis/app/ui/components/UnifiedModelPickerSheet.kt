@@ -163,7 +163,7 @@ fun UnifiedModelPickerSheet(
     }
 
     val cardColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    val cardShape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)
+    val cardShape = RoundedCornerShape(14.dp)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -248,7 +248,7 @@ fun UnifiedModelPickerSheet(
                         label = null,
                         leadingIcon = {
                             Icon(
-                                Icons.Default.Search,
+                                com.omegabot.ui.icons.Lx.Search,
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -258,7 +258,7 @@ fun UnifiedModelPickerSheet(
                             if (searchText.isNotEmpty()) {
                                 IconButton(onClick = { searchText = "" }) {
                                     Icon(
-                                        Icons.Default.Close,
+                                        com.omegabot.ui.icons.Lx.Close,
                                         contentDescription = stringResource(R.string.model_picker_search_clear),
                                         modifier = Modifier.size(18.dp),
                                     )
@@ -344,18 +344,18 @@ fun UnifiedModelPickerSheet(
                                     selectedId == null ||
                                         boundGroup.memberEntryIds.contains(selectedId)
                                 Icon(
-                                    if (groupSelected) Icons.Default.CheckCircle
-                                    else Icons.Default.RadioButtonUnchecked,
+                                    if (groupSelected) com.omegabot.ui.icons.Lx.CheckCircle
+                                    else com.omegabot.ui.icons.Lx.RadioButtonUnchecked,
                                     contentDescription = null,
-                                    tint = if (groupSelected) com.omegabot.ui.OmegaTokens.ok
+                                    tint = if (groupSelected) Color(0xFF34C759)
                                     else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
                                     modifier = Modifier.size(22.dp),
                                 )
                                 Spacer(Modifier.width(10.dp))
                                 Icon(
-                                    Icons.Default.Layers,
+                                    com.omegabot.ui.icons.Lx.Layers,
                                     contentDescription = null,
-                                    tint = com.omegabot.ui.OmegaTokens.accent,
+                                    tint = Color(0xFF007AFF),
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Spacer(Modifier.width(10.dp))
@@ -377,7 +377,7 @@ fun UnifiedModelPickerSheet(
                                                 .padding(horizontal = 5.dp, vertical = 1.dp),
                                         ) {
                                             Icon(
-                                                Icons.Default.ArrowCircleDown,
+                                                com.omegabot.ui.icons.Lx.ArrowCircleDown,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(9.dp),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
@@ -420,8 +420,8 @@ fun UnifiedModelPickerSheet(
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Icon(
-                                        if (groupExpanded) Icons.Default.KeyboardArrowUp
-                                        else Icons.Default.KeyboardArrowDown,
+                                        if (groupExpanded) com.omegabot.ui.icons.Lx.KeyboardArrowUp
+                                        else com.omegabot.ui.icons.Lx.KeyboardArrowDown,
                                         contentDescription = null,
                                         modifier = Modifier.size(16.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -738,8 +738,8 @@ fun UnifiedModelPickerSheet(
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Icon(
-                                        if (collapsed) Icons.Default.KeyboardArrowDown
-                                        else Icons.Default.KeyboardArrowUp,
+                                        if (collapsed) com.omegabot.ui.icons.Lx.KeyboardArrowDown
+                                        else com.omegabot.ui.icons.Lx.KeyboardArrowUp,
                                         contentDescription = null,
                                         modifier = Modifier.size(16.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -816,7 +816,7 @@ fun UnifiedModelPickerSheet(
                                             modifier = Modifier.size(32.dp),
                                         ) {
                                             Icon(
-                                                Icons.Outlined.Bolt,
+                                                com.omegabot.ui.icons.Lx.Bolt,
                                                 contentDescription = stringResource(R.string.quicktest_button),
                                                 tint = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.size(18.dp),
@@ -869,9 +869,9 @@ private fun PickerSectionHeader(
 @Composable
 private fun SelectionMark(selected: Boolean) {
     Icon(
-        if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+        if (selected) com.omegabot.ui.icons.Lx.CheckCircle else com.omegabot.ui.icons.Lx.RadioButtonUnchecked,
         contentDescription = null,
-        tint = if (selected) com.omegabot.ui.OmegaTokens.accent
+        tint = if (selected) Color(0xFF007AFF)
         else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
         modifier = Modifier.size(20.dp),
     )

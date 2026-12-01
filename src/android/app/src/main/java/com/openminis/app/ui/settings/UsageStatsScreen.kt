@@ -602,7 +602,7 @@ private fun GroupRow(g: UsageGroup, reportTotal: Long, byModel: Boolean, merged:
                 Spacer(Modifier.width(4.dp))
                 Text(UsageDisplay.percent(share), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Icon(
-                    if (expanded) Icons.Default.ExpandMore else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    if (expanded) com.omegabot.ui.icons.Lx.ExpandMore else com.omegabot.ui.icons.Lx.KeyboardArrowRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                 )
@@ -659,7 +659,7 @@ private fun OtherRow(count: Int, value: Long, reportTotal: Long, open: Boolean, 
                 Spacer(Modifier.width(4.dp))
                 Text(UsageDisplay.percent(share), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Icon(
-                    if (open) Icons.Default.ExpandMore else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    if (open) com.omegabot.ui.icons.Lx.ExpandMore else com.omegabot.ui.icons.Lx.KeyboardArrowRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                 )

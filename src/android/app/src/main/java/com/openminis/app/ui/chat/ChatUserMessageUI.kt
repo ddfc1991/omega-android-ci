@@ -387,7 +387,7 @@ internal fun UserMessageBubble(
                     ) {
                         val textColor = if (isQueued) secondaryTextColor else MaterialTheme.colorScheme.onSurface
                         val bubbleBg = if (isQueued) Color.Transparent else userBubbleColor
-                        val shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card)
+                        val shape = RoundedCornerShape(18.dp)
                         val dashedStroke = if (isQueued) {
                             Modifier.drawBehind {
                                 val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
@@ -459,9 +459,9 @@ internal fun UserMessageBubble(
                                 modifier = Modifier.size(44.dp),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.Cancel,
+                                    imageVector = com.omegabot.ui.icons.Lx.Cancel,
                                     contentDescription = "Withdraw queued message",
-                                    tint = com.omegabot.ui.OmegaTokens.bad,
+                                    tint = Color(0xFFFF3B30),
                                     modifier = Modifier.size(24.dp),
                                 )
                             }
@@ -499,7 +499,7 @@ internal fun UserMessageBubble(
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.chat_longpress_copy)) },
                     onClick = { showMenu = false; onCopy() },
-                    leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    leadingIcon = { Icon(com.omegabot.ui.icons.Lx.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 )
                 // T119: while the model is generating, hide every action that
                 // would mutate the in-flight turn. Retry truncates history and
@@ -509,7 +509,7 @@ internal fun UserMessageBubble(
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.chat_longpress_retry)) },
                         onClick = { showMenu = false; onRetry() },
-                        leadingIcon = { Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        leadingIcon = { Icon(com.omegabot.ui.icons.Lx.Refresh, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     )
                 }
                 // T187: Edit replaces the original turn with edited text. Same
@@ -518,7 +518,7 @@ internal fun UserMessageBubble(
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.chat_longpress_edit)) },
                         onClick = { showMenu = false; onEdit() },
-                        leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        leadingIcon = { Icon(com.omegabot.ui.icons.Lx.Edit, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     )
                 }
                 // [T-in-chat-search] Beside the reading actions (iOS user menu).
@@ -526,7 +526,7 @@ internal fun UserMessageBubble(
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.chat_search_in_chat)) },
                         onClick = { showMenu = false; onSearchInChat() },
-                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        leadingIcon = { Icon(com.omegabot.ui.icons.Lx.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     )
                 }
                 // [T-multi-select-share] Copy / Retry / Edit, a divider, then Share
@@ -537,7 +537,7 @@ internal fun UserMessageBubble(
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.chat_share_share_chat)) },
                         onClick = { showMenu = false; onShareChat() },
-                        leadingIcon = { Icon(Icons.Outlined.IosShare, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        leadingIcon = { Icon(com.omegabot.ui.icons.Lx.IosShare, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     )
                     if (onDeleteFromHere != null || onCompactAbove != null) MinisMenuDivider()
                 }
@@ -558,7 +558,7 @@ internal fun UserMessageBubble(
                         onClick = { showMenu = false; onDeleteFromHere() },
                         leadingIcon = {
                             Icon(
-                                Icons.Default.Delete,
+                                com.omegabot.ui.icons.Lx.Delete,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.size(18.dp),
@@ -585,7 +585,7 @@ internal fun UserMessageBubble(
                         onClick = { showMenu = false; onCompactAbove() },
                         leadingIcon = {
                             Icon(
-                                Icons.Default.Compress,
+                                com.omegabot.ui.icons.Lx.Compress,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.size(18.dp),
@@ -721,13 +721,13 @@ private fun FileAttachmentTile(
 private fun fileIconFor(fileName: String): androidx.compose.ui.graphics.vector.ImageVector {
     val ext = fileName.substringAfterLast('.', "").lowercase()
     return when (ext) {
-        "pdf" -> Icons.Default.PictureAsPdf
-        "doc", "docx", "pages" -> Icons.AutoMirrored.Filled.Article
-        "txt", "log", "csv", "md", "markdown" -> Icons.AutoMirrored.Filled.Article
-        "mp4", "mov", "avi", "mkv" -> Icons.Default.VideoFile
-        "mp3", "wav", "m4a", "aac" -> Icons.Default.AudioFile
-        "zip", "tar", "gz", "7z" -> Icons.Default.FolderZip
-        else -> Icons.AutoMirrored.Filled.InsertDriveFile
+        "pdf" -> com.omegabot.ui.icons.Lx.PictureAsPdf
+        "doc", "docx", "pages" -> com.omegabot.ui.icons.Lx.Article
+        "txt", "log", "csv", "md", "markdown" -> com.omegabot.ui.icons.Lx.Article
+        "mp4", "mov", "avi", "mkv" -> com.omegabot.ui.icons.Lx.VideoFile
+        "mp3", "wav", "m4a", "aac" -> com.omegabot.ui.icons.Lx.AudioFile
+        "zip", "tar", "gz", "7z" -> com.omegabot.ui.icons.Lx.FolderZip
+        else -> com.omegabot.ui.icons.Lx.InsertDriveFile
     }
 }
 
@@ -775,8 +775,8 @@ private fun ImageGalleryDialog(
                     .padding(8.dp),
             ) {
                 Icon(
-                    androidx.compose.material.icons.Icons.Default.Close,
-                    contentDescription = "关闭",
+                    com.omegabot.ui.icons.Lx.Close,
+                    contentDescription = "Close",
                     tint = Color.White,
                 )
             }

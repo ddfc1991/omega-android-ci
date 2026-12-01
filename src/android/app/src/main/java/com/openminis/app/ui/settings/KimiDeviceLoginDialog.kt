@@ -119,10 +119,10 @@ fun KimiDeviceLoginDialog(
                         )
                         Spacer(Modifier.width(10.dp))
                         Icon(
-                            if (copied) Icons.Default.CheckCircle else Icons.Default.ContentCopy,
+                            if (copied) com.omegabot.ui.icons.Lx.CheckCircle else com.omegabot.ui.icons.Lx.ContentCopy,
                             contentDescription = stringResource(R.string.kimi_login_copy_code),
                             tint = if (copied) {
-                                com.omegabot.ui.OmegaTokens.ok
+                                androidx.compose.ui.graphics.Color(0xFF34C759)
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             },
@@ -145,7 +145,7 @@ fun KimiDeviceLoginDialog(
                         .padding(vertical = 8.dp),
                 ) {
                     Icon(
-                        Icons.Default.OpenInBrowser,
+                        com.omegabot.ui.icons.Lx.OpenInBrowser,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp),

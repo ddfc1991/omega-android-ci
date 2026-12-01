@@ -109,13 +109,12 @@ object MibotSpace {
     val ButtonMin: Dp = 38.dp
 }
 
-/** [omegabot 1.0.3] Aliases of the one radius scale in [com.omegabot.ui.OmegaRadius]. */
 object MibotRadius {
-    val Card: Dp = com.omegabot.ui.OmegaRadius.Card
-    val Row: Dp = com.omegabot.ui.OmegaRadius.Small
-    val Chip: Dp = com.omegabot.ui.OmegaRadius.Chip
-    val CardShape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card)
-    val RowShape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)
+    val Card: Dp = 18.dp
+    val Row: Dp = 12.dp
+    val Chip: Dp = 10.dp
+    val CardShape = RoundedCornerShape(18.dp)
+    val RowShape = RoundedCornerShape(12.dp)
     val Pill = RoundedCornerShape(50)
 }
 
@@ -154,7 +153,8 @@ object MibotTokens {
 
     @Composable
     @ReadOnlyComposable
-    fun hairline(): Color = com.omegabot.ui.LocalOmegaSkin.current.edge.copy(alpha = 0.6f)
+    fun hairline(): Color =
+        if (LocalMibotDark.current) Color.White.copy(alpha = 0.09f) else Color(0xFF1B1D22).copy(alpha = 0.08f)
 
     /**
      * [fork/frost] Flat card fill for places that can't blur (row strips,
@@ -164,7 +164,7 @@ object MibotTokens {
      */
     @Composable
     @ReadOnlyComposable
-    fun card(): Color = FrostTokens.flat(LocalMibotDark.current)
+    fun card(): Color = com.omegabot.ui.hqFill(com.omegabot.ui.LocalOmegaSkin.current)
 
     /** Muted tint for every line icon in rows (one consistent colour, no multicolour). */
     @Composable
@@ -174,29 +174,29 @@ object MibotTokens {
     /** Neutral tile behind grid icons. */
     @Composable
     @ReadOnlyComposable
-    fun tile(): Color = if (LocalMibotDark.current) Color.White.copy(alpha = 0.07f) else Color(0x0F1B1D22)
+    fun tile(): Color = com.omegabot.ui.hqFill2(com.omegabot.ui.LocalOmegaSkin.current)
 
     /** Field fill inside cards. */
     @Composable
     @ReadOnlyComposable
-    fun field(): Color = if (LocalMibotDark.current) Color.White.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.55f)
+    fun field(): Color = com.omegabot.ui.hqFill2(com.omegabot.ui.LocalOmegaSkin.current)
 
     @Composable
     @ReadOnlyComposable
-    fun okColor(): Color = com.omegabot.ui.LocalOmegaSkin.current.ok
+    fun okColor(): Color = if (LocalMibotDark.current) com.openminis.app.ui.theme.MibotPalette.SuccessDark else com.openminis.app.ui.theme.MibotPalette.SuccessLight
 
     @Composable
     @ReadOnlyComposable
-    fun warnColor(): Color = com.omegabot.ui.LocalOmegaSkin.current.warn
+    fun warnColor(): Color = if (LocalMibotDark.current) com.openminis.app.ui.theme.MibotPalette.WarnDark else com.openminis.app.ui.theme.MibotPalette.WarnLight
 
     @Composable
     @ReadOnlyComposable
-    fun errColor(): Color = com.omegabot.ui.LocalOmegaSkin.current.bad
+    fun errColor(): Color = if (LocalMibotDark.current) com.openminis.app.ui.theme.MibotPalette.ErrorDark else com.openminis.app.ui.theme.MibotPalette.ErrorLight
 
     /** [fork/mibot-v5] Secondary (tonal glass) button / chip fill. */
     @Composable
     @ReadOnlyComposable
-    fun tonal(): Color = FrostTokens.flat(LocalMibotDark.current)
+    fun tonal(): Color = com.omegabot.ui.hqFill2(com.omegabot.ui.LocalOmegaSkin.current)
 
     /** [fork/mibot-v5] Selected chip fill: a faint accent wash, never a solid block. */
     @Composable
@@ -209,7 +209,11 @@ object MibotTokens {
     fun accent(): Color = MaterialTheme.colorScheme.primary
 }
 
-/** Page frame: transparent scaffold over the shared backdrop + Mibot top bar. */
+/**
+ * Page frame. [omegabot 1.0.3] Every legacy page now renders on the HQ canvas with the
+ * HQ glass pill top bar (back circle · centred title · actions), so deep settings
+ * pages match the Omega pages without each one being rewritten.
+ */
 @Composable
 fun MibotScaffold(
     title: String,
@@ -219,16 +223,12 @@ fun MibotScaffold(
     bottomPadding: Dp = 24.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Scaffold(
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onBackground,
-        topBar = { MibotTopBar(title, onBack, actions) },
-        contentWindowInsets = WindowInsets(0),
-    ) { padding ->
+    val skin = com.omegabot.ui.LocalOmegaSkin.current
+    Column(Modifier.fillMaxSize().background(skin.bg)) {
+        MibotTopBar(title, onBack, actions)
         Column(
             Modifier
                 .fillMaxSize()
-                .padding(padding)
                 .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(bottom = bottomPadding),
@@ -237,33 +237,30 @@ fun MibotScaffold(
     }
 }
 
-/**
- * [omegabot 1.0.3] Same bar as every Omega page (round back button, centred
- * 18sp title, trailing actions): delegates to [com.omegabot.ui.OmegaBar].
- */
+/** HQ pushed-page bar (glass pill title, round back button). */
 @Composable
 fun MibotTopBar(title: String, onBack: (() -> Unit)?, actions: @Composable RowScope.() -> Unit = {}) {
-    com.omegabot.ui.OmegaBar(title = title, onBack = onBack, actions = actions)
+    com.omegabot.ui.HqTopBar(title = title, onBack = onBack, trailing = { actions() })
 }
 
-/** Large left-aligned page title for top-level tabs. */
+/** Large left-aligned page title (HQ large title; lighter weight, consistent 20dp gutter). */
 @Composable
 fun MibotPageTitle(title: String, subtitle: String? = null) {
+    val skin = com.omegabot.ui.LocalOmegaSkin.current
     Column(
         Modifier
             .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(start = MibotSpace.XL, end = MibotSpace.XL, top = MibotSpace.L, bottom = MibotSpace.S),
+            .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 8.dp),
     ) {
-        // [omegabot 1.0.3] Same large title as the Omega tab roots.
-        Text(title, style = com.omegabot.ui.OmegaType.Hero, color = MaterialTheme.colorScheme.onBackground)
+        Text(title, style = com.omegabot.ui.HqType.Large, color = skin.ink)
         if (subtitle != null) {
             Spacer(Modifier.height(MibotSpace.XS))
-            Text(subtitle, fontSize = MibotType.Secondary, lineHeight = MibotType.SecondaryLine, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(subtitle, style = com.omegabot.ui.HqType.Sub, color = skin.ink2)
         }
     }
 }
 
-/** Frosted rounded card with a hairline border. */
+/** HQ card: soft raised fill, no border, no frost. */
 @Composable
 fun MibotCard(
     modifier: Modifier = Modifier,
@@ -271,61 +268,45 @@ fun MibotCard(
     padding: PaddingValues = PaddingValues(0.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val skin = com.omegabot.ui.LocalOmegaSkin.current
     Column(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = MibotTokens.ScreenPadding)
-            .frosted(MibotTokens.CardShape, elevation = 1.dp)
+            .padding(horizontal = 16.dp)
+            .clip(com.omegabot.ui.Hq.GroupShape)
+            .background(com.omegabot.ui.hqFill(skin))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(padding),
         content = content,
     )
 }
 
-/** Section label above a card, with an optional trailing action ("管理 ›"). */
+/** Section label above a card (HQ section style), with an optional trailing action. */
 @Composable
 fun MibotSectionHeader(text: String, actionLabel: String? = null, onAction: (() -> Unit)? = null) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = MibotSpace.Screen + MibotSpace.M, end = MibotSpace.Screen + MibotSpace.S, top = MibotSpace.L, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text,
-            modifier = Modifier.weight(1f),
-            fontSize = MibotType.Section,
-            fontWeight = MibotType.Semi,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (actionLabel != null && onAction != null) {
-            Text(
-                "$actionLabel ›",
-                modifier = Modifier.clickable(onClick = onAction),
-                fontSize = MibotType.Section,
-                color = MibotTokens.accent(),
-            )
-        }
-    }
+    com.omegabot.ui.HqSection(text, action = actionLabel, onAction = onAction)
 }
 
 /**
- * [fork/mibot-v4] Icon chip. Every icon is drawn from the refined line set
- * (Material vectors are mapped by name) in ONE muted tint — no multicolour.
- * [filled] = a neutral frosted tile (apps grid); otherwise the bare glyph
- * (list rows). [color] is kept for source compatibility and ignored.
+ * Icon chip. [omegabot 1.0.3] List rows get a low-saturation tinted square tile with a
+ * white line icon (HQ settings style); [filled] grid tiles keep the neutral fill.
  */
 @Composable
 fun IconChip(icon: ImageVector, color: Color, size: Dp = MibotIcon.RowChip, filled: Boolean = false, iconSize: Dp = if (filled) MibotIcon.Standard else MibotIcon.Standard) {
-    val tint = if (filled) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f) else MibotTokens.iconTint()
+    val skin = com.omegabot.ui.LocalOmegaSkin.current
     val line = MibotIcons.lineFor(icon)
+    if (!filled) {
+        val tile = if (size > 30.dp) 30.dp else size
+        Box(Modifier.size(tile).clip(RoundedCornerShape(tile * 0.28f)).background(color.copy(alpha = 0.92f)), contentAlignment = Alignment.Center) {
+            if (line != null) Glyph(line, size = tile * 0.58f, tint = Color.White)
+            else Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(tile * 0.58f))
+        }
+        return
+    }
     val shape = RoundedCornerShape(size * 0.3f)
-    Box(
-        Modifier
-            .size(if (filled) size else if (size > 28.dp) 28.dp else size)
-            .then(if (filled) Modifier.clip(shape).background(MibotTokens.tile()).border(0.5.dp, MibotTokens.hairline(), shape) else Modifier),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (line != null) Glyph(line, size = iconSize, tint = tint)
-        else Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(iconSize))
+    Box(Modifier.size(size).clip(shape).background(com.omegabot.ui.hqFill2(skin)), contentAlignment = Alignment.Center) {
+        if (line != null) Glyph(line, size = iconSize, tint = skin.ink)
+        else Icon(icon, contentDescription = null, tint = skin.ink, modifier = Modifier.size(iconSize))
     }
 }
 
@@ -446,37 +427,13 @@ fun StatusChip(text: String, kind: ChipKind) {
     )
 }
 
-/**
- * [fork/mibot-v5] Capsule button. Filled accent = the ONE main action on a
- * screen; [tonal] = secondary, a neutral frosted-glass capsule with a hairline
- * and ink text (high contrast in both themes, no tinted text on tinted fill).
- */
+/** Capsule button: filled accent = the one main action; [tonal] = secondary soft fill (HqButton). */
 @Composable
 fun MibotButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, tonal: Boolean = false, compact: Boolean = false) {
-    val accent = MibotTokens.accent()
-    val bg = when {
-        !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
-        tonal -> MibotTokens.tonal()
-        else -> accent
-    }
-    val fg = when {
-        !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-        tonal -> MaterialTheme.colorScheme.onSurface
-        else -> MaterialTheme.colorScheme.onPrimary
-    }
-    Box(
-        modifier
-            .heightIn(min = if (compact) MibotSpace.S else MibotSpace.ButtonMin)
-            .then(
-                if (tonal && enabled) Modifier.frosted(MibotRadius.Pill)
-                else Modifier.clip(MibotRadius.Pill).background(bg),
-            )
-            .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = if (compact) MibotSpace.M else MibotSpace.L, vertical = if (compact) MibotSpace.XS else MibotSpace.S),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text, color = fg, fontSize = if (compact) MibotType.Caption else MibotType.Button, fontWeight = MibotType.Semi, maxLines = 1)
-    }
+    com.omegabot.ui.HqButton(
+        text, modifier, kind = if (tonal) com.omegabot.ui.HqButtonKind.SECONDARY else com.omegabot.ui.HqButtonKind.PRIMARY,
+        enabled = enabled, onClick = onClick,
+    )
 }
 
 /** Plain caption text under a card. */

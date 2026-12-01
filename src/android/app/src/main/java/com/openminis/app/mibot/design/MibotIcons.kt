@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 
 /** One line icon: path data on a 24x24 grid. */
 class LineGlyph(val id: String, val paths: List<String>) {
-    val outline: ImageVector by lazy { build(1.6f, fill = false) }
+    val outline: ImageVector by lazy { build(com.omegabot.ui.icons.LX_STROKE, fill = false) }
     val bold: ImageVector by lazy { build(1.95f, fill = false) }
     val fill: ImageVector by lazy { build(0f, fill = true) }
 

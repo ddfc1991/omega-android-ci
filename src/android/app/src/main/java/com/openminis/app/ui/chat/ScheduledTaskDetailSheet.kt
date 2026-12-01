@@ -87,8 +87,8 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-private val StatusGreen = com.omegabot.ui.OmegaTokens.ok
-private val StatusRed = com.omegabot.ui.OmegaTokens.bad
+private val StatusGreen = Color(0xFF34C759)
+private val StatusRed = Color(0xFFFF3B30)
 
 /**
  * [T-scheduled-task-detail] The page a scheduled-task card opens: the task's
@@ -166,7 +166,7 @@ internal fun ScheduledTaskDetailSheet(
             // Nav bar: close on the left, centred title.
             Box(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 16.dp)) {
                 IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterStart)) {
-                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.scheduled_detail_close), tint = ChatColors.primaryText)
+                    Icon(com.omegabot.ui.icons.Lx.Close, contentDescription = stringResource(R.string.scheduled_detail_close), tint = ChatColors.primaryText)
                 }
                 Text(
                     stringResource(R.string.scheduled_detail_title),
@@ -212,14 +212,14 @@ internal fun ScheduledTaskDetailSheet(
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (task != null && task.enabled) {
                         ActionCardButton(
-                            icon = Icons.Outlined.EventBusy,
+                            icon = com.omegabot.ui.icons.Lx.EventBusy,
                             label = stringResource(R.string.scheduled_card_cancel),
                             color = StatusRed,
                             onClick = { confirmingCancel = true },
                         )
                     }
                     ActionCardButton(
-                        icon = Icons.Outlined.ContentCopy,
+                        icon = com.omegabot.ui.icons.Lx.ContentCopy,
                         label = stringResource(R.string.scheduled_detail_copy_prompt),
                         color = ChatColors.primaryText,
                         onClick = { copy(context, prompt) },
@@ -263,7 +263,7 @@ private fun ActionCardButton(icon: ImageVector, label: String, color: Color, onC
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+            .clip(RoundedCornerShape(14.dp))
             .background(ChatColors.secondaryBg)
             .clickable(onClick = onClick)
             .padding(vertical = 12.dp),
@@ -281,7 +281,7 @@ private fun SectionCard(title: String? = null, badge: String? = null, content: @
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+            .clip(RoundedCornerShape(14.dp))
             .background(ChatColors.secondaryBg)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -319,7 +319,7 @@ private fun HeaderCard(name: String, trigger: String?, status: Status) {
                     .border(0.8.dp, ScheduledAccent.copy(alpha = 0.25f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Default.Schedule, contentDescription = null, tint = ScheduledAccent, modifier = Modifier.size(22.dp))
+                Icon(com.omegabot.ui.icons.Lx.Schedule, contentDescription = null, tint = ScheduledAccent, modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -493,7 +493,7 @@ private fun PromptCard(prompt: String) {
             )
             IconButton(onClick = { copy(context, prompt) }, modifier = Modifier.size(32.dp)) {
                 Icon(
-                    Icons.Default.ContentCopy,
+                    com.omegabot.ui.icons.Lx.ContentCopy,
                     contentDescription = stringResource(R.string.scheduled_detail_copy_prompt),
                     tint = ChatColors.secondaryText,
                     modifier = Modifier.size(16.dp),
@@ -540,8 +540,8 @@ private fun HistoryCard(rows: List<ScheduledTaskDetailModel.FireRow>) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 when (row.state) {
-                    FireState.OK -> Icon(Icons.Default.CheckCircle, null, tint = StatusGreen, modifier = Modifier.size(16.dp))
-                    FireState.FAILED -> Icon(Icons.Default.Error, null, tint = StatusRed, modifier = Modifier.size(16.dp))
+                    FireState.OK -> Icon(com.omegabot.ui.icons.Lx.CheckCircle, null, tint = StatusGreen, modifier = Modifier.size(16.dp))
+                    FireState.FAILED -> Icon(com.omegabot.ui.icons.Lx.Error, null, tint = StatusRed, modifier = Modifier.size(16.dp))
                     FireState.RUNNING -> Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) { PulsingDot(ScheduledAccent) }
                 }
                 Spacer(Modifier.width(10.dp))
@@ -571,7 +571,7 @@ private fun HistoryCard(rows: List<ScheduledTaskDetailModel.FireRow>) {
                 }
                 if (opens) {
                     Icon(
-                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        com.omegabot.ui.icons.Lx.KeyboardArrowRight,
                         contentDescription = stringResource(R.string.scheduled_detail_open_chat),
                         tint = ChatColors.secondaryText,
                         modifier = Modifier.size(18.dp),

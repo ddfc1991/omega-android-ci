@@ -117,9 +117,9 @@ internal fun helperAccent(): Color = if (ChatColors.isDark) HelperAccentDark els
 /** Static mid-tone for non-composable call sites (tool colour map). */
 val HelperAccentStatic = Color(0xFF8B6CF6)
 
-internal val HelperStatusGreen = com.omegabot.ui.OmegaTokens.ok
-internal val HelperStatusYellow = com.omegabot.ui.OmegaTokens.warn
-internal val HelperStatusRed = com.omegabot.ui.OmegaTokens.bad
+internal val HelperStatusGreen = Color(0xFF34C759)
+internal val HelperStatusYellow = Color(0xFFFFCC00)
+internal val HelperStatusRed = Color(0xFFFF3B30)
 
 /** What an agent block's content currently says, in structured form. */
 internal sealed class HelperPhase {
@@ -350,7 +350,7 @@ internal fun HelperControlRow(text: String, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Icon(
-            Icons.Default.Groups,
+            com.omegabot.ui.icons.Lx.Groups,
             contentDescription = null,
             tint = ChatColors.tertiaryText,
             modifier = Modifier.size(11.dp),
@@ -488,17 +488,17 @@ internal fun helperStatusColor(status: String): Color = when (status) {
  * colour: the outcome is unknown, not bad.
  */
 internal fun helperStatusGlyph(status: String): ImageVector = when (status) {
-    "completed" -> Icons.Default.Check
+    "completed" -> com.omegabot.ui.icons.Lx.Check
     "failed", "rejected", "cancelled", "timeout", "interrupted",
-    HelperRunner.NO_DELIVERABLE -> Icons.Default.PriorityHigh
-    else -> Icons.AutoMirrored.Filled.HelpOutline
+    HelperRunner.NO_DELIVERABLE -> com.omegabot.ui.icons.Lx.PriorityHigh
+    else -> com.omegabot.ui.icons.Lx.HelpOutline
 }
 
 internal fun helperElapsedLabel(s: Int): String = if (s >= 60) "${s / 60}m ${s % 60}s" else "${s}s"
 
 /** Icon for a child's tool name — the same vocabulary the parent's blocks use. */
 internal fun helperToolIcon(name: String?): ImageVector = when (name) {
-    null, "", "subagent_task", "delegate_task", "agent_status" -> Icons.Default.Groups
+    null, "", "subagent_task", "delegate_task", "agent_status" -> com.omegabot.ui.icons.Lx.Groups
     else -> toolIconFor(name)
 }
 
@@ -560,7 +560,7 @@ internal fun HelperToolBlock(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        Icons.Default.PlayArrow,
+                        com.omegabot.ui.icons.Lx.PlayArrow,
                         contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier.size(14.dp),
@@ -583,7 +583,7 @@ internal fun HelperToolBlock(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        Icons.Default.Refresh,
+                        com.omegabot.ui.icons.Lx.Refresh,
                         contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier.size(14.dp),
@@ -630,10 +630,10 @@ internal fun HelperToolBlock(
                 // run — the only difference was the word in the second line.
                 // iOS draws `pause.fill` here (HelperBlockView.swift:589).
                 info.phase is HelperPhase.Queued -> Icon(
-                    Icons.Default.Pause, contentDescription = null,
+                    com.omegabot.ui.icons.Lx.Pause, contentDescription = null,
                     tint = accent, modifier = Modifier.size(13.dp),
                 )
-                else -> Icon(Icons.Default.Groups, contentDescription = null, tint = accent, modifier = Modifier.size(13.dp))
+                else -> Icon(com.omegabot.ui.icons.Lx.Groups, contentDescription = null, tint = accent, modifier = Modifier.size(13.dp))
             }
         },
         action = action,
@@ -684,7 +684,7 @@ private fun ThinkingLevelPill(level: ThinkingLevel) {
             .padding(horizontal = 5.dp, vertical = 1.dp),
     ) {
         Icon(
-            Icons.Default.Psychology, contentDescription = null,
+            com.omegabot.ui.icons.Lx.Psychology, contentDescription = null,
             tint = ChatColors.secondaryText, modifier = Modifier.size(9.dp),
         )
         Text(
@@ -735,9 +735,9 @@ private fun HelperSecondLine(info: HelperBlockInfo) {
             // kept showing it.
             if (p.modelGroupUnavailable) {
                 Icon(
-                    Icons.Default.Warning,
+                    com.omegabot.ui.icons.Lx.Warning,
                     contentDescription = stringResource(R.string.agent_pinned_group_unavailable),
-                    tint = com.omegabot.ui.OmegaTokens.warn,
+                    tint = Color(0xFFFFCC00),
                     modifier = Modifier.size(11.dp),
                 )
             }
@@ -749,7 +749,7 @@ private fun HelperSecondLine(info: HelperBlockInfo) {
                 )
             }
             p.elapsedSeconds?.let { Text(helperElapsedLabel(it), fontSize = 11.sp, lineHeight = 12.sp, fontFamily = FontFamily.Monospace, color = ChatColors.tertiaryText, maxLines = 1) }
-            if (p.escalation) Icon(Icons.Default.PriorityHigh, contentDescription = null, tint = com.omegabot.ui.OmegaTokens.warn, modifier = Modifier.size(11.dp))
+            if (p.escalation) Icon(com.omegabot.ui.icons.Lx.PriorityHigh, contentDescription = null, tint = Color(0xFFFF9500), modifier = Modifier.size(11.dp))
         }
     }
 }
@@ -779,7 +779,7 @@ internal fun HelperThumbContent(block: AssistantBlock) {
     // and model line are already ellipsizing. The overlay Box went with it.
     Column(modifier = Modifier.fillMaxSize().padding(5.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            Icon(Icons.Default.Groups, contentDescription = null, tint = accent, modifier = Modifier.size(8.dp))
+            Icon(com.omegabot.ui.icons.Lx.Groups, contentDescription = null, tint = accent, modifier = Modifier.size(8.dp))
             Text(stringResource(R.string.helper_label), fontSize = 6.sp, lineHeight = 7.sp, fontWeight = FontWeight.Bold, color = accent, maxLines = 1)
         }
         Text(info.title, fontSize = 7.sp, lineHeight = 8.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -823,8 +823,8 @@ internal fun HelperThumbContent(block: AssistantBlock) {
                 ) {
                     if (p.modelGroupUnavailable) {
                         Icon(
-                            Icons.Default.Warning, contentDescription = null,
-                            tint = com.omegabot.ui.OmegaTokens.warn.copy(alpha = 0.9f),
+                            com.omegabot.ui.icons.Lx.Warning, contentDescription = null,
+                            tint = Color(0xFFFFCC00).copy(alpha = 0.9f),
                             modifier = Modifier.size(6.dp),
                         )
                     }
@@ -896,11 +896,11 @@ private fun HelperControlDetailContent(block: AssistantBlock, summary: String) {
             .padding(horizontal = 12.dp).padding(top = 12.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        AgentDetailCard(title = summary, icon = Icons.Default.Tune, iconTint = accent)
+        AgentDetailCard(title = summary, icon = com.omegabot.ui.icons.Lx.Tune, iconTint = accent)
         helperControlPayload(block)?.let { payload ->
             AgentDetailCard(
                 title = stringResource(R.string.agent_detail_sent_to_agent),
-                icon = Icons.AutoMirrored.Filled.Send,
+                icon = com.omegabot.ui.icons.Lx.Send,
                 iconTint = accent,
             ) {
                 Text(payload, fontSize = 13.sp, color = ChatColors.primaryText)
@@ -909,7 +909,7 @@ private fun HelperControlDetailContent(block: AssistantBlock, summary: String) {
         block.content.takeIf { it.isNotBlank() }?.let { result ->
             AgentDetailCard(
                 title = stringResource(R.string.agent_detail_result),
-                icon = Icons.Default.CheckCircle,
+                icon = com.omegabot.ui.icons.Lx.CheckCircle,
             ) {
                 Text(
                     result, fontSize = 12.sp, fontFamily = FontFamily.Monospace,
@@ -1116,7 +1116,7 @@ internal fun HelperDetailContent(block: AssistantBlock) {
             }
         }
         AgentDetailCard(
-            title = info.title, icon = Icons.Default.Groups, iconTint = accent,
+            title = info.title, icon = com.omegabot.ui.icons.Lx.Groups, iconTint = accent,
             trailing = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     when (val p = info.phase) {
@@ -1209,7 +1209,7 @@ internal fun HelperDetailContent(block: AssistantBlock) {
         (f?.errorDetail)?.let { detail ->
             AgentDetailCard(
                 title = stringResource(R.string.agent_detail_error),
-                icon = Icons.Default.Error,
+                icon = com.omegabot.ui.icons.Lx.Error,
                 iconTint = HelperStatusRed,
             ) {
                 Text(
@@ -1228,7 +1228,7 @@ internal fun HelperDetailContent(block: AssistantBlock) {
         if (isFinished || !info.result.isNullOrEmpty()) {
             AgentDetailCard(
                 title = stringResource(if (isFinished) R.string.agent_detail_result else R.string.agent_detail_last_message),
-                icon = if (isFinished) Icons.Default.CheckCircle else Icons.Default.Groups,
+                icon = if (isFinished) com.omegabot.ui.icons.Lx.CheckCircle else com.omegabot.ui.icons.Lx.Groups,
             ) {
                 val r = info.result
                 if (!r.isNullOrEmpty()) StreamingMarkdownText(content = r, isStreaming = false)
@@ -1310,15 +1310,15 @@ internal fun AgentCallbackCard(callback: AgentCallback, onTap: () -> Unit, modif
     val accent = when (callback.status) {
         "running" -> helperAccent
         "done" -> HelperStatusGreen
-        "cancelled", "timeout" -> com.omegabot.ui.OmegaTokens.warn
+        "cancelled", "timeout" -> Color(0xFFFFCC00)
         else -> HelperStatusRed
     }
     val icon = when {
-        !finished -> Icons.Default.Sync
-        callback.status == "done" -> Icons.Default.CheckCircle
-        callback.status == "cancelled" -> Icons.Default.Cancel
-        callback.status == "timeout" -> Icons.Default.Schedule
-        else -> Icons.Default.Warning
+        !finished -> com.omegabot.ui.icons.Lx.Sync
+        callback.status == "done" -> com.omegabot.ui.icons.Lx.CheckCircle
+        callback.status == "cancelled" -> com.omegabot.ui.icons.Lx.Cancel
+        callback.status == "timeout" -> com.omegabot.ui.icons.Lx.Schedule
+        else -> com.omegabot.ui.icons.Lx.Warning
     }
     val kindLabel = stringResource(if (finished) R.string.agent_callback_result else R.string.agent_callback_progress)
     val headline = if (callback.title.isEmpty()) kindLabel else "$kindLabel · ${callback.title}"
@@ -1333,7 +1333,7 @@ internal fun AgentCallbackCard(callback: AgentCallback, onTap: () -> Unit, modif
             callback.summary?.takeIf { it.isNotEmpty() }?.let { add(it) }
         }
     }.joinToString(" · ")
-    val shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)
+    val shape = RoundedCornerShape(14.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -1360,7 +1360,7 @@ internal fun AgentCallbackCard(callback: AgentCallback, onTap: () -> Unit, modif
             )
             Text(subline, fontSize = 12.sp, lineHeight = 15.sp, color = ChatColors.secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = ChatColors.tertiaryText, modifier = Modifier.size(16.dp))
+        Icon(com.omegabot.ui.icons.Lx.KeyboardArrowRight, contentDescription = null, tint = ChatColors.tertiaryText, modifier = Modifier.size(16.dp))
     }
 }
 
@@ -1418,16 +1418,16 @@ fun AgentTranscriptScreen(sessionId: String, onBack: () -> Unit) {
         containerColor = ChatColors.background,
         contentWindowInsets = WindowInsets(0),
         topBar = {
-            com.omegabot.ui.OmegaAppBar(
+            com.omegabot.ui.HqTopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = ChatColors.background),
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.helper_close), tint = ChatColors.primaryText) }
+                    IconButton(onClick = onBack) { Icon(com.omegabot.ui.icons.Lx.ArrowBack, contentDescription = stringResource(R.string.helper_close), tint = ChatColors.primaryText) }
                 },
                 title = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             if (isStreaming) HelperSpinner(12, 1.8f)
-                            else Icon(Icons.Default.CheckCircle, contentDescription = null, tint = HelperStatusGreen, modifier = Modifier.size(14.dp))
+                            else Icon(com.omegabot.ui.icons.Lx.CheckCircle, contentDescription = null, tint = HelperStatusGreen, modifier = Modifier.size(14.dp))
                             Text(
                                 HelperRunner.childSessionTitle(context, title), fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                                 color = ChatColors.primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -1449,7 +1449,7 @@ fun AgentTranscriptScreen(sessionId: String, onBack: () -> Unit) {
                             job?.let { AgentJobRegistry.cancelSiblings(sessionId, "user-stop-transcript") }
                                 ?: vm.cancelStream()
                         }) {
-                            Icon(Icons.Outlined.StopCircle, contentDescription = stringResource(R.string.helper_stop), tint = HelperStatusRed)
+                            Icon(com.omegabot.ui.icons.Lx.StopCircle, contentDescription = stringResource(R.string.helper_stop), tint = HelperStatusRed)
                         }
                     }
                 },

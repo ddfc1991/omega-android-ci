@@ -94,12 +94,12 @@ internal fun LargeContentBadge(
             .padding(vertical = 4.dp)
             .background(
                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
+                RoundedCornerShape(12.dp),
             )
             .border(
                 0.5.dp,
                 MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
-                RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
+                RoundedCornerShape(12.dp),
             )
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -137,7 +137,7 @@ internal fun LargeContentBadge(
                 modifier = Modifier.padding(0.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Filled.UnfoldMore,
+                    imageVector = com.omegabot.ui.icons.Lx.UnfoldMore,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                 )
@@ -164,7 +164,7 @@ internal fun LargeContentBadge(
                 modifier = Modifier.padding(0.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Filled.IosShare,
+                    imageVector = com.omegabot.ui.icons.Lx.IosShare,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                 )

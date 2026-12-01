@@ -133,7 +133,7 @@ fun InlineAudioPlayer(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)),
+            .clip(RoundedCornerShape(12.dp)),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         if (error != null) {
@@ -167,7 +167,7 @@ fun InlineAudioPlayer(
                             .background(MaterialTheme.colorScheme.primary),
                     ) {
                         Icon(
-                            if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            if (isPlaying) com.omegabot.ui.icons.Lx.Pause else com.omegabot.ui.icons.Lx.PlayArrow,
                             contentDescription = if (isPlaying) "Pause" else "Play",
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(20.dp),
@@ -208,7 +208,7 @@ fun InlineAudioPlayer(
                             modifier = Modifier.size(28.dp),
                         ) {
                             Icon(
-                                Icons.Default.Stop,
+                                com.omegabot.ui.icons.Lx.Stop,
                                 contentDescription = "Stop",
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp),
@@ -245,7 +245,7 @@ fun InlineVideoPlayer(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)),
+            .clip(RoundedCornerShape(12.dp)),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         androidx.compose.ui.viewinterop.AndroidView(
@@ -493,8 +493,8 @@ private fun FullscreenVideoContent(file: File, onDismiss: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 CircleControlButton(
-                    icon = Icons.Default.Close,
-                    contentDescription = "关闭",
+                    icon = com.omegabot.ui.icons.Lx.Close,
+                    contentDescription = "Close",
                     onClick = {
                         try { videoView?.pause() } catch (_: Throwable) {}
                         onDismiss()
@@ -509,7 +509,7 @@ private fun FullscreenVideoContent(file: File, onDismiss: () -> Unit) {
                     modifier = Modifier.weight(1f),
                 )
                 CircleControlButton(
-                    icon = Icons.Default.Share,
+                    icon = com.omegabot.ui.icons.Lx.Share,
                     contentDescription = "Share",
                     onClick = { shareMediaFile(context, file, "video/*") },
                 )
@@ -549,7 +549,7 @@ private fun FullscreenVideoContent(file: File, onDismiss: () -> Unit) {
                     modifier = Modifier.size(40.dp),
                 ) {
                     Icon(
-                        imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                        imageVector = if (isPlaying) com.omegabot.ui.icons.Lx.Pause else com.omegabot.ui.icons.Lx.PlayArrow,
                         contentDescription = if (isPlaying) "Pause" else "Play",
                         tint = Color.White,
                     )

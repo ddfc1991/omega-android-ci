@@ -80,11 +80,11 @@ fun RootfsManagementScreen(
     val groupedBg = MaterialTheme.colorScheme.surfaceContainerLowest
     Scaffold(
         topBar = {
-            com.omegabot.ui.OmegaAppBar(
+            com.omegabot.ui.HqTopAppBar(
                 title = { Text(stringResource(R.string.rootfs_management_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                        Icon(com.omegabot.ui.icons.Lx.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = groupedBg),
@@ -107,7 +107,7 @@ fun RootfsManagementScreen(
                     headlineContent = { Text(stringResource(R.string.rootfs_installed_label)) },
                     trailingContent = {
                         Icon(
-                            if (state.isInstalled) Icons.Filled.CheckCircle else Icons.Filled.Cancel,
+                            if (state.isInstalled) com.omegabot.ui.icons.Lx.CheckCircle else com.omegabot.ui.icons.Lx.Cancel,
                             contentDescription = null,
                             tint = if (state.isInstalled)
                                 MaterialTheme.colorScheme.primary
@@ -156,13 +156,13 @@ fun RootfsManagementScreen(
                         headlineContent = { Text(stringResource(R.string.rootfs_browse_files_label)) },
                         leadingContent = {
                             Icon(
-                                Icons.Filled.Folder,
+                                com.omegabot.ui.icons.Lx.Folder,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                             )
                         },
                         trailingContent = {
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                            Icon(com.omegabot.ui.icons.Lx.KeyboardArrowRight, contentDescription = null)
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -190,7 +190,7 @@ fun RootfsManagementScreen(
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.rootfs_install_label)) },
                         leadingContent = {
-                            Icon(Icons.Filled.Download, contentDescription = null)
+                            Icon(com.omegabot.ui.icons.Lx.Download, contentDescription = null)
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -205,7 +205,7 @@ fun RootfsManagementScreen(
                         headlineContent = { Text(stringResource(R.string.rootfs_reset_label)) },
                         supportingContent = { Text(stringResource(R.string.rootfs_reset_description)) },
                         leadingContent = {
-                            Icon(Icons.Filled.Refresh, contentDescription = null)
+                            Icon(com.omegabot.ui.icons.Lx.Refresh, contentDescription = null)
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -220,7 +220,7 @@ fun RootfsManagementScreen(
                         headlineContent = { Text(stringResource(R.string.rootfs_reset_backup_label)) },
                         supportingContent = { Text(stringResource(R.string.rootfs_reset_backup_description)) },
                         leadingContent = {
-                            Icon(Icons.Filled.Archive, contentDescription = null)
+                            Icon(com.omegabot.ui.icons.Lx.Archive, contentDescription = null)
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -238,7 +238,7 @@ fun RootfsManagementScreen(
                         headlineContent = { Text(stringResource(R.string.rootfs_restore_label)) },
                         supportingContent = { Text(stringResource(R.string.rootfs_restore_description)) },
                         leadingContent = {
-                            Icon(Icons.Filled.Restore, contentDescription = null)
+                            Icon(com.omegabot.ui.icons.Lx.Restore, contentDescription = null)
                         },
                         modifier = Modifier
                             .fillMaxWidth()

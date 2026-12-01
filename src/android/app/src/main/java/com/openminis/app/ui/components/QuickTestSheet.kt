@@ -97,10 +97,10 @@ enum class QuickTestKind {
 
     val icon: ImageVector
         get() = when (this) {
-            TEXT -> Icons.Outlined.TextFields
-            IMAGE_GEN -> Icons.Outlined.Image
-            SPEECH_OUT -> Icons.Outlined.GraphicEq
-            TRANSCRIPTION -> Icons.Outlined.Mic
+            TEXT -> com.omegabot.ui.icons.Lx.TextFields
+            IMAGE_GEN -> com.omegabot.ui.icons.Lx.Image
+            SPEECH_OUT -> com.omegabot.ui.icons.Lx.GraphicEq
+            TRANSCRIPTION -> com.omegabot.ui.icons.Lx.Mic
         }
 }
 
@@ -189,7 +189,7 @@ fun QuickTestSheet(
                     enabled = !isRunning,
                 ) {
                     Icon(
-                        Icons.Filled.Refresh,
+                        com.omegabot.ui.icons.Lx.Refresh,
                         contentDescription = stringResource(R.string.quicktest_run_again),
                     )
                 }
@@ -212,7 +212,7 @@ fun QuickTestSheet(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        Icons.Outlined.Bolt,
+                        com.omegabot.ui.icons.Lx.Bolt,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp),
@@ -249,7 +249,7 @@ private fun TestCard(run: QuickTestRun) {
             .fillMaxWidth()
             .background(
                 MaterialTheme.colorScheme.surfaceContainerLow,
-                RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
+                RoundedCornerShape(12.dp),
             )
             .padding(12.dp),
     ) {
@@ -282,14 +282,14 @@ private fun StatusBadge(run: QuickTestRun) {
             strokeWidth = 2.dp,
         )
         is QuickTestState.Failure -> Icon(
-            Icons.Filled.Cancel,
+            com.omegabot.ui.icons.Lx.Cancel,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.error,
             modifier = Modifier.size(18.dp),
         )
         else -> Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
-                Icons.Filled.CheckCircle,
+                com.omegabot.ui.icons.Lx.CheckCircle,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(18.dp),
@@ -393,7 +393,7 @@ private fun AudioReplyContent(data: ByteArray) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = { if (!isPlaying) play() }) {
             Icon(
-                if (isPlaying) Icons.Outlined.GraphicEq else Icons.Filled.PlayArrow,
+                if (isPlaying) com.omegabot.ui.icons.Lx.GraphicEq else com.omegabot.ui.icons.Lx.PlayArrow,
                 contentDescription = stringResource(
                     if (isPlaying) R.string.quicktest_audio_play else R.string.quicktest_audio_replay,
                 ),

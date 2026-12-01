@@ -109,12 +109,12 @@ fun SettingsScaffold(
                 when {
                     navigation != null -> navigation()
                     onBack != null -> IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                        Icon(com.omegabot.ui.icons.Lx.ArrowBack, contentDescription = "Back")
                     }
                 }
             }
             if (centerTitle) {
-                com.omegabot.ui.OmegaAppBar(
+                CenterAlignedTopAppBar(
                     title = titleSlot,
                     navigationIcon = navigationSlot,
                     actions = { actions?.invoke() },
@@ -123,7 +123,7 @@ fun SettingsScaffold(
                     ),
                 )
             } else {
-                com.omegabot.ui.OmegaAppBar(
+                com.omegabot.ui.HqTopAppBar(
                     title = titleSlot,
                     navigationIcon = navigationSlot,
                     actions = { actions?.invoke() },
@@ -241,7 +241,7 @@ fun SettingsSection(
                 fontSize = com.openminis.app.mibot.design.MibotType.Section,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 28.dp, end = 28.dp, bottom = 6.dp),
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
             )
         } else if (header != null) {
             Text(
@@ -270,12 +270,13 @@ fun SettingsSection(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = if (mibotUi) com.openminis.app.mibot.design.MibotSpace.Screen else 16.dp)
+                .padding(horizontal = 16.dp)
                 .then(
-                    if (mibotUi) Modifier
-                        .frosted(com.openminis.app.mibot.design.MibotRadius.CardShape) // [fork/frost]
+                    if (mibotUi) Modifier // [omegabot 1.0.3] HQ group: soft fill, no frost, no border
+                        .clip(com.omegabot.ui.Hq.GroupShape)
+                        .background(com.omegabot.ui.hqFill(com.omegabot.ui.LocalOmegaSkin.current))
                     else Modifier
-                        .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+                        .clip(RoundedCornerShape(14.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainerLow),
                 ),
             content = content,
@@ -404,7 +405,7 @@ fun SettingsRow(
             } else if (showChevron) {
                 Spacer(Modifier.width(4.dp))
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    imageVector = com.omegabot.ui.icons.Lx.KeyboardArrowRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                     modifier = Modifier.size(20.dp),
@@ -521,7 +522,7 @@ fun SettingsChoiceRow(
                 com.openminis.app.mibot.design.CheckMark(true)
             } else if (selected) {
                 Icon(
-                    Icons.Default.Check,
+                    com.omegabot.ui.icons.Lx.Check,
                     contentDescription = "Selected",
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp),

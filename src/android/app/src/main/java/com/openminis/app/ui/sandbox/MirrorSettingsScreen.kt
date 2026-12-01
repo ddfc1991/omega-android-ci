@@ -90,16 +90,16 @@ enum class MirrorCategory(
 
     val icon: ImageVector
         get() = when (this) {
-            ALPINE -> Icons.Filled.Terrain
-            PIP -> Icons.Filled.Inventory2
-            NPM -> Icons.Outlined.Javascript
+            ALPINE -> com.omegabot.ui.icons.Lx.Terrain
+            PIP -> com.omegabot.ui.icons.Lx.Inventory2
+            NPM -> com.omegabot.ui.icons.Lx.Javascript
         }
 
     val iconColor: Color
         get() = when (this) {
-            ALPINE -> com.omegabot.ui.OmegaTokens.accent
-            PIP -> com.omegabot.ui.OmegaTokens.ok
-            NPM -> com.omegabot.ui.OmegaTokens.bad
+            ALPINE -> Color(0xFF007AFF)
+            PIP -> Color(0xFF34C759)
+            NPM -> Color(0xFFFF3B30)
         }
 }
 
@@ -504,7 +504,7 @@ fun MirrorsSectionView(onNavigate: (MirrorCategory) -> Unit) {
     ListItem(
         headlineContent = { Text(if (vm.isTesting) stringResource(R.string.mirror_test_speed_testing) else stringResource(R.string.mirror_detect_fast_label)) },
         leadingContent = {
-            CircleIconBadge(icon = Icons.Filled.Bolt, tint = com.omegabot.ui.OmegaTokens.warn)
+            CircleIconBadge(icon = com.omegabot.ui.icons.Lx.Bolt, tint = Color(0xFFFF9500))
         },
         modifier = Modifier
             .fillMaxWidth()
@@ -556,7 +556,7 @@ private fun MirrorCategoryRow(category: MirrorCategory, onClick: () -> Unit) {
                     Spacer(Modifier.width(4.dp))
                 }
                 Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    com.omegabot.ui.icons.Lx.KeyboardArrowRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                 )
@@ -594,9 +594,9 @@ private fun CircleIconBadge(icon: ImageVector, tint: Color) {
 @Composable
 private fun LatencyBadge(ms: Int) {
     val color = when {
-        ms < 200 -> com.omegabot.ui.OmegaTokens.ok
-        ms < 500 -> com.omegabot.ui.OmegaTokens.warn
-        else -> com.omegabot.ui.OmegaTokens.bad
+        ms < 200 -> Color(0xFF34C759)
+        ms < 500 -> Color(0xFFFF9500)
+        else -> Color(0xFFFF3B30)
     }
     Box(
         modifier = Modifier
@@ -628,11 +628,11 @@ fun MirrorCategoryDetailScreen(
 
     Scaffold(
         topBar = {
-            com.omegabot.ui.OmegaAppBar(
+            com.omegabot.ui.HqTopAppBar(
                 title = { Text(category.displayName) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.mirror_back))
+                        Icon(com.omegabot.ui.icons.Lx.ArrowBack, contentDescription = stringResource(R.string.mirror_back))
                     }
                 },
             )
@@ -737,7 +737,7 @@ fun MirrorCategoryDetailScreen(
             ListItem(
                 headlineContent = { Text(if (vm.isTesting) stringResource(R.string.mirror_test_speed_testing) else stringResource(R.string.mirror_test_speed_label)) },
                 leadingContent = {
-                    CircleIconBadge(icon = Icons.Filled.Bolt, tint = com.omegabot.ui.OmegaTokens.warn)
+                    CircleIconBadge(icon = com.omegabot.ui.icons.Lx.Bolt, tint = Color(0xFFFF9500))
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -775,7 +775,7 @@ private fun MirrorRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            if (isSelected) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
+            if (isSelected) com.omegabot.ui.icons.Lx.CheckCircle else com.omegabot.ui.icons.Lx.RadioButtonUnchecked,
             contentDescription = null,
             tint = if (isSelected) MaterialTheme.colorScheme.primary
                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),

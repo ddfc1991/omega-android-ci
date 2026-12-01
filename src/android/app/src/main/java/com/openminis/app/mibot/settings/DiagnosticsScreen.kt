@@ -41,14 +41,14 @@ fun DiagnosticsScreen(
         }
         MibotSectionHeader(t("测试与记录", "Tests & records"))
         MibotCard {
-            MibotRow(t("AI 网关体检", "Gateway health check"), t("逐个测试服务商账号", "Test every provider account"), Icons.Outlined.Hub, MibotTokens.Slate, onClick = onGateway, showDivider = true)
-            MibotRow(t("日志", "Logs"), t("应用与代理日志", "App and agent logs"), Icons.Outlined.Description, MibotTokens.Steel, onClick = onLogs, showDivider = true)
-            MibotRow(t("Token 用量", "Token usage"), null, Icons.Outlined.BarChart, MibotTokens.Green, onClick = onUsage, showDivider = true)
-            MibotRow(t("存储占用", "Storage usage"), null, Icons.Outlined.Storage, MibotTokens.Amber, onClick = onStorage)
+            MibotRow(t("AI 网关体检", "Gateway health check"), t("逐个测试服务商账号", "Test every provider account"), com.omegabot.ui.icons.Lx.Hub, MibotTokens.Slate, onClick = onGateway, showDivider = true)
+            MibotRow(t("日志", "Logs"), t("应用与代理日志", "App and agent logs"), com.omegabot.ui.icons.Lx.Description, MibotTokens.Steel, onClick = onLogs, showDivider = true)
+            MibotRow(t("Token 用量", "Token usage"), null, com.omegabot.ui.icons.Lx.BarChart, MibotTokens.Green, onClick = onUsage, showDivider = true)
+            MibotRow(t("存储占用", "Storage usage"), null, com.omegabot.ui.icons.Lx.Storage, MibotTokens.Amber, onClick = onStorage)
         }
         MibotSectionHeader(t("上报", "Report"))
         MibotCard {
-            MibotRow(t("反馈问题", "Report a problem"), t("在 GitHub 打开已填好信息的问题单", "Opens a pre-filled GitHub issue"), Icons.Outlined.BugReport, MibotTokens.Red, onClick = onReportBug)
+            MibotRow(t("反馈问题", "Report a problem"), t("在 GitHub 打开已填好信息的问题单", "Opens a pre-filled GitHub issue"), com.omegabot.ui.icons.Lx.BugReport, MibotTokens.Red, onClick = onReportBug)
         }
     }
 }

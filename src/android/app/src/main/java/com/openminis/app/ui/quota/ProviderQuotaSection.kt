@@ -116,7 +116,7 @@ fun ProviderQuotaSection(instance: ProviderInstance) {
                         modifier = Modifier.size(28.dp),
                     ) {
                         Icon(
-                            Icons.Filled.Refresh,
+                            com.omegabot.ui.icons.Lx.Refresh,
                             contentDescription = stringResource(R.string.quota_refresh),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp),
@@ -130,7 +130,7 @@ fun ProviderQuotaSection(instance: ProviderInstance) {
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+                .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerLow),
         ) {
             SectionContent(st, display)
@@ -182,7 +182,7 @@ private fun ColumnScope.SectionContent(st: QuotaState, display: QuotaInstanceDis
             modifier = rowPadding,
         )
         is QuotaInstanceDisplay.Failed -> Row(verticalAlignment = Alignment.CenterVertically, modifier = rowPadding) {
-            Icon(Icons.Outlined.WarningAmber, null, tint = quotaOrange(), modifier = Modifier.size(16.dp))
+            Icon(com.omegabot.ui.icons.Lx.WarningAmber, null, tint = quotaOrange(), modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
             Text(QuotaText.error(context, display.error), style = MaterialTheme.typography.bodySmall, color = quotaOrange())
         }
@@ -195,7 +195,7 @@ private fun ColumnScope.SectionContent(st: QuotaState, display: QuotaInstanceDis
                     modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp),
                 ) {
                     Icon(
-                        Icons.Filled.Group, null,
+                        com.omegabot.ui.icons.Lx.Group, null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp),
                     )
                     Spacer(Modifier.width(5.dp))
@@ -373,7 +373,7 @@ fun QuotaDetailSheet(
                     } else {
                         IconButton(onClick = { refresh() }) {
                             Icon(
-                                Icons.Filled.Refresh,
+                                com.omegabot.ui.icons.Lx.Refresh,
                                 contentDescription = stringResource(R.string.quota_refresh),
                                 tint = MaterialTheme.colorScheme.primary,
                             )
@@ -459,7 +459,7 @@ private fun SheetSection(header: String?, content: @Composable ColumnScope.() ->
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+                .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerLow),
             content = content,
         )

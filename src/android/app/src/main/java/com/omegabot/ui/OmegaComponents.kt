@@ -67,18 +67,14 @@ import kotlin.math.sin
 // ───────────────────────── Typography ─────────────────────────
 
 object OmegaType {
-    // [omegabot 1.0.4] Getters, not vals: they read OmegaFontState (snapshot
-    // state), so picking a UI font in 外观 restyles every Omega screen at once.
-    // Size scaling (字号) is applied once through LocalDensity in MinisTheme.
-    private val f: FontFamily? get() = OmegaFontState.family
-    val Hero: TextStyle get() = TextStyle(fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.8).sp, fontFamily = f)
-    val Title: TextStyle get() = TextStyle(fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp, fontFamily = f)
-    val Row: TextStyle get() = TextStyle(fontSize = 16.5.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.1).sp, fontFamily = f)
-    val Body: TextStyle get() = TextStyle(fontSize = 15.sp, lineHeight = 21.sp, fontFamily = f)
-    val Caption: TextStyle get() = TextStyle(fontSize = 12.5.sp, lineHeight = 17.sp, fontFamily = f)
-    val Section: TextStyle get() = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, fontFamily = f)
-    val Mono: TextStyle get() = TextStyle(fontSize = 11.5.sp, lineHeight = 15.sp, fontFamily = OmegaFontState.code, letterSpacing = 0.2.sp)
-    val Tab: TextStyle get() = TextStyle(fontSize = 10.5.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = f)
+    val Hero = TextStyle(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.6).sp)
+    val Title = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.4).sp)
+    val Row = TextStyle(fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.1).sp)
+    val Body = TextStyle(fontSize = 15.sp, lineHeight = 21.sp)
+    val Caption = TextStyle(fontSize = 12.5.sp, lineHeight = 17.sp)
+    val Section = TextStyle(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
+    val Mono = TextStyle(fontSize = 11.5.sp, lineHeight = 15.sp, fontFamily = FontFamily.Monospace, letterSpacing = 0.2.sp)
+    val Tab = TextStyle(fontSize = 10.5.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold)
 }
 
 // ───────────────────────── Backdrop ─────────────────────────
@@ -94,7 +90,7 @@ fun OmegaBackdrop(modifier: Modifier = Modifier) {
 }
 
 /** The canvas colour pages draw on: #000 on dark skins, skin bg on light ones. */
-fun omegaCanvasColor(s: OmegaSkin): Color = if (s.dark) Color.Black else s.bg
+fun omegaCanvasColor(s: OmegaSkin): Color = s.bg
 
 // ───────────────────────── Omega core orb ─────────────────────────
 
@@ -134,25 +130,12 @@ private class OrbShader { val shader = RuntimeShader(ORB_AGSL) }
  * layered rotating gradients below.
  */
 @Composable
-fun OmegaOrb(
-    state: OrbState,
-    modifier: Modifier = Modifier,
-    size: Dp = 120.dp,
-    level: Float = 0f,
-    // [omegabot 1.0.4] Mini engine orb: tint by engine state instead of the skin accent,
-    // and a slower / faster breathing period (idle vs running).
-    tintA: Color? = null,
-    tintB: Color? = null,
-    breatheMs: Int = 2600,
-) {
-    val skin = animatedSkin(LocalOmegaSkin.current)
-    val ta by animateColorAsState(tintA ?: skin.accent, tween(400), label = "orbA")
-    val tb by animateColorAsState(tintB ?: skin.accent2, tween(400), label = "orbB")
-    val s = skin.copy(accent = ta, accent2 = tb)
+fun OmegaOrb(state: OrbState, modifier: Modifier = Modifier, size: Dp = 120.dp, level: Float = 0f) {
+    val s = animatedSkin(LocalOmegaSkin.current)
     val reduce = LocalReduceMotion.current
     val t = rememberInfiniteTransition(label = "orb")
     val time by t.animateFloat(0f, 1000f, infiniteRepeatable(tween(if (reduce) 1_000_000_000 else 1_000_000, easing = LinearEasing)), label = "time")
-    val breathe by t.animateFloat(0.94f, 1.04f, infiniteRepeatable(tween(breatheMs.coerceAtLeast(400), easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breathe")
+    val breathe by t.animateFloat(0.94f, 1.04f, infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breathe")
     val energyTarget = when (state) { OrbState.IDLE -> 0.6f; OrbState.THINKING -> 2.4f; OrbState.SPEAKING -> 1.4f; OrbState.ACTING -> 1.8f }
     val energy by animateFloatAsState(energyTarget, spring(stiffness = Spring.StiffnessVeryLow), label = "energy")
     val pulse by animateFloatAsState(if (state == OrbState.SPEAKING) 1f + level.coerceIn(0f, 1f) * 0.12f else 1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium), label = "pulse")
@@ -268,7 +251,7 @@ fun LiveDot(color: Color, modifier: Modifier = Modifier, pulse: Boolean = true, 
 fun GlassCircleButton(icon: ImageVector, contentDescription: String?, modifier: Modifier = Modifier, size: Dp = 40.dp, tint: Color? = null, onClick: () -> Unit) {
     val s = LocalOmegaSkin.current
     Box(
-        modifier.size(size).clip(CircleShape).background(s.glass).border(0.8.dp, s.glassEdge, CircleShape).pressable(onClick = onClick),
+        modifier.size(size).clip(CircleShape).background(hqFill2(s)).pressable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Icon(icon, contentDescription, tint = tint ?: s.ink, modifier = Modifier.size(size * 0.48f)) }
 }
@@ -278,7 +261,7 @@ fun GlassCard(modifier: Modifier = Modifier, shape: RoundedCornerShape = Rounded
     val s = LocalOmegaSkin.current
     Box(
         // [omegabot 1.0.1] Borderless soft surface: fewer lines, one radius (20dp) everywhere.
-        modifier.clip(shape).background(if (s.dark) s.surface.copy(alpha = 0.86f) else Color.White.copy(alpha = 0.92f))
+        modifier.clip(shape).background(hqFill(s))
             .then(if (onClick != null) Modifier.pressable(onClick = onClick) else Modifier),
     ) { content() }
 }
@@ -307,7 +290,7 @@ fun GradientButton(text: String, modifier: Modifier = Modifier, icon: ImageVecto
 
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
-    Text(text.uppercase(), style = OmegaType.Section, color = LocalOmegaSkin.current.ink2, modifier = modifier.padding(start = 4.dp, top = 18.dp, bottom = 8.dp))
+    Text(text, style = OmegaType.Section, color = LocalOmegaSkin.current.ink2, modifier = modifier.padding(start = 8.dp, top = 18.dp, bottom = 8.dp))
 }
 
 /** Slim live "思考流" line: plan › step › tool with a shimmer sweep. */
@@ -356,8 +339,7 @@ fun AutonomyDial(level: Int, onChange: (Int) -> Unit, modifier: Modifier = Modif
 
 // ───────────────────────── Floating glass tab bar ─────────────────────────
 
-/** [omegabot 1.0.4] Tab = label + glyph from the unified icon set (outlined / filled when selected). */
-data class OmegaTabItem(val label: String, val glyph: OmegaGlyphDef)
+data class OmegaTabItem(val label: String, val icon: ImageVector)
 
 /** Floating glass 5-tab bar with a spring-sliding glass indicator. */
 @Composable
@@ -381,7 +363,7 @@ fun OmegaTabBar(items: List<OmegaTabItem>, selected: Int, onSelect: (Int) -> Uni
                     Modifier.weight(1f).fillMaxHeight().pressable { onSelect(i) },
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                 ) {
-                    OmegaGlyph(it.glyph, it.label, tint = col, filled = sel, cutColor = if (s.dark) s.surface else Color.White, size = 22.dp, modifier = Modifier.graphicsLayer { translationY = -lift * 2f; val sc = 1f + 0.08f * lift; scaleX = sc; scaleY = sc })
+                    Icon(it.icon, it.label, tint = col, modifier = Modifier.size(22.dp).graphicsLayer { translationY = -lift * 2f; val sc = 1f + 0.08f * lift; scaleX = sc; scaleY = sc })
                     Spacer(Modifier.height(2.dp))
                     Text(it.label, style = OmegaType.Tab, color = col)
                 }

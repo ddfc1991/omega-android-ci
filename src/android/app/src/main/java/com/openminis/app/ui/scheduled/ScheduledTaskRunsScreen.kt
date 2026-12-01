@@ -68,7 +68,7 @@ fun ScheduledTaskRunsScreen(
 
     Scaffold(
         topBar = {
-            com.omegabot.ui.OmegaAppBar(
+            com.omegabot.ui.HqTopAppBar(
                 title = {
                     Column {
                         Text(
@@ -90,7 +90,7 @@ fun ScheduledTaskRunsScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            com.omegabot.ui.icons.Lx.ArrowBack,
                             contentDescription = stringResource(R.string.back),
                         )
                     }
@@ -121,7 +121,7 @@ private fun EmptyRuns(padding: PaddingValues) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(
-                Icons.Outlined.History,
+                com.omegabot.ui.icons.Lx.History,
                 contentDescription = null,
                 modifier = Modifier.size(64.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -147,7 +147,7 @@ private fun RunRow(run: ScheduledRun, onOpenSession: (String) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = if (run.ok) Icons.Filled.CheckCircle else Icons.Filled.Error,
+            imageVector = if (run.ok) com.omegabot.ui.icons.Lx.CheckCircle else com.omegabot.ui.icons.Lx.Error,
             contentDescription = null,
             tint = if (run.ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
             modifier = Modifier.size(20.dp),
@@ -173,7 +173,7 @@ private fun RunRow(run: ScheduledRun, onOpenSession: (String) -> Unit) {
         if (tappable) {
             Spacer(Modifier.width(8.dp))
             Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                com.omegabot.ui.icons.Lx.KeyboardArrowRight,
                 contentDescription = stringResource(R.string.scheduled_task_runs_open_session),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),

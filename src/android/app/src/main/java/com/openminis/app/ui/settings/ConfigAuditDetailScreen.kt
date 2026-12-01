@@ -114,7 +114,7 @@ fun ConfigAuditDetailScreen(entryId: String, onBack: () -> Unit) {
                 } else {
                     Row(verticalAlignment = Alignment.Top) {
                         Icon(
-                            imageVector = Icons.Filled.History,
+                            imageVector = com.omegabot.ui.icons.Lx.History,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp),
@@ -144,7 +144,7 @@ fun ConfigAuditDetailScreen(entryId: String, onBack: () -> Unit) {
             ConfigAuditStatus.APPLIED -> SettingsSection {
                 SettingsRow(
                     title = stringResource(R.string.config_audit_detail_revert),
-                    icon = Icons.AutoMirrored.Filled.Undo,
+                    icon = com.omegabot.ui.icons.Lx.Undo,
                     iconColor = MaterialTheme.colorScheme.error,
                     titleColor = MaterialTheme.colorScheme.error,
                     onClick = { if (!reverting) confirmRevert = true },
@@ -155,7 +155,7 @@ fun ConfigAuditDetailScreen(entryId: String, onBack: () -> Unit) {
             ConfigAuditStatus.REVERTED -> SettingsSection {
                 SettingsRow(
                     title = stringResource(R.string.config_audit_detail_reverted),
-                    icon = Icons.AutoMirrored.Filled.Undo,
+                    icon = com.omegabot.ui.icons.Lx.Undo,
                     iconColor = Color(0xFF8E5CD9),
                     titleColor = Color(0xFF8E5CD9),
                     showDivider = false,

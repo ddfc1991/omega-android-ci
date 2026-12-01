@@ -3779,25 +3779,25 @@ class ChatViewModel(
     internal val availableSlashCommands: List<SlashCommand> = listOf(
         SlashCommand(
             id = "clear",
-            icon = Icons.Default.Delete,
+            icon = com.omegabot.ui.icons.Lx.Delete,
             title = "Clear",
             subtitle = "",
         ),
         SlashCommand(
             id = "compact",
-            icon = Icons.Default.Compress,
+            icon = com.omegabot.ui.icons.Lx.Compress,
             title = "Compact",
             subtitle = "",
         ),
         SlashCommand(
             id = "memory",
-            icon = Icons.Default.Psychology,
+            icon = com.omegabot.ui.icons.Lx.Psychology,
             title = "Memory",
             subtitle = "",
         ),
         SlashCommand(
             id = "thinking",
-            icon = Icons.Default.Lightbulb,
+            icon = com.omegabot.ui.icons.Lx.Lightbulb,
             title = "Thinking",
             subtitle = "",
         ),
@@ -13860,6 +13860,21 @@ class ChatViewModel(
                         else -> Unit
                     }
                 }
+                // [omegabot 1.0.3] Before re-planning / stopping on a stall, check whether a
+                // verification or blocking dialog is the real cause (e.g. the 68x "try again" loop
+                // behind a hidden captcha). If so, hand it to the user and wait instead.
+                if (replanOutcome != null || stallStopMessage != null) {
+                    val note = runCatching { com.omegabot.core.OmegaHandoff.beforeReplan(context, activeSessionId) }.getOrNull()
+                    if (note != null) {
+                        val li = resultParts.indexOfLast { it is AgentContentPart.ToolResult }
+                        if (li >= 0) {
+                            val lp = resultParts[li] as AgentContentPart.ToolResult
+                            resultParts[li] = lp.copy(content = lp.content + "\n\n" + note)
+                        }
+                        if (note.contains("取消") || note.contains("超时")) stallStopMessage = note else { stallStopMessage = null; stallDetector.reset() }
+                        replanOutcome = null
+                    }
+                }
                 val ro = replanOutcome
                 if (ro != null && replanAt >= 0 && stallStopMessage == null) {
                     val rp = resultParts[replanAt] as AgentContentPart.ToolResult
@@ -16989,8 +17004,6 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
                     if (lastUserText.isNotEmpty()) append("User: $lastUserText\n")
                     if (lastAssistantText.isNotEmpty()) append("Assistant: $lastAssistantText\n")
                     append(titleLanguageDirective())
-                    // [omegabot 1.0.4] Drawer rows are narrow: keep it a short key phrase.
-                    append("\nKeep the title short: at most 12 Chinese characters or 6 English words, no quotes or trailing punctuation.")
                 }
                 // [T-android-titlegen-systemprompt-unify] Shared with the manual
                 // Regenerate path (SessionListViewModel.regenerateTitle) via the
@@ -17257,9 +17270,7 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
             )
             return
         }
-        // [omegabot 1.0.4] Key phrase (no 帮我/请/一下…, ≤14 CJK chars) rather than the raw opener.
-        val fallbackTitle = com.omegabot.ui.OmegaTitleKeywords.extract(cleaned)
-            ?: if (cleaned.length > 30) cleaned.take(30).trimEnd() + "…" else cleaned
+        val fallbackTitle = if (cleaned.length > 30) cleaned.take(30).trimEnd() + "…" else cleaned
         chatRepository.updateSessionTitle(sidForCheck, fallbackTitle)
         withContext(Dispatchers.Main) {
             _sessionTitle.value = fallbackTitle

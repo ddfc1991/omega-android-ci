@@ -155,7 +155,8 @@ fun MibotSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, enabled
 }
 
 @Composable
-fun mibotSwitchColors(accent: Color = MibotTokens.accent(), dark: Boolean = LocalMibotDark.current) = SwitchDefaults.colors(
+fun mibotSwitchColors(accent: Color = com.omegabot.ui.Hq.Toggle, dark: Boolean = LocalMibotDark.current) = SwitchDefaults.colors(
+    // [omegabot 1.0.3] HQ switch: green track, white knob, same on every page.
     checkedThumbColor = Color.White,
     checkedTrackColor = accent,
     checkedBorderColor = accent,

@@ -146,13 +146,12 @@ fun minisFabColor(): Color = LocalChatPalette.current.fabAccent
 
 // App-wide shape system — larger corners for a modern, friendly feel
 // DropdownMenu uses extraSmall, Dialog uses extraLarge, BottomSheet uses extraLarge
-// [omegabot 1.0.3] Same radii as the Omega tokens (com.omegabot.ui.OmegaRadius).
 private val MinisShapes = Shapes(
-    extraSmall = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),  // DropdownMenu, Tooltip, OutlinedTextField default
-    small = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),       // Chip, TextField
-    medium = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card),       // Card, Snackbar
-    large = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Large),       // NavigationDrawer
-    extraLarge = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Sheet),  // Dialog, BottomSheet
+    extraSmall = RoundedCornerShape(12.dp),   // DropdownMenu, Tooltip, OutlinedTextField default
+    small = RoundedCornerShape(12.dp),        // Chip, TextField
+    medium = RoundedCornerShape(20.dp),       // Card, Snackbar
+    large = RoundedCornerShape(24.dp),        // NavigationDrawer
+    extraLarge = RoundedCornerShape(28.dp),   // Dialog, BottomSheet
 )
 
 @Composable
@@ -170,21 +169,12 @@ fun MinisTheme(
     val omegaSkin by com.omegabot.ui.OmegaPrefs.skin.collectAsState()
     val reduceMotion = androidx.compose.runtime.remember(omegaCtx) { com.omegabot.ui.OmegaPrefs.reduceMotion(omegaCtx) }
     val effectiveDark = if (mibot) omegaSkin.dark else darkTheme
-    // [omegabot 1.0.3] One surface colour app-wide: frosted Mibot cards follow the skin.
-    if (mibot) {
-        com.openminis.app.ui.glass.FrostTokens.skinDarkBase = if (omegaSkin.dark) omegaSkin.surface else null
-        com.openminis.app.ui.glass.FrostTokens.skinLightBase = if (!omegaSkin.dark) omegaSkin.surface else null
-    }
     val colorScheme = when {
         mibot -> com.omegabot.ui.animatedScheme(com.omegabot.ui.omegaColorScheme(omegaSkin), reduceMotion)
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
     }
-    // [omegabot 1.0.4] 外观 › 字体 / 字号: UI font family + size factor, applied app-wide.
-    androidx.compose.runtime.remember(omegaCtx) { com.omegabot.ui.OmegaFonts.init(omegaCtx); 0 }
-    val omegaFamily = com.omegabot.ui.OmegaFontState.family
-    val omegaScale = com.omegabot.ui.OmegaFontState.scale
-    val typography = if (mibot) mibotTypography(fontScale, omegaFamily) else scaledTypography(fontScale)
+    val typography = if (mibot) mibotTypography(fontScale) else scaledTypography(fontScale)
     val chatPalette = when {
         // [omegabot 1.0.1] Chat follows the active Omega skin: true-black canvas
         // on dark skins, Paper's warm white, and the skin accent (not a fixed
@@ -216,10 +206,8 @@ fun MinisTheme(
         // honoured, but capped at 1.15x on Mibot screens so very large system
         // settings don't blow every page up to 18-20sp body text.
         val density = androidx.compose.ui.platform.LocalDensity.current
-        val sysScale = if (mibot) density.fontScale.coerceAtMost(MIBOT_MAX_FONT_SCALE) else density.fontScale
-        val userScale = if (mibot) omegaScale else 1f
-        val capped = if (sysScale != density.fontScale || userScale != 1f)
-            androidx.compose.ui.unit.Density(density.density, sysScale * userScale) else density
+        val capped = if (mibot && density.fontScale > MIBOT_MAX_FONT_SCALE)
+            androidx.compose.ui.unit.Density(density.density, MIBOT_MAX_FONT_SCALE) else density
         CompositionLocalProvider(
             LocalChatPalette provides chatPalette,
             LocalMibotActive provides mibot,
@@ -376,10 +364,10 @@ private fun TextStyle.bidi(): TextStyle =
  * sans → Roboto / Noto Sans CJK SC), weights 400/500/600. The user's font-size
  * setting still scales it.
  */
-private fun mibotTypography(factor: Float, family: androidx.compose.ui.text.font.FontFamily? = null): Typography {
+private fun mibotTypography(factor: Float): Typography {
     val base = Typography()
     fun TextStyle.m(size: Float, line: Float, weight: androidx.compose.ui.text.font.FontWeight) = copy(
-        fontFamily = family ?: androidx.compose.ui.text.font.FontFamily.Default,
+        fontFamily = androidx.compose.ui.text.font.FontFamily.Default,
         fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, letterSpacing = 0.sp,
     ).scale(factor).bidi()
     val n = androidx.compose.ui.text.font.FontWeight.Normal

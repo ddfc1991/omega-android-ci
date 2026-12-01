@@ -491,6 +491,19 @@ fun AppNavigation(
         com.omegabot.ui.LocalOmegaNav provides navController,
         com.omegabot.ui.LocalOmegaSharedScope provides this,
     ) {
+    // [omegabot 1.0.3] Debug-only (CI) route requests from OmegaDebug intents.
+    LaunchedEffect(Unit) {
+        com.omegabot.ui.OmegaDebug.pendingRoute.collect { r ->
+            if (r != null) {
+                com.omegabot.ui.OmegaDebug.pendingRoute.value = null
+                kotlinx.coroutines.delay(400)
+                runCatching {
+                    if (r == com.omegabot.ui.OmegaRoutes.HOME) with(com.omegabot.ui.OmegaNavCompat) { navController.home() }
+                    else navController.navigate(r) { launchSingleTop = true }
+                }
+            }
+        }
+    }
     NavHost(
         navController = navController,
         startDestination = startDestination,
@@ -569,10 +582,9 @@ fun AppNavigation(
             }
         }
         composable(com.omegabot.ui.OmegaRoutes.ONBOARDING) { com.omegabot.ui.OmegaOnboardingScreen(navController) }
-        composable(com.omegabot.ui.OmegaRoutes.VOICE_TEST) { com.omegabot.ui.OmegaVoiceTestScreen(onBack = { navController.safePopBackStack() }) }
         composable(com.omegabot.ui.OmegaRoutes.APP_ACCESS) { com.omegabot.ui.OmegaAppAccessScreen(onBack = { navController.safePopBackStack() }) }
         composable(com.omegabot.ui.OmegaRoutes.APPEARANCE) {
-            com.omegabot.ui.OmegaAppearanceScreen(onBack = { navController.safePopBackStack() }, onMore = { navController.safeNavigate(Routes.APPEARANCE) })
+            com.omegabot.ui.OmegaAppearanceScreen(onBack = { navController.safePopBackStack() }, onMore = { navController.safeNavigate(Routes.APPEARANCE) }, onBars = { navController.safeNavigate(com.omegabot.ui.OmegaRoutes.BAR_STYLE) })
         }
         composable(com.omegabot.ui.OmegaRoutes.PROACTIVE) { com.omegabot.ui.OmegaProactiveScreen(onBack = { navController.safePopBackStack() }) }
         composable(com.omegabot.ui.OmegaRoutes.CONTROL) { com.omegabot.ui.OmegaControlScreen(onBack = { navController.safePopBackStack() }) }
@@ -598,16 +610,11 @@ fun AppNavigation(
                 }
             }
         }
+        // [omegabot 1.0.3] mibot's chat list + drawer + tab bar are gone: the list route is
+        // the Omega 会话 tab, and every chat route renders the native HQ chat.
         composable(Routes.SESSION_LIST) {
-            ChatSplitScaffoldRoute(
-                initialSessionId = null,
-                navController = navController,
-                chatRepository = chatRepository,
-                providerRepository = providerRepository,
-                memoryRepository = memoryRepository,
-                skillRepository = skillRepository,
-                mcpRepository = mcpRepository,
-            )
+            LaunchedEffect(Unit) { navController.navigateToOmegaTab(com.omegabot.ui.OmegaTab.SESSIONS) }
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize())
         }
 
         composable(
@@ -615,21 +622,47 @@ fun AppNavigation(
             arguments = listOf(navArgument("sessionId") { type = NavType.StringType }),
         ) { backStackEntry ->
             val sessionId = backStackEntry.arguments?.getString("sessionId") ?: return@composable
-            // [omegabot 1.0.1] Container transform from the Omega 会话 card into the chat.
             androidx.compose.runtime.CompositionLocalProvider(com.omegabot.ui.LocalOmegaNavScope provides this) {
                 androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().then(Modifier.omegaShared("session-$sessionId"))) {
-                    ChatSplitScaffoldRoute(
-                        initialSessionId = sessionId,
-                        navController = navController,
+                    com.openminis.app.ui.chat.HqChatScreen(
+                        sessionId = sessionId,
                         chatRepository = chatRepository,
                         providerRepository = providerRepository,
                         memoryRepository = memoryRepository,
                         skillRepository = skillRepository,
                         mcpRepository = mcpRepository,
+                        onBack = {
+                            val prev = navController.previousBackStackEntry?.destination?.route
+                            if (prev == null || prev == Routes.SESSION_LIST) navController.navigateToOmegaTab(com.omegabot.ui.OmegaTab.SESSIONS)
+                            else navController.popBackStack()
+                        },
+                        onNewChat = {
+                            navController.navigate(Routes.chat("__new__${java.util.UUID.randomUUID()}")) {
+                                popUpTo(Routes.CHAT) { inclusive = true }
+                            }
+                        },
+                        onOpenRoute = { r -> navController.safeNavigate(r) },
+                        onOpenTerminalWithCommand = { cmd -> navController.safeNavigate(Routes.terminal(initCommand = cmd, sessionId = sessionId)) },
+                        onOpenAgentTranscript = { child -> navController.safeNavigate(Routes.agentTranscript(child)) },
+                        onBrowseChatFiles = { navController.safeNavigate(Routes.chatFiles(sessionId)) },
                     )
                 }
             }
         }
+
+        // [omegabot 1.0.3] Omega pages.
+        composable(com.omegabot.ui.OmegaRoutes.ACTIVITY) { com.omegabot.ui.OmegaActivityScreen(navController, onBack = { navController.safePopBackStack() }) }
+        composable(com.omegabot.ui.OmegaRoutes.ROUTER) { com.omegabot.ui.OmegaRouterScreen(navController, onBack = { navController.safePopBackStack() }) }
+        composable(com.omegabot.ui.OmegaRoutes.BAR_STYLE) { com.omegabot.ui.OmegaBarStyleScreen(onBack = { navController.safePopBackStack() }) }
+        composable(com.omegabot.ui.OmegaRoutes.USAGE) { com.omegabot.ui.OmegaUsageScreen(navController, onBack = { navController.safePopBackStack() }) }
+        composable(com.omegabot.ui.OmegaRoutes.MEMORY_TOPICS) { com.omegabot.ui.OmegaMemoryTopicsScreen(navController, onBack = { navController.safePopBackStack() }) }
+        composable(com.omegabot.ui.OmegaRoutes.LICENSES) { com.omegabot.ui.OmegaLicensesScreen(onBack = { navController.safePopBackStack() }) }
+        composable(com.omegabot.ui.OmegaRoutes.DISPLAYS) { com.omegabot.ui.OmegaDisplaysTab(navController, onBack = { navController.safePopBackStack() }) }
+        composable(com.omegabot.ui.OmegaRoutes.APP_PICKER) { com.omegabot.ui.OmegaDisplaysTab(navController, onBack = { navController.safePopBackStack() }, openPicker = true) }
+        composable(
+            route = com.omegabot.ui.OmegaRoutes.LIVE,
+            arguments = listOf(navArgument("id") { type = NavType.StringType; defaultValue = "" }),
+        ) { e -> com.omegabot.ui.OmegaLiveScreen(navController, e.arguments?.getString("id"), onBack = { navController.safePopBackStack() }) }
 
         // [fork/glass-ui] Top-level tab pages + backdrop settings.
         composable(com.openminis.app.ui.glass.GlassRoutes.FEED) {
@@ -716,7 +749,7 @@ fun AppNavigation(
                 val go: (String) -> () -> Unit = { r -> { navController.safeNavigate(r) } }
                 // [omegabot 1.0.1] Omega-styled settings (big title, grouped rows) replaces mibot's icon grid.
                 com.omegabot.ui.OmegaSettingsScreen(
-                    onBack = { if (!navController.popBackStack()) navController.navigateToOmegaTab(com.omegabot.ui.OmegaTabs.ME) },
+                    onBack = { if (!navController.popBackStack()) navController.navigateToOmegaTab(com.omegabot.ui.OmegaTab.ME) },
                     onControl = { navController.safeNavigate(com.omegabot.ui.OmegaRoutes.CONTROL) },
                     onMagpie = { navController.safeNavigate(com.omegabot.ui.OmegaRoutes.MAGPIE) },
                     a = com.openminis.app.mibot.settings.MibotSettingsActions(
@@ -746,7 +779,7 @@ fun AppNavigation(
                         diagnostics = go(com.openminis.app.mibot.settings.DiagnosticsRoutes.DIAGNOSTICS),
                         reportBug = { com.openminis.app.ui.glass.ForkBugReport.open(glassContext) },
                         about = go(Routes.ABOUT),
-                        virtualDisplay = { navController.navigateToOmegaTab(com.omegabot.ui.OmegaTabs.DEVICES) },
+                        virtualDisplay = { navController.safeNavigate(com.omegabot.ui.OmegaRoutes.DISPLAYS) },
                         plugins = go(com.openminis.app.mibot.plugins.PluginRoutes.MARKET),
                         mail = { com.openminis.app.mibot.mail.MailRoutes.pendingTab = "全部"; navController.safeNavigate(com.openminis.app.mibot.mail.MailRoutes.LEDGER) },
                         aiMail = { com.openminis.app.mibot.mail.MailRoutes.pendingTab = "AI 邮箱"; navController.safeNavigate(com.openminis.app.mibot.mail.MailRoutes.LEDGER) },
@@ -814,17 +847,17 @@ fun AppNavigation(
                 onBack = { navController.safePopBackStack() },
             )
         }
-        composable("destiny_queue") { LaunchedEffect(Unit) { navController.navigateToOmegaTab(com.omegabot.ui.OmegaTabs.TASKS) } }
-        composable("destiny_v7_home") { LaunchedEffect(Unit) { navController.navigateToOmegaTab(com.omegabot.ui.OmegaTabs.CHAT) } }
+        composable("destiny_queue") { LaunchedEffect(Unit) { navController.navigateToOmegaTab(com.omegabot.ui.OmegaTab.TASKS) } }
+        composable("destiny_v7_home") { LaunchedEffect(Unit) { navController.navigateToOmegaTab(0) } }
         composable(
             route = "destiny_v7_screen/{id}",
             arguments = listOf(navArgument("id") { type = NavType.StringType }),
-        ) { LaunchedEffect(Unit) { navController.navigateToOmegaTab(com.omegabot.ui.OmegaTabs.CHAT) } }
-        composable("destiny_spec") { LaunchedEffect(Unit) { navController.navigateToOmegaTab(com.omegabot.ui.OmegaTabs.CHAT) } }
+        ) { LaunchedEffect(Unit) { navController.navigateToOmegaTab(0) } }
+        composable("destiny_spec") { LaunchedEffect(Unit) { navController.navigateToOmegaTab(0) } }
         composable(
             route = "destiny_spec/{id}",
             arguments = listOf(navArgument("id") { type = NavType.StringType }),
-        ) { LaunchedEffect(Unit) { navController.navigateToOmegaTab(com.omegabot.ui.OmegaTabs.CHAT) } }
+        ) { LaunchedEffect(Unit) { navController.navigateToOmegaTab(0) } }
 
         composable(Routes.BACKUP) { entry ->
             // Read once per entry and consumed, so a later visit from Settings
@@ -1491,43 +1524,7 @@ fun AppNavigation(
             }
         }
 
-        // [omegabot 1.0.4] 技能 / 记忆 / MCP / 人格: Omega pages; the stock ones stay under LEGACY_*.
         composable(Routes.SKILLS) {
-            if (skillRepository != null) {
-                com.omegabot.ui.OmegaSkillsScreen(
-                    repo = skillRepository,
-                    onBack = { navController.safePopBackStack() },
-                    onSkill = { skillId -> navController.safeNavigate(Routes.skillDetail(skillId)) },
-                    onMarket = { navController.safeNavigate(Routes.MINIS_SKILLS_BROWSER) },
-                    onImport = { navController.safeNavigate(com.omegabot.ui.OmegaRoutes.LEGACY_SKILLS) },
-                )
-            }
-        }
-        composable(Routes.MEMORY) {
-            com.omegabot.ui.OmegaMemoryScreen(
-                repo = memoryRepository,
-                onBack = { navController.safePopBackStack() },
-                onEditGlobal = { navController.safeNavigate(Routes.memoryFileEdit("GLOBAL.md", true)) },
-                onPersona = { navController.safeNavigate(Routes.SOUL) },
-                onAllFiles = { navController.safeNavigate(com.omegabot.ui.OmegaRoutes.LEGACY_MEMORY) },
-            )
-        }
-        composable(Routes.MCP) {
-            if (mcpRepository != null) {
-                com.omegabot.ui.OmegaMcpScreen(
-                    repo = mcpRepository,
-                    onBack = { navController.safePopBackStack() },
-                    onEditor = { navController.safeNavigate(com.omegabot.ui.OmegaRoutes.LEGACY_MCP) },
-                )
-            }
-        }
-        composable(Routes.SOUL) {
-            com.omegabot.ui.OmegaPersonaScreen(
-                onBack = { navController.safePopBackStack() },
-                onAdvanced = { navController.safeNavigate(com.omegabot.ui.OmegaRoutes.LEGACY_SOUL) },
-            )
-        }
-        composable(com.omegabot.ui.OmegaRoutes.LEGACY_SKILLS) {
             if (skillRepository != null) {
                 SkillsManagementScreen(
                     skillRepository = skillRepository,
@@ -1611,7 +1608,7 @@ fun AppNavigation(
             )
         }
 
-        composable(com.omegabot.ui.OmegaRoutes.LEGACY_MEMORY) {
+        composable(Routes.MEMORY) {
             if (memoryRepository != null) {
                 MemoryManagementScreen(
                     memoryRepository = memoryRepository,
@@ -1624,7 +1621,7 @@ fun AppNavigation(
         }
 
         // [T-mcp-integration-android] MCP Integrations management screen.
-        composable(com.omegabot.ui.OmegaRoutes.LEGACY_MCP) {
+        composable(Routes.MCP) {
             if (mcpRepository != null) {
                 com.openminis.app.ui.settings.MCPIntegrationsScreen(
                     mcpRepository = mcpRepository,
@@ -1635,7 +1632,7 @@ fun AppNavigation(
         }
 
         // [T-soul-md] SOUL.md editor.
-        composable(com.omegabot.ui.OmegaRoutes.LEGACY_SOUL) {
+        composable(Routes.SOUL) {
             com.openminis.app.ui.settings.SoulSettingsScreen(
                 onBack = { navController.safePopBackStack() },
             )
@@ -2031,7 +2028,7 @@ fun AppNavigation(
             )
         }
         // [omegabot 1.0.1] The old nested "虚拟屏多开" page is now the native 多屏 tab.
-        composable("mikova/vd") { LaunchedEffect(Unit) { navController.navigateToOmegaTab(com.omegabot.ui.OmegaTabs.DEVICES) } }
+        composable("mikova/vd") { LaunchedEffect(Unit) { navController.navigate(com.omegabot.ui.OmegaRoutes.DISPLAYS) { popUpTo("mikova/vd") { inclusive = true } } } }
         composable(Routes.MIBOT_VOICE) {
             // [omegabot 1.0.1] Real voice screen (sherpa / system ASR), not the placeholder.
             com.openminis.app.mikova.voice.VoiceScreen(
@@ -2039,7 +2036,7 @@ fun AppNavigation(
                 onSend = { text -> com.openminis.app.mibot.feed.openChatWithDraft(navController, text) },
             )
         }
-        composable(Routes.MIBOT_TASK_QUEUE) { LaunchedEffect(Unit) { navController.navigateToOmegaTab(com.omegabot.ui.OmegaTabs.TASKS) } }
+        composable(Routes.MIBOT_TASK_QUEUE) { LaunchedEffect(Unit) { navController.navigateToOmegaTab(com.omegabot.ui.OmegaTab.TASKS) } }
     }
     }
     }

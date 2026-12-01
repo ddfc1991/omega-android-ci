@@ -108,7 +108,7 @@ fun RestoreServersScreen(
         ) {
             remotes.forEach { r ->
                 RestoreSourceRow(
-                    icon = Icons.Outlined.Cloud,
+                    icon = com.omegabot.ui.icons.Lx.Cloud,
                     iconColor = MaterialTheme.colorScheme.primary,
                     label = r.name,
                     subtitle = stringResource(
@@ -125,7 +125,7 @@ fun RestoreServersScreen(
                             detail.open(r.name)
                         }) {
                             Icon(
-                                Icons.Outlined.Info,
+                                com.omegabot.ui.icons.Lx.Info,
                                 contentDescription = stringResource(R.string.backup_dest_details),
                                 tint = MaterialTheme.colorScheme.primary,
                             )
@@ -137,7 +137,7 @@ fun RestoreServersScreen(
             // only row, which is exactly the affordance the old empty dialog
             // withheld.
             RestoreSourceRow(
-                icon = Icons.Outlined.Add,
+                icon = com.omegabot.ui.icons.Lx.Add,
                 iconColor = MaterialTheme.colorScheme.primary,
                 label = stringResource(R.string.backup_dest_add_server),
                 enabled = true,

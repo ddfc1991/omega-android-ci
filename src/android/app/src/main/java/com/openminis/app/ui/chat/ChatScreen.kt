@@ -308,9 +308,9 @@ import com.openminis.app.ui.components.MinisTextButton
 import com.openminis.app.ui.components.safeLaunchPicker
 
 // iOS ChatColors equivalent
-internal val ToolCheckColor = com.omegabot.ui.OmegaTokens.ok // iOS .green
-internal val ToolErrorColor = com.omegabot.ui.OmegaTokens.bad // iOS .red
-internal val ToolCancelColor = com.omegabot.ui.OmegaTokens.warn // iOS .yellow
+internal val ToolCheckColor = Color(0xFF34C759) // iOS .green
+internal val ToolErrorColor = Color(0xFFFF3B30) // iOS .red
+internal val ToolCancelColor = Color(0xFFFFCC00) // iOS .yellow
 // Memory tool accent — matches iOS `.pink` on SF Symbols.
 internal val ToolMemoryAccent = Color(0xFFFF2D55)
 // Sparkle gradient colors (iOS uses linear gradient)
@@ -576,9 +576,6 @@ fun ChatScreen(
     /** [T-android-picker-provider-edit] Open one provider instance's settings —
      *  wired to the edit button on each provider section of the model picker. */
     onEditProviderClick: (instanceId: String) -> Unit = {},
-    /** [omegabot 1.0.4] Non-null when this chat is the Omega 对话 tab: Omega top bar,
-     *  greeting empty state, 联网 / 深度思考 chips, activity pill, nav-bar inset. */
-    omegaHooks: com.omegabot.ui.OmegaChatHooks? = null,
 ) {
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -628,7 +625,6 @@ fun ChatScreen(
     // Callers needing the full history (compact / fork / regenerate / send)
     // continue to read viewModel.messages directly inside the VM.
     val messages by viewModel.uiMessages.collectAsState()
-    if (omegaHooks != null) androidx.compose.runtime.SideEffect { omegaHooks.onCurrentSession(viewModel.currentSessionId) }
     // [T-android-usage-capsule-style] Which replies currently show their usage
     // capsule. Empty by default — it is revealed by tapping the reply's tail.
     val revealedUsageIds by viewModel.revealedUsageIds.collectAsState()
@@ -1258,11 +1254,22 @@ fun ChatScreen(
         }
         OffloadPermissionManager.respondToAndroidPermission(grantedNow)
     }
-    // [omegabot 1.0.3] The runtime-permission request is driven ONLY by
-    // MainActivity's root collector. This screen used to launch the same
-    // request too, so inside a chat the system dialog was requested twice
-    // (and outside a chat the agent's request never came to the front).
-    @Suppress("UNUSED_VARIABLE") val unusedLauncher = androidPermissionLauncher
+    val pendingAndroidPermission by OffloadPermissionManager.pendingAndroidPermission.collectAsState()
+    LaunchedEffect(pendingAndroidPermission) {
+        val req = pendingAndroidPermission ?: return@LaunchedEffect
+        val perms = req.permissions.toTypedArray()
+        // Short-circuit when everything's already granted — some OEM builds
+        // launch a no-op dialog that still flashes on screen otherwise.
+        val alreadyGranted = perms.isNotEmpty() && perms.any { p ->
+            ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
+        }
+        if (alreadyGranted) {
+            OffloadPermissionManager.respondToAndroidPermission(true)
+            return@LaunchedEffect
+        }
+        currentPermissionsRef.value = perms
+        androidPermissionLauncher.launch(perms)
+    }
 
     val tagScroll = "ChatScrollFollow"
     // Scroll wrappers used by every code path that mutates the LazyColumn
@@ -2981,18 +2988,7 @@ fun ChatScreen(
         // the scheduled-task pill, so the list (padded by the Scaffold) starts
         // under the pill instead of scrolling beneath it. The app bar keeps
         // its old indentation to keep this diff small.
-        topBar = { if (omegaHooks != null) {
-            Column {
-                omegaHooks.topBar(
-                    com.omegabot.ui.OmegaChatModelInfo(
-                        label = selectedGroupName.ifEmpty { modelName },
-                        noModel = modelName.isEmpty() && selectedGroupName.isEmpty(),
-                        openPicker = { showModelPicker = true },
-                    ),
-                )
-                ScheduledTaskPill(currentSessionId = { viewModel.currentSessionId })
-            }
-        } else Column {
+        topBar = { Column {
             TopAppBar(
                 title = {
                     // iOS-style centered layout: "Minis" + group row + provider·model row
@@ -3231,7 +3227,7 @@ fun ChatScreen(
                                         // already use for `square.stack.3d.up`.
                                         if (selectedGroupId != null) {
                                             Icon(
-                                                Icons.Default.Layers,
+                                                com.omegabot.ui.icons.Lx.Layers,
                                                 contentDescription = null,
                                                 tint = ChatColors.tertiaryText,
                                                 modifier = Modifier.size(10.dp),
@@ -3247,7 +3243,7 @@ fun ChatScreen(
                                             style = noFontPad,
                                         )
                                         Icon(
-                                            Icons.Default.KeyboardArrowDown,
+                                            com.omegabot.ui.icons.Lx.KeyboardArrowDown,
                                             contentDescription = null,
                                             tint = ChatColors.tertiaryText,
                                             modifier = Modifier.size(14.dp),
@@ -3342,11 +3338,11 @@ fun ChatScreen(
                     // [T-android-tablet-split] See `isTwoPane`.
                     if (!isTwoPane && onOpenDrawer != null) {
                         IconButton(onClick = onOpenDrawer) {
-                            Icon(androidx.compose.material.icons.Icons.Filled.Menu, contentDescription = "Conversations")
+                            Icon(com.omegabot.ui.icons.Lx.Menu, contentDescription = "Conversations")
                         }
                     } else if (!isTwoPane) {
                         IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                            Icon(com.omegabot.ui.icons.Lx.ArrowBack, contentDescription = "Back")
                         }
                     } else if (onToggleSidebar != null) {
                         // [T-android-tablet-sidebar-collapse] The slot the back
@@ -3407,7 +3403,7 @@ fun ChatScreen(
                             modifier = Modifier.offset(y = (-2).dp),
                         ) {
                             Icon(
-                                Icons.Filled.Menu,
+                                com.omegabot.ui.icons.Lx.Menu,
                                 contentDescription = stringResource(
                                     if (sidebarCollapsed) {
                                         R.string.chat_show_sidebar
@@ -3424,7 +3420,7 @@ fun ChatScreen(
                     // iOS: "..." circle button → dropdown menu
                     Box {
                         IconButton(onClick = { showChatMenu = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = "更多")
+                            Icon(com.omegabot.ui.icons.Lx.MoreVert, contentDescription = "More")
                         }
                         MinisMenu(
                             expanded = showChatMenu,
@@ -3469,7 +3465,7 @@ fun ChatScreen(
                                     openSharePicker(null)
                                 },
                                 leadingIcon = {
-                                    MenuItemIcon(Icons.Outlined.IosShare)
+                                    MenuItemIcon(com.omegabot.ui.icons.Lx.IosShare)
                                 },
                             )
                             // [T-in-chat-search] Search in Chat, after Share Chat…
@@ -3482,7 +3478,7 @@ fun ChatScreen(
                                     chatSearch.activate()
                                 },
                                 leadingIcon = {
-                                    MenuItemIcon(Icons.Default.Search)
+                                    MenuItemIcon(com.omegabot.ui.icons.Lx.Search)
                                 },
                             )
                             MinisMenuDivider()
@@ -3494,7 +3490,7 @@ fun ChatScreen(
                                     showClearChatDialog = true
                                 },
                                 leadingIcon = {
-                                    MenuItemIcon(Icons.Outlined.Delete, tint = MaterialTheme.colorScheme.error)
+                                    MenuItemIcon(com.omegabot.ui.icons.Lx.Delete, tint = MaterialTheme.colorScheme.error)
                                 },
                             )
                             MinisMenuDivider()
@@ -3506,7 +3502,7 @@ fun ChatScreen(
                                     onOpenTerminal()
                                 },
                                 leadingIcon = {
-                                    MenuItemIcon(Icons.Outlined.Terminal)
+                                    MenuItemIcon(com.omegabot.ui.icons.Lx.Terminal)
                                 },
                             )
                             // Open Browser (iOS parity)
@@ -3517,7 +3513,7 @@ fun ChatScreen(
                                     viewModel.toggleBrowserSheet()
                                 },
                                 leadingIcon = {
-                                    MenuItemIcon(Icons.Outlined.Language)
+                                    MenuItemIcon(com.omegabot.ui.icons.Lx.Language)
                                 },
                             )
                             // Browse Chat Files (iOS parity) — opens file browser at /var/minis
@@ -3528,7 +3524,7 @@ fun ChatScreen(
                                     onBrowseChatFiles()
                                 },
                                 leadingIcon = {
-                                    MenuItemIcon(Icons.Outlined.Folder)
+                                    MenuItemIcon(com.omegabot.ui.icons.Lx.Folder)
                                 },
                             )
                             MinisMenuDivider()
@@ -3541,7 +3537,7 @@ fun ChatScreen(
                                         showSkillsSheet = true
                                     },
                                     leadingIcon = {
-                                        MenuItemIcon(Icons.Outlined.Extension)
+                                        MenuItemIcon(com.omegabot.ui.icons.Lx.Extension)
                                     },
                                 )
                             }
@@ -3554,7 +3550,7 @@ fun ChatScreen(
                                         showMcpsSheet = true
                                     },
                                     leadingIcon = {
-                                        MenuItemIcon(Icons.Outlined.Handyman)
+                                        MenuItemIcon(com.omegabot.ui.icons.Lx.Handyman)
                                     },
                                 )
                             }
@@ -3567,7 +3563,7 @@ fun ChatScreen(
                                         viewModel.toggleMemorySheet()
                                     },
                                     leadingIcon = {
-                                        MenuItemIcon(Icons.Outlined.Psychology)
+                                        MenuItemIcon(com.omegabot.ui.icons.Lx.Psychology)
                                     },
                                 )
                             }
@@ -3580,7 +3576,7 @@ fun ChatScreen(
                                     showTokenUsageSheet = true
                                 },
                                 leadingIcon = {
-                                    MenuItemIcon(Icons.Outlined.Tag)
+                                    MenuItemIcon(com.omegabot.ui.icons.Lx.Tag)
                                 },
                             )
                             // Enhanced Cache (iOS parity, commit 57aaf122):
@@ -3605,7 +3601,7 @@ fun ChatScreen(
                                         }
                                     },
                                     leadingIcon = {
-                                        MenuItemIcon(Icons.Outlined.History)
+                                        MenuItemIcon(com.omegabot.ui.icons.Lx.History)
                                     },
                                     trailingIcon = {
                                         SettingsSwitch(
@@ -3668,7 +3664,7 @@ fun ChatScreen(
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
                                             Icon(
-                                                Icons.Default.ChevronRight,
+                                                com.omegabot.ui.icons.Lx.ChevronRight,
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(18.dp),
@@ -3704,7 +3700,7 @@ fun ChatScreen(
                                 text = { Text(stringResource(R.string.chat_menu_auto_compact)) },
                                 onClick = { viewModel.setAutoCompactEnabled(!autoCompactOn) },
                                 leadingIcon = {
-                                    MenuItemIcon(Icons.Outlined.CloseFullscreen)
+                                    MenuItemIcon(com.omegabot.ui.icons.Lx.CloseFullscreen)
                                 },
                                 trailingIcon = {
                                     SettingsSwitch(
@@ -3735,7 +3731,7 @@ fun ChatScreen(
                                     },
                                     leadingIcon = {
                                         MenuItemIcon(
-                                            Icons.Outlined.BugReport,
+                                            com.omegabot.ui.icons.Lx.BugReport,
                                             tint = MaterialTheme.colorScheme.error,
                                         )
                                     },
@@ -3761,7 +3757,7 @@ fun ChatScreen(
                                     trailingIcon = {
                                         if (tier == currentTier) {
                                             Icon(
-                                                Icons.Default.Check,
+                                                com.omegabot.ui.icons.Lx.Check,
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.size(18.dp),
@@ -5363,7 +5359,7 @@ fun ChatScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(vertical = 12.dp)
-                                    .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+                                    .clip(RoundedCornerShape(16.dp))
                                     .clickable { viewModel.loadOlderMessages() }
                                     .padding(vertical = 8.dp, horizontal = 12.dp),
                                 contentAlignment = Alignment.Center,
@@ -5705,7 +5701,7 @@ fun ChatScreen(
                             // an arrow pointing at a top line reads as "jump to a top
                             // anchor" for the turn-walk, and keeps this button visually
                             // distinct from the down button's plain chevron.
-                            imageVector = Icons.Default.VerticalAlignTop,
+                            imageVector = com.omegabot.ui.icons.Lx.VerticalAlignTop,
                             contentDescription = "Scroll to previous message",
                             modifier = Modifier.size(20.dp),
                         )
@@ -5753,7 +5749,7 @@ fun ChatScreen(
                         ),
                     ) {
                         Icon(
-                            imageVector = Icons.Default.KeyboardArrowDown,
+                            imageVector = com.omegabot.ui.icons.Lx.KeyboardArrowDown,
                             contentDescription = "Scroll to bottom",
                             modifier = Modifier.size(20.dp),
                         )
@@ -5770,10 +5766,6 @@ fun ChatScreen(
 
                 // T-chat-title-pill: sticky session title overlay. Sits
                 // above the LazyColumn (top-center), animates in once the
-                // [omegabot 1.0.4] Omega home: greeting + suggestion cards over an empty chat.
-                if (omegaHooks != null && messages.isEmpty() && !enteringSession) {
-                    omegaHooks.emptyState { text -> viewModel.setInputText(text) }
-                }
             }
 
             // T-chat-title-pill-edit: reuse SessionEditSheet from the session
@@ -5822,14 +5814,8 @@ fun ChatScreen(
                     .onGloballyPositioned { composerWidthPx = it.size.width }
                     .navigationBarsPadding()
                     .padding(horizontal = 12.dp)
-                    .padding(top = 2.dp, bottom = 8.dp)
-                    .then(
-                        if (omegaHooks != null && WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) == 0) {
-                            Modifier.padding(bottom = omegaHooks.bottomInset)
-                        } else Modifier,
-                    ),
+                    .padding(top = 2.dp, bottom = 8.dp),
             ) {
-                omegaHooks?.aboveComposer?.invoke()
                 // T13 banner moved INSIDE the LazyColumn so it renders at the
                 // visual end of the message list (mirrors iOS — see the
                 // banner item before items() in the LazyColumn block above).
@@ -6035,7 +6021,7 @@ fun ChatScreen(
                                     }
                                     if (cmd.id == "memory") {
                                         Icon(
-                                            imageVector = if (memoryOnState) Icons.Default.CheckCircle else Icons.Default.Block,
+                                            imageVector = if (memoryOnState) com.omegabot.ui.icons.Lx.CheckCircle else com.omegabot.ui.icons.Lx.Block,
                                             contentDescription = null,
                                             tint = if (memoryOnState) ChatColors.sendButton else ChatColors.secondaryText,
                                             modifier = Modifier.size(18.dp),
@@ -6210,7 +6196,7 @@ fun ChatScreen(
                                             // we keep it uniform here so the row stays
                                             // visually consistent at small sizes on Pixel 4a.
                                             Icon(
-                                                imageVector = Icons.Default.Description,
+                                                imageVector = com.omegabot.ui.icons.Lx.Description,
                                                 contentDescription = null,
                                                 tint = ChatColors.secondaryText,
                                                 modifier = Modifier.size(16.dp),
@@ -6514,7 +6500,7 @@ fun ChatScreen(
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Icon(
-                                            Icons.AutoMirrored.Filled.ArrowForward,
+                                            com.omegabot.ui.icons.Lx.ArrowForward,
                                             contentDescription = null,
                                             modifier = Modifier.size(10.dp),
                                             tint = ChatColors.secondaryText,
@@ -6705,7 +6691,7 @@ fun ChatScreen(
                                             text = { Text(stringResource(R.string.webapp_add_to_home)) },
                                             leadingIcon = {
                                                 Icon(
-                                                    Icons.Default.AppShortcut,
+                                                    com.omegabot.ui.icons.Lx.AppShortcut,
                                                     contentDescription = null,
                                                 )
                                             },
@@ -7383,7 +7369,7 @@ fun ChatScreen(
                                 onClick = { showAttachMenu = true },
                             ) {
                                 Icon(
-                                    Icons.Default.Add,
+                                    com.omegabot.ui.icons.Lx.Add,
                                     contentDescription = "Attach",
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(20.dp),
@@ -7396,7 +7382,7 @@ fun ChatScreen(
                                 // iOS parity: Take Photo / Choose Photos & Videos / Add File
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.chat_attach_take_photo)) },
-                                    leadingIcon = { Icon(Icons.Default.CameraAlt, contentDescription = null) },
+                                    leadingIcon = { Icon(com.omegabot.ui.icons.Lx.CameraAlt, contentDescription = null) },
                                     onClick = {
                                         showAttachMenu = false
                                         val granted = ContextCompat.checkSelfPermission(
@@ -7412,7 +7398,7 @@ fun ChatScreen(
                                 )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.chat_attach_choose_photos_videos)) },
-                                    leadingIcon = { Icon(Icons.Default.PhotoLibrary, contentDescription = null) },
+                                    leadingIcon = { Icon(com.omegabot.ui.icons.Lx.PhotoLibrary, contentDescription = null) },
                                     onClick = {
                                         showAttachMenu = false
                                         mediaPickerLauncher.safeLaunchPicker(
@@ -7426,7 +7412,7 @@ fun ChatScreen(
                                 )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.chat_attach_add_file)) },
-                                    leadingIcon = { Icon(Icons.Default.Description, contentDescription = null) },
+                                    leadingIcon = { Icon(com.omegabot.ui.icons.Lx.Description, contentDescription = null) },
                                     onClick = {
                                         showAttachMenu = false
                                         // OpenMultipleDocuments takes a mime-
@@ -7439,16 +7425,6 @@ fun ChatScreen(
 
                         Spacer(modifier = Modifier.width(8.dp))
 
-                        // [omegabot 1.0.4] Omega home composer: 联网 + 深度思考 chips instead of
-                        // the "/" button (typing "/" still opens the command menu).
-                        if (omegaHooks != null) {
-                            val thinkingChipState by viewModel.thinkingLevel.collectAsState()
-                            com.omegabot.ui.OmegaComposerChips(
-                                thinkingOn = thinkingChipState.isEnabled,
-                                thinkingSupported = viewModel.availableThinkingLevels.isNotEmpty() && viewModel.currentModelSupportsReasoning,
-                                onThinking = { showThinkingLevelSheet = true },
-                            )
-                        } else
                         // Left: "/" slash command button (iOS: italic /, bold)
                         InputCircleButton(onClick = {
                             if (viewModel.showSlashMenu.value) {
@@ -7474,7 +7450,7 @@ fun ChatScreen(
                         if (editingId != null) {
                             Spacer(modifier = Modifier.width(8.dp))
                             Surface(
-                                shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
+                                shape = RoundedCornerShape(16.dp),
                                 color = ChatColors.inputBg,
                                 modifier = Modifier.clickable {
                                     viewModel.cancelEdit()
@@ -7680,7 +7656,7 @@ fun ChatScreen(
                                     .padding(horizontal = 10.dp, vertical = 6.dp),
                             ) {
                                 Icon(
-                                    if (readReplies) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                                    if (readReplies) com.omegabot.ui.icons.Lx.VolumeUp else com.omegabot.ui.icons.Lx.VolumeOff,
                                     contentDescription = null,
                                     modifier = Modifier.size(14.dp),
                                     tint = if (ttsEnabled) MaterialTheme.colorScheme.primary else ChatColors.secondaryText,
@@ -8485,8 +8461,8 @@ fun ChatScreen(
         }
     }
 
-    // [omegabot 1.0.3] OffloadPermissionDialog is hosted at the app root
-    // (MainActivity) so it shows over every screen, not only inside a chat.
+    // Offload permission dialog
+    OffloadPermissionDialog()
 
     // URL preview sheet — shown when a markdown link is tapped
     previewUrl?.let { url ->
@@ -8616,7 +8592,7 @@ fun ChatScreen(
  *
  * Deliberately smaller than the 11sp model-name text next to it — a 9dp
  * lightbulb + 9sp level label — so it reads as secondary auxiliary info and
- * never crowds out the model name. Uses [Icons.Default.Lightbulb], the same
+ * never crowds out the model name. Uses [com.omegabot.ui.icons.Lx.Lightbulb], the same
  * glyph the `/thinking` slash command uses.
  *
  * Colors mirror iOS AIChatView.thinkingLevelBadge exactly — a NEUTRAL look, not
@@ -8660,7 +8636,7 @@ private fun ThinkingLevelBadge(
             .padding(horizontal = 5.dp, vertical = 1.dp),
     ) {
         Icon(
-            imageVector = Icons.Default.Lightbulb,
+            imageVector = com.omegabot.ui.icons.Lx.Lightbulb,
             contentDescription = null,
             // Dimmed in the Off state (sheet Off-row convention) so "Off" reads
             // as "thinking disabled" at a glance.
@@ -8726,7 +8702,7 @@ private fun ThinkingLevelSheet(
                         .padding(horizontal = 20.dp, vertical = 14.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Lightbulb,
+                        imageVector = com.omegabot.ui.icons.Lx.Lightbulb,
                         contentDescription = null,
                         tint = ChatColors.thinking.copy(
                             alpha = if (level == com.openminis.app.data.model.ThinkingLevel.OFF) 0.4f else 1f,
@@ -8742,7 +8718,7 @@ private fun ThinkingLevelSheet(
                     )
                     if (isSelected) {
                         Icon(
-                            imageVector = Icons.Default.Check,
+                            imageVector = com.omegabot.ui.icons.Lx.Check,
                             contentDescription = null,
                             tint = ChatColors.thinking,
                             modifier = Modifier.size(18.dp),
@@ -8804,7 +8780,7 @@ private fun SpeedTierNavBadge(tier: com.openminis.app.data.SpeedTier, textSize: 
     Icon(
         com.openminis.app.ui.components.SpeedTierIcons.forTier(tier),
         contentDescription = speedTierLabel(tier),
-        tint = com.omegabot.ui.OmegaTokens.warn,
+        tint = Color(0xFFFF9500),
         modifier = Modifier.size(boxDp),
     )
 }

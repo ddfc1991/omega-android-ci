@@ -221,7 +221,7 @@ fun ProviderDetailScreen(
                 AppLogger.info(TAG, "Export instance ${instance.id} (${instance.label})")
                 exportProviderInstance(exportContext, providerRepository, instance)
             }) {
-                Icon(Icons.Default.IosShare, contentDescription = stringResource(R.string.provider_detail_export))
+                Icon(com.omegabot.ui.icons.Lx.IosShare, contentDescription = stringResource(R.string.provider_detail_export))
             }
         },
     ) {
@@ -676,7 +676,7 @@ fun ProviderDetailScreen(
                 showChevron = false,
                 trailing = {
                     Icon(
-                        Icons.Default.Refresh,
+                        com.omegabot.ui.icons.Lx.Refresh,
                         contentDescription = stringResource(R.string.provider_detail_refresh_models),
                         tint = MaterialTheme.colorScheme.primary,
                     )
@@ -738,7 +738,7 @@ fun ProviderDetailScreen(
                     },
                     showChevron = false,
                     trailing = {
-                        Icon(Icons.Default.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Icon(com.omegabot.ui.icons.Lx.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     },
                 )
                 if (freeRule != null) {
@@ -843,7 +843,7 @@ fun ProviderDetailScreen(
                                             when {
                                                 testing -> MaterialTheme.colorScheme.primary
                                                 r == null -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
-                                                r.ok -> com.omegabot.ui.OmegaTokens.ok
+                                                r.ok -> Color(0xFF34C759)
                                                 else -> MaterialTheme.colorScheme.error
                                             },
                                             CircleShape,
@@ -885,8 +885,8 @@ fun ProviderDetailScreen(
                             },
                             leadingIcon = {
                                 Icon(
-                                    if (entry.isHidden) Icons.Filled.Visibility
-                                    else Icons.Filled.VisibilityOff,
+                                    if (entry.isHidden) com.omegabot.ui.icons.Lx.Visibility
+                                    else com.omegabot.ui.icons.Lx.VisibilityOff,
                                     contentDescription = null,
                                 )
                             },
@@ -913,7 +913,7 @@ fun ProviderDetailScreen(
                             },
                             leadingIcon = {
                                 Icon(
-                                    Icons.Filled.Delete,
+                                    com.omegabot.ui.icons.Lx.Delete,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.error,
                                 )
@@ -941,8 +941,8 @@ fun ProviderDetailScreen(
                     showDivider = hiddenExpanded,
                     trailing = {
                         Icon(
-                            if (hiddenExpanded) Icons.Default.ExpandMore
-                            else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            if (hiddenExpanded) com.omegabot.ui.icons.Lx.ExpandMore
+                            else com.omegabot.ui.icons.Lx.KeyboardArrowRight,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -1201,7 +1201,7 @@ private fun OAuthCredentialBlock(
                     .padding(horizontal = 8.dp)
                     .size(8.dp)
                     .background(
-                        if (needsReauth) MaterialTheme.colorScheme.error else com.omegabot.ui.OmegaTokens.ok,
+                        if (needsReauth) MaterialTheme.colorScheme.error else Color(0xFF34C759),
                         CircleShape,
                     ),
             )
@@ -1349,7 +1349,7 @@ private fun ApiKeyCredentialBlock(
             trailingIcon = {
                 IconButton(onClick = onToggleVisibility) {
                     Icon(
-                        if (keyVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                        if (keyVisible) com.omegabot.ui.icons.Lx.VisibilityOff else com.omegabot.ui.icons.Lx.Visibility,
                         contentDescription = if (keyVisible) "Hide" else "Show",
                     )
                 }
@@ -1384,7 +1384,7 @@ private fun ApiKeyCredentialBlock(
             )
             IconButton(onClick = onToggleVisibility) {
                 Icon(
-                    if (keyVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                    if (keyVisible) com.omegabot.ui.icons.Lx.VisibilityOff else com.omegabot.ui.icons.Lx.Visibility,
                     contentDescription = if (keyVisible) "Hide" else "Show",
                 )
             }
@@ -1515,7 +1515,7 @@ private fun ManualBearerTokenSection(
                 modifier = Modifier
                     .padding(horizontal = 8.dp)
                     .size(8.dp)
-                    .background(com.omegabot.ui.OmegaTokens.ok, CircleShape),
+                    .background(Color(0xFF34C759), CircleShape),
             )
         }
         Row(modifier = Modifier.padding(top = 8.dp)) {
@@ -1575,14 +1575,14 @@ private fun ModalityIconsRow(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         // Input badges (muted).
-        if ("image" in inputModalities) Icon(Icons.Default.Image, contentDescription = stringResource(R.string.modeldetail_image_input), tint = inputTint, modifier = size)
-        if ("pdf" in inputModalities) Icon(Icons.AutoMirrored.Filled.InsertDriveFile, contentDescription = stringResource(R.string.modeldetail_pdf_input), tint = inputTint, modifier = size)
-        if ("audio" in inputModalities) Icon(Icons.Default.Mic, contentDescription = stringResource(R.string.modeldetail_audio_input), tint = inputTint, modifier = size)
-        if ("video" in inputModalities) Icon(Icons.Default.Videocam, contentDescription = stringResource(R.string.modeldetail_video_input), tint = inputTint, modifier = size)
+        if ("image" in inputModalities) Icon(com.omegabot.ui.icons.Lx.Image, contentDescription = stringResource(R.string.modeldetail_image_input), tint = inputTint, modifier = size)
+        if ("pdf" in inputModalities) Icon(com.omegabot.ui.icons.Lx.InsertDriveFile, contentDescription = stringResource(R.string.modeldetail_pdf_input), tint = inputTint, modifier = size)
+        if ("audio" in inputModalities) Icon(com.omegabot.ui.icons.Lx.Mic, contentDescription = stringResource(R.string.modeldetail_audio_input), tint = inputTint, modifier = size)
+        if ("video" in inputModalities) Icon(com.omegabot.ui.icons.Lx.Videocam, contentDescription = stringResource(R.string.modeldetail_video_input), tint = inputTint, modifier = size)
         // Output badges (tinted, generate-style glyphs).
-        if ("image" in outputModalities) Icon(Icons.Default.AddPhotoAlternate, contentDescription = stringResource(R.string.modeldetail_image_output), tint = outputTint, modifier = size)
-        if ("audio" in outputModalities) Icon(Icons.Default.VolumeUp, contentDescription = stringResource(R.string.modeldetail_audio_output), tint = outputTint, modifier = size)
-        if ("video" in outputModalities) Icon(Icons.Default.MovieCreation, contentDescription = stringResource(R.string.modeldetail_video_output), tint = outputTint, modifier = size)
+        if ("image" in outputModalities) Icon(com.omegabot.ui.icons.Lx.AddPhotoAlternate, contentDescription = stringResource(R.string.modeldetail_image_output), tint = outputTint, modifier = size)
+        if ("audio" in outputModalities) Icon(com.omegabot.ui.icons.Lx.VolumeUp, contentDescription = stringResource(R.string.modeldetail_audio_output), tint = outputTint, modifier = size)
+        if ("video" in outputModalities) Icon(com.omegabot.ui.icons.Lx.MovieCreation, contentDescription = stringResource(R.string.modeldetail_video_output), tint = outputTint, modifier = size)
     }
 }
 

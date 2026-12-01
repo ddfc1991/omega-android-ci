@@ -77,10 +77,10 @@ import kotlinx.coroutines.launch
 // iOS-matched palette
 private val TerminalBg = Color(0xFF000000)
 private val TerminalFg = Color(0xFFD4D4D4)
-private val TerminalGreen = com.omegabot.ui.OmegaTokens.ok
+private val TerminalGreen = Color(0xFF34C759)
 private val AccessoryBg = Color(0xFF1F1F1F)
 private val AccButtonBg = Color(0xFF404040)
-private val AccButtonActive = com.omegabot.ui.OmegaTokens.accent
+private val AccButtonActive = Color(0xFF007AFF)
 private val TopButtonBg = Color(0xFF2C2C2E)
 
 @Composable
@@ -339,7 +339,7 @@ private fun TerminalTopBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CircularIconButton(
-            icon = Icons.Default.Close,
+            icon = com.omegabot.ui.icons.Lx.Close,
             contentDescription = stringResource(R.string.common_close),
             tint = TerminalFg,
             onClick = onClose,
@@ -355,7 +355,7 @@ private fun TerminalTopBar(
         )
         Spacer(modifier = Modifier.weight(1f))
         CircularIconButton(
-            icon = Icons.Default.Brush,
+            icon = com.omegabot.ui.icons.Lx.Brush,
             contentDescription = stringResource(R.string.terminal_clear),
             tint = TerminalGreen,
             onClick = onClear,
@@ -431,7 +431,7 @@ private fun KeyboardAccessoryBar(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
-            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+            .clip(RoundedCornerShape(12.dp))
             .background(AccessoryBg),
     ) {
         Row(
@@ -443,18 +443,18 @@ private fun KeyboardAccessoryBar(
         ) {
         QuickCommandButton(
             label = stringResource(if (keyboardVisible) R.string.terminal_hide_keyboard else R.string.terminal_show_keyboard),
-            icon = if (keyboardVisible) Icons.Default.KeyboardHide else Icons.Outlined.Keyboard,
+            icon = if (keyboardVisible) com.omegabot.ui.icons.Lx.KeyboardHide else com.omegabot.ui.icons.Lx.Keyboard,
             onClick = onToggleKeyboard,
         )
         // [#451] Copy the whole output (scrollback + screen). Here rather
         // than in the top bar, where it would sit next to Clear.
         QuickCommandButton(
             label = stringResource(R.string.terminal_copy_all),
-            icon = Icons.Outlined.ContentCopy,
+            icon = com.omegabot.ui.icons.Lx.ContentCopy,
             onClick = onCopyAll,
         )
         QuickCommandButton("Esc", iconText = "⎋") { onSendRaw(byteArrayOf(0x1B)) }
-        QuickCommandButton("Tab", icon = Icons.AutoMirrored.Filled.KeyboardTab) { onSendRaw(byteArrayOf(0x09)) }
+        QuickCommandButton("Tab", icon = com.omegabot.ui.icons.Lx.KeyboardTab) { onSendRaw(byteArrayOf(0x09)) }
         // [T-android-shell-toolbar-enter-key] The soft keyboard's Return
         // inserts a newline inside the terminal, so it can't send a real
         // carriage return to run a command line / trigger an in-CLI prompt.
@@ -462,13 +462,13 @@ private fun KeyboardAccessoryBar(
         // Placed right after Tab, mirroring iOS fa3d2f8c.
         QuickCommandButton("⏎", iconText = "⏎") { onSendRaw(byteArrayOf(0x0D)) }
         QuickCommandButton("Ctrl", iconText = "^", isActive = ctrlActive, onClick = onCtrlToggle)
-        QuickCommandButton("\u2191", icon = Icons.Default.KeyboardArrowUp) { onArrow('A') }
-        QuickCommandButton("\u2193", icon = Icons.Default.KeyboardArrowDown) { onArrow('B') }
-        QuickCommandButton("\u2190", icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft) { onArrow('D') }
-        QuickCommandButton("\u2192", icon = Icons.AutoMirrored.Filled.KeyboardArrowRight) { onArrow('C') }
-        QuickCommandButton("C-c", icon = Icons.Outlined.Cancel) { onSendRaw(byteArrayOf(0x03)) }
-        QuickCommandButton("C-d", icon = Icons.Default.Eject) { onSendRaw(byteArrayOf(0x04)) }
-        QuickCommandButton("C-z", icon = Icons.Outlined.PauseCircle) { onSendRaw(byteArrayOf(0x1A)) }
+        QuickCommandButton("\u2191", icon = com.omegabot.ui.icons.Lx.KeyboardArrowUp) { onArrow('A') }
+        QuickCommandButton("\u2193", icon = com.omegabot.ui.icons.Lx.KeyboardArrowDown) { onArrow('B') }
+        QuickCommandButton("\u2190", icon = com.omegabot.ui.icons.Lx.KeyboardArrowLeft) { onArrow('D') }
+        QuickCommandButton("\u2192", icon = com.omegabot.ui.icons.Lx.KeyboardArrowRight) { onArrow('C') }
+        QuickCommandButton("C-c", icon = com.omegabot.ui.icons.Lx.Cancel) { onSendRaw(byteArrayOf(0x03)) }
+        QuickCommandButton("C-d", icon = com.omegabot.ui.icons.Lx.Eject) { onSendRaw(byteArrayOf(0x04)) }
+        QuickCommandButton("C-z", icon = com.omegabot.ui.icons.Lx.PauseCircle) { onSendRaw(byteArrayOf(0x1A)) }
         }
     }
 }

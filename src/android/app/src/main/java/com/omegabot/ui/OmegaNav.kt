@@ -63,7 +63,7 @@ import kotlinx.coroutines.flow.asStateFlow
 object OmegaShellState {
     private val _requested = MutableStateFlow<Int?>(null)
     val requested: StateFlow<Int?> = _requested.asStateFlow()
-    fun request(tab: Int) { _requested.value = tab.coerceIn(0, OmegaTabs.items.lastIndex) }
+    fun request(tab: Int) { _requested.value = tab.coerceIn(0, 3) }
     fun consume(): Int? = _requested.value.also { _requested.value = null }
 }
 
@@ -89,25 +89,10 @@ fun NavHostController.goOmegaHome() {
     }
 }
 
-/**
- * [omegabot 1.0.4] The shell's four bottom destinations. 伙伴 is no longer a
- * tab (it lives in 我的 › 伙伴), 会话 is the 对话 tab's drawer, 更多 merged
- * into 我的. Use these constants, never raw indices.
- */
-object OmegaTabs {
-    const val CHAT = 0
-    const val TASKS = 1
-    const val DEVICES = 2
-    const val ME = 3
-    val items: List<OmegaTabItem> = listOf(
-        OmegaTabItem("对话", OmegaIcons.chat),
-        OmegaTabItem("任务", OmegaIcons.tasks),
-        OmegaTabItem("设备", OmegaIcons.devices),
-        OmegaTabItem("我的", OmegaIcons.me),
-    )
-}
+/** Plain access to [goOmegaHome] for call sites outside this package. */
+object OmegaNavCompat { fun NavHostController.home() = goOmegaHome() }
 
-/** Open the Omega shell on [tab] (see [OmegaTabs]). */
+/** Open the Omega shell on [tab] (0 首页 · 1 会话 · 2 任务 · 3 我). */
 fun NavHostController.navigateToOmegaTab(tab: Int) {
     OmegaShellState.request(tab)
     goOmegaHome()
@@ -263,7 +248,7 @@ fun OmegaToastHost(modifier: Modifier = Modifier, bottomPadding: Dp = 84.dp) {
                 OmegaToastData.Tone.BAD -> s.bad
                 OmegaToastData.Tone.NEUTRAL -> s.accent
             }
-            val shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card)
+            val shape = RoundedCornerShape(22.dp)
             Row(
                 Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(shape)
                     .background(if (s.dark) s.surface2.copy(alpha = 0.96f) else Color.White.copy(alpha = 0.97f))
@@ -276,7 +261,7 @@ fun OmegaToastHost(modifier: Modifier = Modifier, bottomPadding: Dp = 84.dp) {
                 if (d.actionLabel != null) {
                     Text(
                         d.actionLabel, style = OmegaType.Row.copy(fontWeight = FontWeight.Bold), color = s.accent,
-                        modifier = Modifier.clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)).pressable {
+                        modifier = Modifier.clip(RoundedCornerShape(14.dp)).pressable {
                             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                             OmegaToast.dismiss(d.id, actionTaken = true)
                         }.padding(horizontal = 12.dp, vertical = 6.dp),

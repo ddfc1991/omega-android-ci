@@ -99,7 +99,7 @@ fun GlassSidebar(
                 SearchField(query, { query = it }, fg, fgMuted, dark, Modifier.weight(1f))
                 Spacer(Modifier.width(6.dp))
                 IconButton(onClick = onNewChat) {
-                    Icon(Icons.Outlined.EditNote, contentDescription = stringResource(R.string.glass_new_chat), tint = fg)
+                    Icon(com.omegabot.ui.icons.Lx.EditNote, contentDescription = stringResource(R.string.glass_new_chat), tint = fg)
                 }
             }
             Spacer(Modifier.height(28.dp))
@@ -147,7 +147,7 @@ private fun SearchField(
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Outlined.Search, contentDescription = null, tint = fgMuted, modifier = Modifier.size(com.openminis.app.mibot.design.MibotIcon.Dense))
+        Icon(com.omegabot.ui.icons.Lx.Search, contentDescription = null, tint = fgMuted, modifier = Modifier.size(com.openminis.app.mibot.design.MibotIcon.Dense))
         Spacer(Modifier.width(8.dp))
         Box(Modifier.weight(1f)) {
             if (value.isEmpty()) Text(stringResource(R.string.glass_search_hint), color = fgMuted, fontSize = com.openminis.app.mibot.design.MibotType.Body)
@@ -168,7 +168,7 @@ private fun RecentRow(item: RecentItem, fg: Color, fgMuted: Color, dark: Boolean
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

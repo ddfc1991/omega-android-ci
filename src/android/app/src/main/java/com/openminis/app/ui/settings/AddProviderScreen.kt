@@ -219,21 +219,21 @@ private val providerDisplayOrder = listOf(
 
 /** Icon and color per provider type, matching iOS SF Symbols. */
 private fun providerIcon(type: ProviderType): Pair<ImageVector, Color> = when (type) {
-    ProviderType.openAI -> Icons.Default.Hub to Color(0xFF4CAF50)           // green
-    ProviderType.anthropic -> Icons.Default.AutoAwesome to Color(0xFFAB47BC) // purple
-    ProviderType.gemini -> Icons.Default.Diamond to Color(0xFF42A5F5)        // blue
-    ProviderType.openRouter -> Icons.Default.AltRoute to Color(0xFF00BCD4)    // cyan
-    ProviderType.xAI -> Icons.Default.FlashOn to Color(0xFFFF7043)           // orange — Grok visual cue
+    ProviderType.openAI -> com.omegabot.ui.icons.Lx.Hub to Color(0xFF4CAF50)           // green
+    ProviderType.anthropic -> com.omegabot.ui.icons.Lx.AutoAwesome to Color(0xFFAB47BC) // purple
+    ProviderType.gemini -> com.omegabot.ui.icons.Lx.Diamond to Color(0xFF42A5F5)        // blue
+    ProviderType.openRouter -> com.omegabot.ui.icons.Lx.AltRoute to Color(0xFF00BCD4)    // cyan
+    ProviderType.xAI -> com.omegabot.ui.icons.Lx.FlashOn to Color(0xFFFF7043)           // orange — Grok visual cue
     // [T-kimi-oauth] Indigo — matches iOS's Kimi accent.
-    ProviderType.kimiCode -> Icons.Default.Terminal to Color(0xFF5C6BC0)
+    ProviderType.kimiCode -> com.omegabot.ui.icons.Lx.Terminal to Color(0xFF5C6BC0)
     // [T-copilot-provider] GitHub purple.
-    ProviderType.githubCopilot -> Icons.Default.Terminal to Color(0xFF6E5494)
+    ProviderType.githubCopilot -> com.omegabot.ui.icons.Lx.Terminal to Color(0xFF6E5494)
     // [T-android-provider-type-parity] Types that arrive only from an iOS
     // package / newer build; never offered in addableProviderTypes, but the
     // icon helper is also used to render an already-restored instance.
-    ProviderType.openAIResponses -> Icons.Default.Hub to Color(0xFF4CAF50)
+    ProviderType.openAIResponses -> com.omegabot.ui.icons.Lx.Hub to Color(0xFF4CAF50)
     ProviderType.antigravity,
-    ProviderType.unsupported -> Icons.Default.Cloud to Color(0xFF9E9E9E)
+    ProviderType.unsupported -> com.omegabot.ui.icons.Lx.Cloud to Color(0xFF9E9E9E)
 }
 
 /** Returns available credential types per provider. */
@@ -369,7 +369,7 @@ private fun ChooseProviderScreen(
                 SettingsRow(
                     title = template.name,
                     subtitle = stringResource(capabilityRes),
-                    icon = Icons.Outlined.GraphicEq,
+                    icon = com.omegabot.ui.icons.Lx.GraphicEq,
                     onClick = { onSelectVoiceTemplate(template) },
                     showDivider = index < templates.size - 1,
                 )
@@ -403,12 +403,12 @@ private fun ChooseCredentialScreen(
                     ProviderCredential.apiKey -> Triple(
                         stringResource(R.string.provider_list_api_key),
                         apiKeyDescription(providerType),
-                        Icons.Default.Key,
+                        com.omegabot.ui.icons.Lx.Key,
                     )
                     ProviderCredential.oauth -> Triple(
                         "OAuth",
                         oauthDescription(providerType),
-                        Icons.Default.Person,
+                        com.omegabot.ui.icons.Lx.Person,
                     )
                 }
                 SettingsRow(
@@ -599,7 +599,7 @@ private fun ColumnScope.ApiKeyConfigSection(
                 trailingIcon = {
                     IconButton(onClick = { showApiKeyPlaintext = !showApiKeyPlaintext }) {
                         Icon(
-                            if (showApiKeyPlaintext) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                            if (showApiKeyPlaintext) com.omegabot.ui.icons.Lx.VisibilityOff else com.omegabot.ui.icons.Lx.Visibility,
                             contentDescription = if (showApiKeyPlaintext) "Hide" else "Show",
                         )
                     }
@@ -834,9 +834,9 @@ private fun ColumnScope.OAuthConfigSection(
             SettingsCardBlock {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        Icons.Default.CheckCircle,
+                        com.omegabot.ui.icons.Lx.CheckCircle,
                         contentDescription = null,
-                        tint = com.omegabot.ui.OmegaTokens.ok,
+                        tint = Color(0xFF34C759),
                         modifier = Modifier.size(20.dp),
                     )
                     Spacer(Modifier.width(8.dp))

@@ -2645,13 +2645,13 @@ private fun RenderBlock(block: MdBlock) {
                         modifier = Modifier.weight(1f),
                     )
                     Icon(
-                        imageVector = if (copied) Icons.Default.Check else Icons.Default.ContentCopy,
+                        imageVector = if (copied) com.omegabot.ui.icons.Lx.Check else com.omegabot.ui.icons.Lx.ContentCopy,
                         contentDescription = if (copied) {
                             stringResource(R.string.image_copied_toast)
                         } else {
                             stringResource(R.string.copy_code_block)
                         },
-                        tint = if (copied) com.omegabot.ui.OmegaTokens.ok else Color.White.copy(alpha = 0.4f),
+                        tint = if (copied) Color(0xFF34C759) else Color.White.copy(alpha = 0.4f),
                         modifier = Modifier
                             .size(16.dp)
                             .clickable {
@@ -2700,7 +2700,7 @@ private fun RenderBlock(block: MdBlock) {
             // refuses intrinsic measurement on those. Draw the orange rule
             // directly behind a single Column so layout never queries
             // intrinsics.
-            val barColor = com.omegabot.ui.OmegaTokens.warn
+            val barColor = Color(0xFFFF9500)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -3233,7 +3233,7 @@ private fun BrokenImagePlaceholder(alt: String?) {
             modifier = Modifier.padding(12.dp),
         ) {
             Icon(
-                imageVector = Icons.Outlined.BrokenImage,
+                imageVector = com.omegabot.ui.icons.Lx.BrokenImage,
                 contentDescription = null,
                 modifier = Modifier.size(28.dp),
                 tint = palette.secondaryText,
@@ -3421,7 +3421,7 @@ private fun RenderMdVideo(block: MdBlock.Video) {
                 )
             }
             Icon(
-                imageVector = Icons.Filled.PlayCircleFilled,
+                imageVector = com.omegabot.ui.icons.Lx.PlayCircleFilled,
                 contentDescription = "Play video",
                 tint = Color.White.copy(alpha = 0.9f),
                 modifier = Modifier.size(56.dp),
@@ -3434,7 +3434,7 @@ private fun RenderMdVideo(block: MdBlock.Video) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = Icons.Filled.Videocam,
+                imageVector = com.omegabot.ui.icons.Lx.Videocam,
                 contentDescription = null,
                 tint = colors.blockquote,
                 modifier = Modifier.size(14.dp),
@@ -3509,7 +3509,7 @@ private fun RenderMdAudio(block: MdBlock.Audio) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = Icons.Filled.Audiotrack,
+            imageVector = com.omegabot.ui.icons.Lx.Audiotrack,
             contentDescription = null,
             tint = colors.blockquote,
             modifier = Modifier.size(18.dp),
@@ -3544,7 +3544,7 @@ private fun RenderMdAudio(block: MdBlock.Audio) {
             }
         }
         Icon(
-            imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+            imageVector = if (isPlaying) com.omegabot.ui.icons.Lx.Pause else com.omegabot.ui.icons.Lx.PlayArrow,
             contentDescription = if (isPlaying) "Pause" else "Play",
             tint = tint,
             modifier = Modifier.size(28.dp),

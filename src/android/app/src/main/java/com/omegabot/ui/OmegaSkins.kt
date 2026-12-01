@@ -10,7 +10,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -60,6 +59,13 @@ object OmegaSkins {
         ink = Color(0xFFF5F5F7), ink2 = Color(0xFF8E8E93), ink3 = Color(0xFFC7C7CC),
         accent = Color(0xFFF5F5F7), accent2 = Color(0xFFA1A1AA), onAccent = Color(0xFF0A0A0A),
     )
+    /** [omegabot 1.0.3] Hermes HQ: near-black blue-grey canvas, soft raised fills, HQ blue accent. Default. */
+    val Hq = OmegaSkin(
+        id = "hq", name = "HQ 夜", tagline = "近黑 · 柔光 · 蓝", dark = true,
+        bg = Color(0xFF0C1015), surface = Color(0xFF1A1D21), surface2 = Color(0xFF26282C), edge = Color(0xFF33363B),
+        ink = Color(0xFFF2F3F5), ink2 = Color(0xFF8E939B), ink3 = Color(0xFFC5C9CF),
+        accent = Color(0xFF3963BF), accent2 = Color(0xFF6E9BFF), onAccent = Color.White,
+    )
     val Aurora = OmegaSkin(
         id = "aurora", name = "极光", tagline = "黑底 · 电紫到青", dark = true,
         bg = Color(0xFF000000), surface = Color(0xFF111114), surface2 = Color(0xFF17171C), edge = Color(0xFF26262E),
@@ -98,20 +104,15 @@ object OmegaSkins {
         accent = Color(0xFFE07A4F), accent2 = Color(0xFFF2B48C), onAccent = Color(0xFF1E0D05),
     )
 
-    val all: List<OmegaSkin> = listOf(Mono, Aurora, ObsidianGold, Midnight, Jade, Paper, Ember)
-    fun byId(id: String?): OmegaSkin = all.firstOrNull { it.id == id } ?: Mono
+    val all: List<OmegaSkin> = listOf(Hq, Mono, Aurora, ObsidianGold, Midnight, Jade, Paper, Ember)
+    fun byId(id: String?): OmegaSkin = all.firstOrNull { it.id == id } ?: Hq
 }
 
 /** Persisted skin + Omega UI prefs. */
 object OmegaPrefs {
     private const val FILE = "omega_ui"
-    private val _skin = object {
-        var value: OmegaSkin
-            get() = flow.value
-            set(v) { flow.value = v; runCatching { OmegaTokens.current = v } }
-        val flow = MutableStateFlow(OmegaSkins.Mono)
-    }
-    val skin: StateFlow<OmegaSkin> = _skin.flow.asStateFlow()
+    private val _skin = MutableStateFlow(OmegaSkins.Hq)
+    val skin: StateFlow<OmegaSkin> = _skin.asStateFlow()
     @Volatile private var loaded = false
 
     fun init(ctx: Context) {
@@ -123,13 +124,20 @@ object OmegaPrefs {
         // Picking Aurora again in 外观 after this sticks.
         if (!prefs.getBoolean("skin_migrated_102", false)) {
             val cur = prefs.getString("skin", null)
-            val e = prefs.edit().putBoolean("skin_migrated_102", true)
-            if (cur == null || cur == "aurora") e.putString("skin", "mono")
+            val e = prefs.edit().putBoolean("skin_migrated_102", true).putBoolean("skin_migrated_103", true)
+            if (cur == null || cur == "aurora") e.putString("skin", "hq")
             e.apply()
-            _skin.value = OmegaSkins.byId(if (cur == null || cur == "aurora") "mono" else cur)
+            _skin.value = OmegaSkins.byId(if (cur == null || cur == "aurora") "hq" else cur)
             return
         }
-        _skin.value = OmegaSkins.byId(prefs.getString("skin", "mono"))
+        // [omegabot 1.0.3] One-time: the 1.0.2 default (Mono) moves to the HQ skin. Mono stays selectable.
+        if (!prefs.getBoolean("skin_migrated_103", false)) {
+            val cur = prefs.getString("skin", null)
+            val e = prefs.edit().putBoolean("skin_migrated_103", true)
+            if (cur == null || cur == "mono") e.putString("skin", "hq")
+            e.apply()
+        }
+        _skin.value = OmegaSkins.byId(prefs.getString("skin", "hq"))
     }
 
     fun setSkin(ctx: Context, skin: OmegaSkin) {
@@ -145,20 +153,7 @@ object OmegaPrefs {
     }.getOrDefault(false)
 }
 
-/**
- * [omegabot 1.0.3] The one corner-radius scale. Omega components, the Mibot
- * design tokens (MibotRadius) and the Material shapes (MinisTheme) all read it.
- */
-object OmegaRadius {
-    val Chip: androidx.compose.ui.unit.Dp = 10.dp
-    val Small: androidx.compose.ui.unit.Dp = 14.dp
-    val Card: androidx.compose.ui.unit.Dp = 20.dp
-    val Large: androidx.compose.ui.unit.Dp = 24.dp
-    val Sheet: androidx.compose.ui.unit.Dp = 28.dp
-    val Bar: androidx.compose.ui.unit.Dp = 30.dp
-}
-
-val LocalOmegaSkin = staticCompositionLocalOf { OmegaSkins.Mono }
+val LocalOmegaSkin = staticCompositionLocalOf { OmegaSkins.Hq }
 val LocalReduceMotion = staticCompositionLocalOf { false }
 
 /** Material scheme for the original screens, derived from the skin tokens. */

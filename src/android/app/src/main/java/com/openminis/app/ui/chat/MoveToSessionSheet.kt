@@ -197,7 +197,7 @@ fun MoveToSessionSheet(
                         // Clipping at the container rather than rounding each
                         // row is what keeps the MIDDLE rows square-edged: per-row
                         // rounding would carve notches between adjacent rows.
-                        .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+                        .clip(RoundedCornerShape(16.dp))
                         .background(color = MaterialTheme.colorScheme.surface),
                 ) {
                     items(sessions, key = { it.id }) { session ->
@@ -235,7 +235,7 @@ private fun NewChatRow(onClick: () -> Unit) {
             // [T-android-moveto-hover-clip] Same ordering as the session list:
             // clip first, so this row's own click indication stays inside its
             // rounded shape instead of squaring off the corners.
-            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+            .clip(RoundedCornerShape(16.dp))
             .background(color = MaterialTheme.colorScheme.surface)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -249,7 +249,7 @@ private fun NewChatRow(onClick: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = Icons.Outlined.Add,
+                imageVector = com.omegabot.ui.icons.Lx.Add,
                 contentDescription = null,
                 tint = accent,
                 modifier = Modifier.size(20.dp),
@@ -337,23 +337,23 @@ private data class CategoryStyle(val icon: ImageVector, val color: Color)
 
 private fun categoryStyle(category: String?): CategoryStyle {
     return when (category?.lowercase()) {
-        "code"         -> CategoryStyle(Icons.Outlined.Code, Color(0xFFF09A37))
-        "writing"      -> CategoryStyle(Icons.Outlined.Description, com.omegabot.ui.OmegaTokens.accent)
-        "research"     -> CategoryStyle(Icons.Outlined.Language, com.omegabot.ui.OmegaTokens.accent2)
-        "analysis"     -> CategoryStyle(Icons.Outlined.BarChart, com.omegabot.ui.OmegaTokens.accent2)
-        "creative"     -> CategoryStyle(Icons.Outlined.Brush, Color(0xFFFF2D55))
-        "chat"         -> CategoryStyle(Icons.Outlined.Forum, com.omegabot.ui.OmegaTokens.ok)
-        "math"         -> CategoryStyle(Icons.Outlined.Calculate, Color(0xFF9B59B6))
-        "translation"  -> CategoryStyle(Icons.Outlined.Translate, Color(0xFF00BCD4))
-        "health"       -> CategoryStyle(Icons.Outlined.Favorite, com.omegabot.ui.OmegaTokens.bad)
-        "finance"      -> CategoryStyle(Icons.Outlined.Payments, Color(0xFF00C7BE))
-        "travel"       -> CategoryStyle(Icons.Outlined.Map, Color(0xFFF09A37))
-        "education"    -> CategoryStyle(Icons.Outlined.Book, com.omegabot.ui.OmegaTokens.accent)
-        "design"       -> CategoryStyle(Icons.Outlined.Palette, Color(0xFFFF2D55))
-        "productivity" -> CategoryStyle(Icons.Outlined.CalendarMonth, com.omegabot.ui.OmegaTokens.warn)
-        "support"      -> CategoryStyle(Icons.Outlined.Settings, Color(0xFF8B6914))
-        "other"        -> CategoryStyle(Icons.Outlined.GridView, com.omegabot.ui.OmegaTokens.ink2)
-        else           -> CategoryStyle(Icons.Outlined.Forum, com.omegabot.ui.OmegaTokens.ink2)
+        "code"         -> CategoryStyle(com.omegabot.ui.icons.Lx.Code, Color(0xFFF09A37))
+        "writing"      -> CategoryStyle(com.omegabot.ui.icons.Lx.Description, Color(0xFF3478F6))
+        "research"     -> CategoryStyle(com.omegabot.ui.icons.Lx.Language, Color(0xFF30B0C7))
+        "analysis"     -> CategoryStyle(com.omegabot.ui.icons.Lx.BarChart, Color(0xFF5856D6))
+        "creative"     -> CategoryStyle(com.omegabot.ui.icons.Lx.Brush, Color(0xFFFF2D55))
+        "chat"         -> CategoryStyle(com.omegabot.ui.icons.Lx.Forum, Color(0xFF34C759))
+        "math"         -> CategoryStyle(com.omegabot.ui.icons.Lx.Calculate, Color(0xFF9B59B6))
+        "translation"  -> CategoryStyle(com.omegabot.ui.icons.Lx.Translate, Color(0xFF00BCD4))
+        "health"       -> CategoryStyle(com.omegabot.ui.icons.Lx.Favorite, Color(0xFFFF3B30))
+        "finance"      -> CategoryStyle(com.omegabot.ui.icons.Lx.Payments, Color(0xFF00C7BE))
+        "travel"       -> CategoryStyle(com.omegabot.ui.icons.Lx.Map, Color(0xFFF09A37))
+        "education"    -> CategoryStyle(com.omegabot.ui.icons.Lx.Book, Color(0xFF3478F6))
+        "design"       -> CategoryStyle(com.omegabot.ui.icons.Lx.Palette, Color(0xFFFF2D55))
+        "productivity" -> CategoryStyle(com.omegabot.ui.icons.Lx.CalendarMonth, Color(0xFFFFCC00))
+        "support"      -> CategoryStyle(com.omegabot.ui.icons.Lx.Settings, Color(0xFF8B6914))
+        "other"        -> CategoryStyle(com.omegabot.ui.icons.Lx.GridView, Color(0xFF8E8E93))
+        else           -> CategoryStyle(com.omegabot.ui.icons.Lx.Forum, Color(0xFF8E8E93))
     }
 }
 

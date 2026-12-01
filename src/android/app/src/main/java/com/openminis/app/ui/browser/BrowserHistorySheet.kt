@@ -104,7 +104,7 @@ fun BrowserHistorySheet(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp),
                 singleLine = true,
-                shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card),
+                shape = RoundedCornerShape(20.dp),
                 textStyle = MaterialTheme.typography.bodySmall,
             )
 
@@ -156,7 +156,7 @@ fun BrowserHistorySheet(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 Icon(
-                                    Icons.Default.Language,
+                                    com.omegabot.ui.icons.Lx.Language,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),

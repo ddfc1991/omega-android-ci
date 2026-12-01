@@ -793,7 +793,7 @@ private fun NoConversationSelected(
                 Icon(
                     // Same square glyph as the chat's own toggle — see the note
                     // at ChatScreen's navigationIcon for why not `List`.
-                    Icons.Filled.Menu,
+                    com.omegabot.ui.icons.Lx.Menu,
                     contentDescription = stringResource(
                         if (sidebarCollapsed) {
                             R.string.chat_show_sidebar
@@ -1099,7 +1099,7 @@ private fun GlassChatPaneFrame(
         val prev = navController.previousBackStackEntry?.destination?.route
         val listBelow = prev == Routes.SESSION_LIST && com.openminis.app.ui.glass.GlassChatTarget.listIsHome
         if (prev == null || (prev == Routes.SESSION_LIST && !listBelow)) {
-            navController.navigateToOmegaTab(com.omegabot.ui.OmegaTabs.CHAT)
+            navController.navigateToOmegaTab(1)
         } else {
             navController.popBackStack()
         }

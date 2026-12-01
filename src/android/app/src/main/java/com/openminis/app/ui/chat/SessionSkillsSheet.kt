@@ -144,7 +144,7 @@ fun SessionSkillsSheet(
             {
                 IconButton(onClick = { page = currentPage.back() }) {
                     Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
+                        com.omegabot.ui.icons.Lx.ArrowBack,
                         contentDescription = stringResource(R.string.common_back),
                     )
                 }
@@ -280,7 +280,7 @@ fun SessionSkillsSheet(
                                     ) {
                                         DropdownMenuItem(
                                             text = { Text(stringResource(R.string.skill_copy_source_url)) },
-                                            leadingIcon = { Icon(Icons.Filled.ContentCopy, contentDescription = null) },
+                                            leadingIcon = { Icon(com.omegabot.ui.icons.Lx.ContentCopy, contentDescription = null) },
                                             onClick = {
                                                 menuExpanded = false
                                                 SkillSourceUrl.copy(context, sourceUrl)
@@ -315,7 +315,7 @@ private fun EmptySkillsCard() {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(
-                Icons.Outlined.Description,
+                com.omegabot.ui.icons.Lx.Description,
                 contentDescription = null,
                 modifier = Modifier.size(36.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
@@ -405,9 +405,9 @@ private fun SessionSkillDetail(
                     SettingsRow(
                         title = path,
                         icon = if (isImage) {
-                            Icons.Outlined.Image
+                            com.omegabot.ui.icons.Lx.Image
                         } else {
-                            Icons.Outlined.Description
+                            com.omegabot.ui.icons.Lx.Description
                         },
                         iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         titleColor = MaterialTheme.colorScheme.onSurface,

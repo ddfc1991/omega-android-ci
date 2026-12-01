@@ -72,12 +72,12 @@ import dev.chrisbanes.haze.rememberHazeState
 
 /** Top-level pages reached from the floating tab bar. */
 enum class GlassTab(val labelRes: Int, val icon: ImageVector, val selectedIcon: ImageVector) {
-    CHATS(R.string.glass_tab_chats, Icons.Outlined.ChatBubbleOutline, Icons.Filled.ChatBubble),
-    FEED(R.string.glass_tab_feed, Icons.Outlined.DynamicFeed, Icons.Filled.DynamicFeed),
-    IDEAS(R.string.glass_tab_ideas, Icons.Outlined.Lightbulb, Icons.Filled.Lightbulb),
+    CHATS(R.string.glass_tab_chats, com.omegabot.ui.icons.Lx.ChatBubbleOutline, com.omegabot.ui.icons.Lx.ChatBubble),
+    FEED(R.string.glass_tab_feed, com.omegabot.ui.icons.Lx.DynamicFeed, com.omegabot.ui.icons.Lx.DynamicFeed),
+    IDEAS(R.string.glass_tab_ideas, com.omegabot.ui.icons.Lx.Lightbulb, com.omegabot.ui.icons.Lx.Lightbulb),
     // [fork/mibot-ui-tabs] Bots moved to Settings; this slot is 群聊 now.
-    GROUPS(R.string.glass_tab_groups, Icons.Outlined.Groups, Icons.Filled.Groups),
-    SETTINGS(R.string.glass_tab_settings, Icons.Outlined.Settings, Icons.Filled.Settings),
+    GROUPS(R.string.glass_tab_groups, com.omegabot.ui.icons.Lx.Groups, com.omegabot.ui.icons.Lx.Groups),
+    SETTINGS(R.string.glass_tab_settings, com.omegabot.ui.icons.Lx.Settings, com.omegabot.ui.icons.Lx.Settings),
 }
 
 /** [fork/mibot-v4] Floating capsule height and its gap to the screen bottom. */
@@ -113,7 +113,8 @@ fun GlassTabShell(
     val haze = rememberHazeState()
     val style = LocalGlassStyle.current
     GlassSystemBars(lightIcons = style == GlassStyle.DUSK)
-    val inset = GlassTabBarHeight
+    // [omegabot 1.0.3] No bar on legacy pages: they are pushed pages now (system back returns).
+    val inset = 0.dp
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().hazeSource(haze)) {
             if (showBackdrop) GlassScreenBackdrop()
@@ -134,34 +135,10 @@ fun GlassTabShell(
         // [omegabot 1.0.1] mibot's 5-tab bar is gone: the Omega floating bar
         // (伙伴/会话/多屏/任务/更多) sits here, and a tap returns to the Omega shell
         // on that tab. Pages reached from 更多 highlight 更多.
-        OmegaGlassBar(current, Modifier.align(Alignment.BottomCenter))
     }
   }
 }
 
-/** Omega tab index a legacy glass page belongs to. */
-private fun GlassTab.omegaIndex(): Int = if (this == GlassTab.CHATS) com.omegabot.ui.OmegaTabs.CHAT else com.omegabot.ui.OmegaTabs.ME
-
-private val omegaBarItems get() = com.omegabot.ui.OmegaTabs.items
-
-/** The Omega floating glass bar for pages outside the Omega shell. */
-@Composable
-private fun OmegaGlassBar(current: GlassTab, modifier: Modifier = Modifier) {
-    val nav = com.omegabot.ui.LocalOmegaNav.current
-    val selected = current.omegaIndex()
-    // Back from a page that is the root of the stack (deep link) lands on the shell, never exits to nothing.
-    if (nav != null && nav.previousBackStackEntry == null) {
-        androidx.activity.compose.BackHandler { nav.navigateToOmegaTabCompat(selected) }
-    }
-    com.omegabot.ui.OmegaTabBar(
-        items = omegaBarItems,
-        selected = selected,
-        onSelect = { i -> nav?.navigateToOmegaTabCompat(i) },
-        modifier = modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = GlassTabBarMargin),
-    )
-}
-
-private fun androidx.navigation.NavHostController.navigateToOmegaTabCompat(i: Int) = navigateToOmegaTab(i)
 
 /**
  * [fork/mibot-ui-tabs] The chat screen as the 对话 tab: the chat keeps its own
@@ -183,12 +160,9 @@ fun GlassChatTabFrame(
                 .hazeSource(haze)
                 .then(
                     if (imeVisible) Modifier
-                    else Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = GlassTabBarHeight),
+                    else Modifier.windowInsetsPadding(WindowInsets.navigationBars),
                 ),
         ) { content() }
-        if (!imeVisible) {
-            OmegaGlassBar(GlassTab.CHATS, Modifier.align(Alignment.BottomCenter))
-        }
     }
 }
 
@@ -254,7 +228,7 @@ private fun GlassTabBar(
     val selectedColor = MaterialTheme.colorScheme.primary
     val idleColor = MaterialTheme.colorScheme.onSurfaceVariant
     val dark = style == GlassStyle.DUSK
-    val shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Large)
+    val shape = RoundedCornerShape(26.dp)
     val rim = Brush.verticalGradient(
         listOf(
             Color.White.copy(alpha = if (dark) 0.22f else 0.85f),
@@ -300,7 +274,7 @@ private fun GlassTabBar(
                     Box(
                         Modifier
                             .size(width = 48.dp, height = 28.dp)
-                            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+                            .clip(RoundedCornerShape(14.dp))
                             .background(if (selected) selectedColor.copy(alpha = if (dark) 0.20f else 0.12f) else Color.Transparent),
                         contentAlignment = Alignment.Center,
                     ) {

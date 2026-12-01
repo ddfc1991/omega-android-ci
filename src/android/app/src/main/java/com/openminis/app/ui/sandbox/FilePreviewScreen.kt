@@ -259,7 +259,7 @@ private fun FilePreviewContent(
     }
     Scaffold(
         topBar = {
-            TopAppBar(
+            com.omegabot.ui.HqTopAppBar(
                 title = {
                     Text(
                         text = if (showFullPath) item.file.absolutePath else item.name,
@@ -271,14 +271,14 @@ private fun FilePreviewContent(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                        Icon(com.omegabot.ui.icons.Lx.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
                 actions = {
                     // T142: Share works for any file — FileProvider URI +
                     // ACTION_SEND + FLAG_GRANT_READ_URI_PERMISSION. iOS parity.
                     IconButton(onClick = { shareFile(context, item) }) {
-                        Icon(Icons.Default.Share, contentDescription = stringResource(R.string.filepreview_share))
+                        Icon(com.omegabot.ui.icons.Lx.Share, contentDescription = stringResource(R.string.filepreview_share))
                     }
                     // Print: HTML renders via WebView; markdown / plain text /
                     // json / csv print their raw text wrapped in a WebView so we
@@ -289,7 +289,7 @@ private fun FilePreviewContent(
                         item.isJsonFile || item.isCsvFile
                     ) {
                         IconButton(onClick = { printFile(context, item) }) {
-                            Icon(Icons.Default.Print, contentDescription = stringResource(R.string.action_print))
+                            Icon(com.omegabot.ui.icons.Lx.Print, contentDescription = stringResource(R.string.action_print))
                         }
                     }
                     if (item.isImageFile) {
@@ -304,12 +304,12 @@ private fun FilePreviewContent(
                                 ).show()
                             }
                         }) {
-                            Icon(Icons.Default.Download, contentDescription = stringResource(R.string.filepreview_save_to_gallery))
+                            Icon(com.omegabot.ui.icons.Lx.Download, contentDescription = stringResource(R.string.filepreview_save_to_gallery))
                         }
                     } else {
                         // T144 non-image → SAF Save-As (user picks location).
                         IconButton(onClick = { saveAsLauncher.safeLaunchPicker(item.name, context, "FilePreview") }) {
-                            Icon(Icons.Default.Download, contentDescription = stringResource(R.string.filepreview_save_as))
+                            Icon(com.omegabot.ui.icons.Lx.Download, contentDescription = stringResource(R.string.filepreview_save_as))
                         }
                     }
                 },
@@ -377,7 +377,7 @@ internal fun ImagePreview(item: FileItem) {
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(
-                        Icons.AutoMirrored.Filled.InsertDriveFile,
+                        com.omegabot.ui.icons.Lx.InsertDriveFile,
                         contentDescription = null,
                         modifier = Modifier.size(48.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -729,7 +729,7 @@ private fun PdfOpenExternalFallback(item: FileItem, reason: String) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(
-                Icons.AutoMirrored.Filled.InsertDriveFile,
+                com.omegabot.ui.icons.Lx.InsertDriveFile,
                 contentDescription = null,
                 modifier = Modifier.size(64.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1015,7 +1015,7 @@ private fun ApkPreview(item: FileItem) {
                 )
             } else {
                 Icon(
-                    Icons.Default.Android,
+                    com.omegabot.ui.icons.Lx.Android,
                     contentDescription = null,
                     modifier = Modifier.size(72.dp),
                     tint = MaterialTheme.colorScheme.primary,
@@ -1189,7 +1189,7 @@ private fun OfficeOpenExternal(item: FileItem) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(
-                Icons.AutoMirrored.Filled.InsertDriveFile,
+                com.omegabot.ui.icons.Lx.InsertDriveFile,
                 contentDescription = null,
                 modifier = Modifier.size(64.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1259,7 +1259,7 @@ private fun FileInfoView(item: FileItem) {
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(
-                    Icons.AutoMirrored.Filled.InsertDriveFile,
+                    com.omegabot.ui.icons.Lx.InsertDriveFile,
                     contentDescription = null,
                     modifier = Modifier.size(48.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,

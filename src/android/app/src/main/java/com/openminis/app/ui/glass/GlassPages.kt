@@ -110,7 +110,7 @@ fun GlassBotsPage() {
                 )
                 Spacer(Modifier.height(12.dp))
                 FilledTonalButton(onClick = {}, enabled = false) {
-                    Icon(Icons.Outlined.Add, null, modifier = Modifier.size(com.openminis.app.mibot.design.MibotIcon.Dense))
+                    Icon(com.omegabot.ui.icons.Lx.Add, null, modifier = Modifier.size(com.openminis.app.mibot.design.MibotIcon.Dense))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.glass_create_bot))
                 }
@@ -119,7 +119,7 @@ fun GlassBotsPage() {
         items(bots) { (name, desc, color) ->
             Card(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card),
+                shape = RoundedCornerShape(20.dp),
                 colors = cardColors(),
             ) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -557,10 +557,10 @@ internal fun FallbackInfoBlock(block: AssistantBlock, onRevert: (() -> Unit)? = 
         // Compress squeeze. Other system rows (legacy compact notices that
         // pre-date the dedicated compactor) keep the squeeze for backward
         // visual continuity if any old sessions still hold them.
-        "compact" -> Icons.Default.CloseFullscreen
-        "memory" -> Icons.Default.Psychology
-        "thinking" -> Icons.Default.Lightbulb
-        else -> Icons.Default.Info
+        "compact" -> com.omegabot.ui.icons.Lx.CloseFullscreen
+        "memory" -> com.omegabot.ui.icons.Lx.Psychology
+        "thinking" -> com.omegabot.ui.icons.Lx.Lightbulb
+        else -> com.omegabot.ui.icons.Lx.Info
     }
     // Mirrors iOS systemDividerRow: HStack { Divider, label, Divider }.
     // Implemented via SubcomposeLayout so the centered label can be measured
@@ -617,7 +617,7 @@ internal fun FallbackInfoBlock(block: AssistantBlock, onRevert: (() -> Unit)? = 
                 )
                 if (hasDetail) {
                     Icon(
-                        imageVector = Icons.Default.Info,
+                        imageVector = com.omegabot.ui.icons.Lx.Info,
                         contentDescription = "Show full summary",
                         tint = fg,
                         modifier = Modifier
@@ -697,7 +697,7 @@ private fun ModelSwitchNoticeCard(block: AssistantBlock) {
     val switched = remember(lines) {
         lines.firstOrNull { !it.startsWith("⚠️") }?.removePrefix("🔄")?.trim()
     }
-    val orange = com.omegabot.ui.OmegaTokens.warn
+    val orange = Color(0xFFFF9500)
     val shape = RoundedCornerShape(8.dp)
     Column(
         modifier = Modifier
@@ -737,7 +737,7 @@ private fun ModelSwitchNoticeCard(block: AssistantBlock) {
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Default.Sync,
+                    imageVector = com.omegabot.ui.icons.Lx.Sync,
                     contentDescription = null,
                     tint = orange.copy(alpha = 0.8f),
                     modifier = Modifier.size(11.dp),
@@ -784,9 +784,9 @@ private fun CompactSummarySheet(
                 }
             }) {
                 Icon(
-                    imageVector = if (copied) Icons.Default.Check else Icons.Default.ContentCopy,
+                    imageVector = if (copied) com.omegabot.ui.icons.Lx.Check else com.omegabot.ui.icons.Lx.ContentCopy,
                     contentDescription = stringResource(R.string.common_copy),
-                    tint = if (copied) com.omegabot.ui.OmegaTokens.ok else ChatColors.secondaryText,
+                    tint = if (copied) Color(0xFF34C759) else ChatColors.secondaryText,
                 )
             }
         },
@@ -812,7 +812,7 @@ private fun CompactSummarySheet(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Refresh,
+                        imageVector = com.omegabot.ui.icons.Lx.Refresh,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(18.dp),
@@ -1016,7 +1016,7 @@ internal fun rememberBrowserLiveSnapshot(
  */
 @Composable
 internal fun ResumeBanner(onResume: () -> Unit) {
-    val orange = com.omegabot.ui.OmegaTokens.warn
+    val orange = Color(0xFFFF9500)
     // [T-android-c3a-resume-one-tap] Crash-aware resume. When the previous app
     // cycle ended in crash_or_stall we surface a one-line warning as CONTEXT
     // (the user is about to re-enter the load that killed the last cycle), but
@@ -1039,7 +1039,7 @@ internal fun ResumeBanner(onResume: () -> Unit) {
             modifier = Modifier.weight(1f),
         ) {
             Icon(
-                imageVector = Icons.Default.PlayArrow,
+                imageVector = com.omegabot.ui.icons.Lx.PlayArrow,
                 contentDescription = null,
                 tint = orange,
                 modifier = Modifier.size(12.dp),
@@ -1064,7 +1064,7 @@ internal fun ResumeBanner(onResume: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = Icons.Default.PlayArrow,
+                imageVector = com.omegabot.ui.icons.Lx.PlayArrow,
                 contentDescription = null,
                 tint = Color.White,
                 modifier = Modifier.size(10.dp),
@@ -1146,7 +1146,7 @@ internal fun SwipeToSendHint(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = Icons.Default.ArrowUpward,
+                imageVector = com.omegabot.ui.icons.Lx.ArrowUpward,
                 contentDescription = null,
                 tint = chipFg,
                 modifier = Modifier.size(18.dp),

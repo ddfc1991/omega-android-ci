@@ -260,7 +260,7 @@ fun ComposerSendButton(
             )
         } else {
             Icon(
-                Icons.Default.ArrowUpward,
+                com.omegabot.ui.icons.Lx.ArrowUpward,
                 contentDescription = "Send",
                 tint = if (canActivate) ChatColors.background
                 else ChatColors.primaryText.copy(alpha = 0.5f),
@@ -309,13 +309,13 @@ private fun SendReturnModeMenu(
     ) {
         ReturnModeRow(
             label = stringResource(R.string.send_return_mode_sends),
-            icon = Icons.AutoMirrored.Outlined.Send,
+            icon = com.omegabot.ui.icons.Lx.Send,
             selected = sendsOnReturn,
             onClick = { onSelect(true) },
         )
         ReturnModeRow(
             label = stringResource(R.string.send_return_mode_newline),
-            icon = Icons.AutoMirrored.Outlined.KeyboardReturn,
+            icon = com.omegabot.ui.icons.Lx.KeyboardReturn,
             selected = !sendsOnReturn,
             onClick = { onSelect(false) },
         )
@@ -380,7 +380,7 @@ private fun ComposerChoiceMenu(
         onDismissRequest = onDismissRequest,
         properties = PopupProperties(focusable = false, dismissOnClickOutside = true),
     ) {
-        val shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card)
+        val shape = RoundedCornerShape(20.dp)
         // Same surface language as MinisMenu (elevated container in dark,
         // white in light, launcher-style soft halo, hairline border), with a
         // touch of translucency so the composer reads through the edges.
@@ -459,7 +459,7 @@ private fun ReturnModeRow(
         )
         if (selected) {
             Icon(
-                Icons.Default.Check,
+                com.omegabot.ui.icons.Lx.Check,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp),
@@ -529,7 +529,7 @@ fun ComposerStopButton(
     Box(
         modifier = modifier
             .size(38.dp)
-            .background(com.omegabot.ui.OmegaTokens.bad, CircleShape)
+            .background(Color(0xFFFF3B30), CircleShape)
             .clip(CircleShape)
             .combinedClickable(
                 onClick = {
@@ -549,7 +549,7 @@ fun ComposerStopButton(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            Icons.Default.Stop,
+            com.omegabot.ui.icons.Lx.Stop,
             contentDescription = contentDescription,
             tint = Color.White,
             modifier = Modifier.size(20.dp),
@@ -571,13 +571,13 @@ fun ComposerStopButton(
             }
             ReturnModeRow(
                 label = stringResource(R.string.stop_mode_immediately),
-                icon = Icons.Outlined.StopCircle,
+                icon = com.omegabot.ui.icons.Lx.StopCircle,
                 selected = !confirmBeforeStopping,
                 onClick = { select(false) },
             )
             ReturnModeRow(
                 label = stringResource(R.string.appearance_confirm_before_stopping_title),
-                icon = Icons.Outlined.HelpOutline,
+                icon = com.omegabot.ui.icons.Lx.HelpOutline,
                 selected = confirmBeforeStopping,
                 onClick = { select(true) },
             )

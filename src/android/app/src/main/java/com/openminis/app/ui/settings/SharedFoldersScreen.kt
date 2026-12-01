@@ -55,11 +55,11 @@ fun SharedFoldersScreen(
 ) {
     Scaffold(
         topBar = {
-            com.omegabot.ui.OmegaAppBar(
+            com.omegabot.ui.HqTopAppBar(
                 title = { Text(stringResource(R.string.shared_folders_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                        Icon(com.omegabot.ui.icons.Lx.ArrowBack, contentDescription = null)
                     }
                 },
             )
@@ -78,7 +78,7 @@ fun SharedFoldersScreen(
                 items(SharedFolderRegistry.entries, key = { it.id }) { folder ->
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp),
@@ -98,7 +98,7 @@ private fun InfoBanner() {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp)
-            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)),
+            .clip(RoundedCornerShape(12.dp)),
     ) {
         Text(
             text = stringResource(R.string.shared_folders_info_banner),
@@ -156,9 +156,9 @@ private fun SharedFolderRow(
 @Composable
 private fun AccessBadge(writable: Boolean) {
     val (textRes, color) = if (writable) {
-        R.string.mount_badge_rw to com.omegabot.ui.OmegaTokens.ok
+        R.string.mount_badge_rw to Color(0xFF34C759)
     } else {
-        R.string.mount_badge_readonly to com.omegabot.ui.OmegaTokens.warn
+        R.string.mount_badge_readonly to Color(0xFFFF9500)
     }
     Surface(
         shape = RoundedCornerShape(8.dp),
@@ -190,23 +190,23 @@ internal object SharedFolderRegistry {
             nameRes = R.string.shared_folder_name_shared,
             linuxPath = "/var/minis/shared",
             writable = true,
-            icon = Icons.Outlined.Folder,
-            iconColor = com.omegabot.ui.OmegaTokens.accent,
+            icon = com.omegabot.ui.icons.Lx.Folder,
+            iconColor = Color(0xFF007AFF),
         ),
         SharedFolderEntry(
             id = "skills",
             nameRes = R.string.shared_folder_name_skills,
             linuxPath = "/var/minis/skills",
             writable = false,
-            icon = Icons.Outlined.AutoAwesome,
-            iconColor = com.omegabot.ui.OmegaTokens.accent2,
+            icon = com.omegabot.ui.icons.Lx.AutoAwesome,
+            iconColor = Color(0xFFAF52DE),
         ),
         SharedFolderEntry(
             id = "memory",
             nameRes = R.string.shared_folder_name_memory,
             linuxPath = "/var/minis/memory",
             writable = false,
-            icon = Icons.Outlined.Psychology,
+            icon = com.omegabot.ui.icons.Lx.Psychology,
             iconColor = Color(0xFFFF2D55),
         ),
     )

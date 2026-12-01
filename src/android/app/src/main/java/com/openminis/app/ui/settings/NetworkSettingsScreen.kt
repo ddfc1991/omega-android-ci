@@ -184,8 +184,8 @@ fun NetworkSettingsScreen(
             SettingsSection(footer = stringResource(R.string.network_paused_message)) {
                 SettingsRow(
                     title = stringResource(R.string.network_paused_title),
-                    icon = Icons.Outlined.Restore,
-                    iconColor = com.omegabot.ui.OmegaTokens.warn,
+                    icon = com.omegabot.ui.icons.Lx.Restore,
+                    iconColor = Color(0xFFFF9500),
                     trailing = {
                         MinisTextButton(onClick = { NetworkHub.resume() }) {
                             Text(stringResource(R.string.network_turn_back_on))
@@ -238,7 +238,7 @@ fun NetworkSettingsScreen(
                             )
                             else -> null
                         },
-                        icon = Icons.Outlined.OpenInBrowser,
+                        icon = com.omegabot.ui.icons.Lx.OpenInBrowser,
                         onClick = { NetworkHub.browserLogin.begin() },
                         showChevron = !opening,
                         trailing = if (opening) ({ CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp) }) else null,
@@ -251,13 +251,13 @@ fun NetworkSettingsScreen(
                         val clipboard = LocalClipboardManager.current
                         SettingsRow(
                             title = stringResource(R.string.network_copy_login_link),
-                            icon = Icons.Outlined.ContentCopy,
+                            icon = com.omegabot.ui.icons.Lx.ContentCopy,
                             onClick = { clipboard.setText(AnnotatedString(url)) },
                         )
                     }
                     SettingsRow(
                         title = stringResource(R.string.network_login_auth_key),
-                        icon = Icons.Outlined.Key,
+                        icon = com.omegabot.ui.icons.Lx.Key,
                         onClick = { showAuthKey = true },
                     )
                 }
@@ -336,7 +336,7 @@ fun NetworkSettingsScreen(
                     trailing = if (keepsFailing) ({
                         Text(
                             stringResource(R.string.network_alert_keeps_failing),
-                            color = com.omegabot.ui.OmegaTokens.warn,
+                            color = Color(0xFFFF9500),
                             style = MaterialTheme.typography.labelSmall,
                         )
                     }) else null,
@@ -344,7 +344,7 @@ fun NetworkSettingsScreen(
             }
             SettingsRow(
                 title = stringResource(R.string.network_add_proxy),
-                icon = Icons.Outlined.Add,
+                icon = com.omegabot.ui.icons.Lx.Add,
                 onClick = { editingProxy = ProxyServer() },
                 showChevron = false,
                 showDivider = false,
@@ -392,7 +392,7 @@ fun NetworkSettingsScreen(
             }
             if (unrouted.isNotEmpty()) SettingsRow(
                 title = stringResource(R.string.network_add_providers),
-                icon = Icons.Outlined.Add,
+                icon = com.omegabot.ui.icons.Lx.Add,
                 onClick = { addingProviderRoutes = true },
                 showChevron = false,
                 showDivider = false,
@@ -403,7 +403,7 @@ fun NetworkSettingsScreen(
             SettingsSection {
                 Text(
                     err,
-                    color = com.omegabot.ui.OmegaTokens.warn,
+                    color = Color(0xFFFF9500),
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(16.dp),
                 )
@@ -415,7 +415,7 @@ fun NetworkSettingsScreen(
         if (page == NetworkPage.ROUTING) SettingsSection(footer = stringResource(R.string.network_restore_direct_footer) + "\n\n" + stringResource(R.string.network_entry_note)) {
             SettingsRow(
                 title = stringResource(R.string.network_restore_direct),
-                icon = Icons.Outlined.Restore,
+                icon = com.omegabot.ui.icons.Lx.Restore,
                 iconColor = MaterialTheme.colorScheme.error,
                 titleColor = MaterialTheme.colorScheme.error,
                 onClick = if (settings.forceDirect || settings.isUnconfigured) null else ({ NetworkHub.restoreDirect() }),
@@ -532,7 +532,7 @@ fun NetworkSettingsScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 Modifier.size(8.dp).background(
-                                    if (p.online) com.omegabot.ui.OmegaTokens.ok else MaterialTheme.colorScheme.outline,
+                                    if (p.online) Color(0xFF34C759) else MaterialTheme.colorScheme.outline,
                                     CircleShape,
                                 ),
                             )
@@ -780,8 +780,8 @@ private fun StatusRow(ts: TailscaleStatus, applying: Boolean, paused: Boolean) {
     val (label, color) = when {
         paused -> stringResource(R.string.network_status_off) to MaterialTheme.colorScheme.onSurfaceVariant
         applying && !ts.running -> stringResource(R.string.network_status_starting) to MaterialTheme.colorScheme.onSurfaceVariant
-        ts.isLoggedIn -> stringResource(R.string.network_status_connected) to com.omegabot.ui.OmegaTokens.ok
-        ts.needsLogin -> stringResource(R.string.network_status_not_logged_in) to com.omegabot.ui.OmegaTokens.warn
+        ts.isLoggedIn -> stringResource(R.string.network_status_connected) to Color(0xFF34C759)
+        ts.needsLogin -> stringResource(R.string.network_status_not_logged_in) to Color(0xFFFF9500)
         ts.running -> stringResource(R.string.network_status_connecting) to MaterialTheme.colorScheme.onSurfaceVariant
         else -> stringResource(R.string.network_status_off) to MaterialTheme.colorScheme.onSurfaceVariant
     }
@@ -808,7 +808,7 @@ private fun DiagnosticsSection() {
     SettingsSection(footer = stringResource(R.string.network_diagnostics_footer)) {
         SettingsRow(
             title = stringResource(if (running) R.string.network_diagnostics_running else R.string.network_diagnostics),
-            icon = Icons.Outlined.Troubleshoot,
+            icon = com.omegabot.ui.icons.Lx.Troubleshoot,
             onClick = if (running) null else ({
                 running = true
                 copied = false
@@ -825,9 +825,9 @@ private fun DiagnosticsSection() {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                 for (c in r.checks) {
                     val color = when (c.result) {
-                        NetworkDiagnostics.Result.PASS -> com.omegabot.ui.OmegaTokens.ok
+                        NetworkDiagnostics.Result.PASS -> Color(0xFF34C759)
                         NetworkDiagnostics.Result.FAIL -> MaterialTheme.colorScheme.error
-                        NetworkDiagnostics.Result.WARN -> com.omegabot.ui.OmegaTokens.warn
+                        NetworkDiagnostics.Result.WARN -> Color(0xFFFF9500)
                         NetworkDiagnostics.Result.SKIP -> MaterialTheme.colorScheme.onSurfaceVariant
                     }
                     Row(Modifier.padding(vertical = 3.dp)) {
@@ -843,7 +843,7 @@ private fun DiagnosticsSection() {
             }
             SettingsRow(
                 title = stringResource(if (copied) R.string.network_copied else R.string.network_diagnostics_copy),
-                icon = Icons.Outlined.ContentCopy,
+                icon = com.omegabot.ui.icons.Lx.ContentCopy,
                 onClick = { clipboard.setText(AnnotatedString(r.toText())); copied = true },
                 showChevron = false,
                 showDivider = false,
@@ -933,7 +933,7 @@ private fun ProxyEditorDialog(proxy: ProxyServer, isNew: Boolean, onDismiss: () 
                 }
                 testResult?.let { (ok, msg) ->
                     Text(msg, style = MaterialTheme.typography.bodySmall,
-                        color = if (ok) com.omegabot.ui.OmegaTokens.ok else MaterialTheme.colorScheme.error)
+                        color = if (ok) Color(0xFF34C759) else MaterialTheme.colorScheme.error)
                 }
                 // [FEAT-261021-05] Opened from the "keeps failing" banner: say
                 // why, and let the user stop using it without deleting it.

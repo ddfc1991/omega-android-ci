@@ -399,7 +399,7 @@ fun PastedTextChip(
                 // Text-file glyph: this IS a block of text, and on send it
                 // becomes a text/plain mediaRef — the same icon the message
                 // bubble will show for it afterwards.
-                Icons.AutoMirrored.Filled.TextSnippet,
+                com.omegabot.ui.icons.Lx.TextSnippet,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
@@ -431,7 +431,7 @@ fun PastedTextChip(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                Icons.Default.Close,
+                com.omegabot.ui.icons.Lx.Close,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                 modifier = Modifier.size(13.dp),
@@ -465,7 +465,7 @@ private fun PastedTextPreviewDialog(
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small),
+            shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp,
         ) {

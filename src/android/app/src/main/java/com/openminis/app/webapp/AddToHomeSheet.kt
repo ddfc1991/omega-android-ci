@@ -279,7 +279,7 @@ fun AddToHomeSheet(
                                         modifier = Modifier.size(36.dp),
                                     )
                                 } else {
-                                    Icon(Icons.Default.Web, contentDescription = null)
+                                    Icon(com.omegabot.ui.icons.Lx.Web, contentDescription = null)
                                 }
                             }
                         }
@@ -323,10 +323,10 @@ fun AddToHomeSheet(
                                     modifier = Modifier.size(36.dp),
                                 )
                             } else {
-                                Icon(Icons.Default.PhotoLibrary, contentDescription = null)
+                                Icon(com.omegabot.ui.icons.Lx.PhotoLibrary, contentDescription = null)
                             }
                         } else {
-                            Icon(Icons.Default.PhotoLibrary, contentDescription = null)
+                            Icon(com.omegabot.ui.icons.Lx.PhotoLibrary, contentDescription = null)
                         }
                     }
                     Text(
@@ -452,14 +452,14 @@ private fun IconOption(
 }
 
 private enum class IconPreset(val imageVector: ImageVector) {
-    Globe(Icons.Default.Public),
-    Chart(Icons.Default.Insights),
-    Book(Icons.Default.Book),
-    App(Icons.Default.Apps),
-    Video(Icons.Default.VideoLibrary),
-    Game(Icons.Default.SportsEsports),
-    Music(Icons.Default.MusicNote),
-    Generic(Icons.Default.AppShortcut),
+    Globe(com.omegabot.ui.icons.Lx.Public),
+    Chart(com.omegabot.ui.icons.Lx.Insights),
+    Book(com.omegabot.ui.icons.Lx.Book),
+    App(com.omegabot.ui.icons.Lx.Apps),
+    Video(com.omegabot.ui.icons.Lx.VideoLibrary),
+    Game(com.omegabot.ui.icons.Lx.SportsEsports),
+    Music(com.omegabot.ui.icons.Lx.MusicNote),
+    Generic(com.omegabot.ui.icons.Lx.AppShortcut),
 }
 
 private sealed class IconChoice {

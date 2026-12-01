@@ -162,7 +162,7 @@ fun StandardChatSheetHeader(
         Spacer(modifier = Modifier.weight(1f))
         IconButton(onClick = onDismiss) {
             Icon(
-                imageVector = Icons.Default.Close,
+                imageVector = com.omegabot.ui.icons.Lx.Close,
                 contentDescription = stringResource(R.string.standard_sheet_close),
                 tint = ChatColors.secondaryText,
             )

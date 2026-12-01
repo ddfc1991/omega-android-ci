@@ -152,7 +152,7 @@ fun GroupChatScreen(groupId: String, onBack: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Box(
-                Modifier.weight(1f).heightIn(min = 44.dp).frosted(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card), elevation = 2.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+                Modifier.weight(1f).heightIn(min = 44.dp).frosted(RoundedCornerShape(22.dp), elevation = 2.dp).padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 if (input.isEmpty()) Text(t("发消息，@ 点名 Bot", "Message — @ to address a bot"), fontSize = MibotType.Body, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 BasicTextField(
@@ -173,8 +173,8 @@ fun GroupChatScreen(groupId: String, onBack: () -> Unit) {
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                if (busy) Icon(Icons.Outlined.StopCircle, contentDescription = t("停止", "Stop"), tint = MaterialTheme.colorScheme.onPrimary)
-                else Icon(Icons.AutoMirrored.Filled.Send, contentDescription = t("发送", "Send"), tint = if (canSend) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                if (busy) Icon(com.omegabot.ui.icons.Lx.StopCircle, contentDescription = t("停止", "Stop"), tint = MaterialTheme.colorScheme.onPrimary)
+                else Icon(com.omegabot.ui.icons.Lx.Send, contentDescription = t("发送", "Send"), tint = if (canSend) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
             }
         }
     }
@@ -222,8 +222,8 @@ private fun MessageBubble(m: GroupMessage, members: List<GroupBot>) {
             Box(
                 Modifier.widthIn(max = 300.dp)
                     .then(
-                        if (!mine && !m.error) Modifier.frosted(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
-                        else Modifier.clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)).background(bg),
+                        if (!mine && !m.error) Modifier.frosted(RoundedCornerShape(16.dp))
+                        else Modifier.clip(RoundedCornerShape(16.dp)).background(bg),
                     )
                     .padding(horizontal = 12.dp, vertical = 9.dp),
             ) {

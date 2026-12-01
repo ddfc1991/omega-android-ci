@@ -114,7 +114,7 @@ fun SkillRowItem(
             if (onClick != null) {
                 Spacer(modifier = Modifier.width(4.dp))
                 Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    com.omegabot.ui.icons.Lx.KeyboardArrowRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                     modifier = Modifier.size(20.dp),
@@ -140,8 +140,8 @@ fun SkillRowItem(
  * stay consistent between Settings and the in-chat sheet.
  */
 fun sourceIconAndColor(source: SkillRepository.ImportSource): Pair<ImageVector, Color> = when (source) {
-    SkillRepository.ImportSource.URL -> Icons.Default.Link to com.omegabot.ui.OmegaTokens.accent
-    SkillRepository.ImportSource.FILE -> Icons.Outlined.Description to com.omegabot.ui.OmegaTokens.warn
-    SkillRepository.ImportSource.BUNDLED -> Icons.Default.Inventory2 to com.omegabot.ui.OmegaTokens.ok
-    SkillRepository.ImportSource.SESSION -> Icons.Outlined.ChatBubble to com.omegabot.ui.OmegaTokens.accent2
+    SkillRepository.ImportSource.URL -> com.omegabot.ui.icons.Lx.Link to Color(0xFF007AFF)
+    SkillRepository.ImportSource.FILE -> com.omegabot.ui.icons.Lx.Description to Color(0xFFFF9500)
+    SkillRepository.ImportSource.BUNDLED -> com.omegabot.ui.icons.Lx.Inventory2 to Color(0xFF34C759)
+    SkillRepository.ImportSource.SESSION -> com.omegabot.ui.icons.Lx.ChatBubble to Color(0xFFAF52DE)
 }

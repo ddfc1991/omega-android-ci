@@ -322,7 +322,7 @@ fun ModelEntryDetailScreen(
         ) {
             SettingsRow(
                 title = stringResource(R.string.quicktest_button),
-                icon = Icons.Outlined.Bolt,
+                icon = com.omegabot.ui.icons.Lx.Bolt,
                 showChevron = false,
                 showDivider = false,
                 onClick = { showQuickTest = true },

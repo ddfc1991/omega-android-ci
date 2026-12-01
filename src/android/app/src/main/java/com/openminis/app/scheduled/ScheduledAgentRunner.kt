@@ -407,7 +407,12 @@ object ScheduledAgentRunner {
                     title = title,
                     memoryEnabled = memoryOn,
                 )
-                app.chatRepository.dao.updateSource(session.id, "scheduled")
+                // [omegabot 1.0.3] Plan-step runs are tagged with their plan so the 会话 list folds
+                // them under one plan card instead of listing every step as a top-level chat.
+                app.chatRepository.dao.updateSource(
+                    session.id,
+                    if (task.id.startsWith("omegaplan~")) "omega_plan:" + task.id.removePrefix("omegaplan~").substringBefore('~') else "scheduled",
+                )
 
                 // Write a model_binding when the task carried one OR when we
                 // fell back to defaultPrimaryGroupId. Pinned modelId (no

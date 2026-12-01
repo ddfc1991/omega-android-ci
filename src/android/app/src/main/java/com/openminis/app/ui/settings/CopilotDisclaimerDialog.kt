@@ -58,9 +58,9 @@ fun CopilotDisclaimerDialog(
         onDismissRequest = onCancel,
         icon = {
             Icon(
-                Icons.Default.Warning,
+                com.omegabot.ui.icons.Lx.Warning,
                 contentDescription = null,
-                tint = com.omegabot.ui.OmegaTokens.warn,
+                tint = Color(0xFFFF9500),
                 modifier = Modifier.size(36.dp),
             )
         },

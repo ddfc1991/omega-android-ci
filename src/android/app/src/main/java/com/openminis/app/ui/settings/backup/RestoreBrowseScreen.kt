@@ -151,7 +151,7 @@ fun RestoreBrowseScreen(
                                 actions = if (e.isDirectory) emptyList() else listOf(
                                     SwipeRowAction(
                                         label = stringResource(R.string.backup_dest_delete_confirm),
-                                        icon = Icons.Outlined.Delete,
+                                        icon = com.omegabot.ui.icons.Lx.Delete,
                                         containerColor = MaterialTheme.colorScheme.errorContainer,
                                         contentColor = MaterialTheme.colorScheme.onErrorContainer,
                                         onClick = { pendingDelete = e },
@@ -274,7 +274,7 @@ private fun BreadcrumbBar(
             Crumb(rootLabel, enabled = segments.isNotEmpty()) { onNavigate(0) }
             segments.forEachIndexed { i, seg ->
                 Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    com.omegabot.ui.icons.Lx.KeyboardArrowRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp),
@@ -320,13 +320,13 @@ private fun EntryRow(
         ) {
             Box(
                 Modifier.size(30.dp).background(
-                    if (entry.isDirectory) com.omegabot.ui.OmegaTokens.ink2 else com.omegabot.ui.OmegaTokens.accent,
+                    if (entry.isDirectory) Color(0xFF8E8E93) else Color(0xFF007AFF),
                     CircleShape,
                 ),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    if (entry.isDirectory) Icons.Outlined.Folder else Icons.Outlined.Inventory2,
+                    if (entry.isDirectory) com.omegabot.ui.icons.Lx.Folder else com.omegabot.ui.icons.Lx.Inventory2,
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(17.dp),
@@ -353,7 +353,7 @@ private fun EntryRow(
             }
             if (entry.isDirectory) {
                 Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    com.omegabot.ui.icons.Lx.KeyboardArrowRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),

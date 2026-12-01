@@ -421,8 +421,8 @@ private fun BackupTab(
     ) {
         CategorySwitchRow(
             title = stringResource(R.string.backup_encrypt_backup),
-            icon = Icons.Outlined.Lock,
-            iconColor = com.omegabot.ui.OmegaTokens.ok,
+            icon = com.omegabot.ui.icons.Lx.Lock,
+            iconColor = Color(0xFF34C759),
             checked = encrypt,
             onCheckedChange = { vm.setEncrypt(it) },
             enabled = !running,
@@ -462,8 +462,8 @@ private fun BackupTab(
                             enabled = !running,
                         ) {
                             Icon(
-                                if (revealPassphrase) Icons.Default.VisibilityOff
-                                else Icons.Default.Visibility,
+                                if (revealPassphrase) com.omegabot.ui.icons.Lx.VisibilityOff
+                                else com.omegabot.ui.icons.Lx.Visibility,
                                 contentDescription = stringResource(
                                     if (revealPassphrase) R.string.backup_hide_passphrase
                                     else R.string.backup_show_passphrase,
@@ -556,7 +556,7 @@ private fun BackupTab(
             // on the red container rather than the same cloud-upload icon in a
             // different colour.
             PrimaryActionContent(
-                icon = if (running) Icons.Outlined.Stop else Icons.Outlined.CloudUpload,
+                icon = if (running) com.omegabot.ui.icons.Lx.Stop else com.omegabot.ui.icons.Lx.CloudUpload,
                 label = stringResource(
                     if (running) R.string.backup_stop else R.string.backup_start,
                 ),
@@ -698,11 +698,11 @@ private fun DeviceNameSection(enabled: Boolean) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                modifier = Modifier.size(30.dp).background(com.omegabot.ui.OmegaTokens.accent, CircleShape),
+                modifier = Modifier.size(30.dp).background(Color(0xFF007AFF), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.PhoneAndroid,
+                    imageVector = com.omegabot.ui.icons.Lx.PhoneAndroid,
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(17.dp),
@@ -783,8 +783,8 @@ private fun BackupHistorySection(
         }
         if (!expanded && records.size > shown.size) {
             RestoreSourceRow(
-                icon = Icons.Outlined.History,
-                iconColor = com.omegabot.ui.OmegaTokens.ink2,
+                icon = com.omegabot.ui.icons.Lx.History,
+                iconColor = Color(0xFF8E8E93),
                 label = stringResource(
                     R.string.backup_history_show_all,
                     records.size,
@@ -804,10 +804,10 @@ private fun BackupHistoryRow(
     onClick: () -> Unit,
 ) {
     val (icon, tint) = when (record.status) {
-        BackupHistory.Status.RUNNING -> Icons.Outlined.Sync to com.omegabot.ui.OmegaTokens.ink2
-        BackupHistory.Status.SUCCEEDED -> Icons.Outlined.CheckCircle to com.omegabot.ui.OmegaTokens.ok
-        BackupHistory.Status.COMPLETED_WITH_ISSUES -> Icons.Outlined.Warning to com.omegabot.ui.OmegaTokens.warn
-        BackupHistory.Status.FAILED -> Icons.Outlined.ErrorOutline to com.omegabot.ui.OmegaTokens.bad
+        BackupHistory.Status.RUNNING -> com.omegabot.ui.icons.Lx.Sync to Color(0xFF8E8E93)
+        BackupHistory.Status.SUCCEEDED -> com.omegabot.ui.icons.Lx.CheckCircle to Color(0xFF34C759)
+        BackupHistory.Status.COMPLETED_WITH_ISSUES -> com.omegabot.ui.icons.Lx.Warning to Color(0xFFFF9500)
+        BackupHistory.Status.FAILED -> com.omegabot.ui.icons.Lx.ErrorOutline to Color(0xFFFF3B30)
     }
     Column {
         Row(
@@ -844,7 +844,7 @@ private fun BackupHistoryRow(
             // status readout, and the detail screen behind it goes unfound.
             Spacer(Modifier.width(4.dp))
             Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                com.omegabot.ui.icons.Lx.KeyboardArrowRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
@@ -931,11 +931,11 @@ private fun MaxFileSizeRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                modifier = Modifier.size(30.dp).background(com.omegabot.ui.OmegaTokens.ink2, CircleShape),
+                modifier = Modifier.size(30.dp).background(Color(0xFF8E8E93), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    Icons.Outlined.FolderZip, contentDescription = null,
+                    com.omegabot.ui.icons.Lx.FolderZip, contentDescription = null,
                     tint = Color.White, modifier = Modifier.size(17.dp),
                 )
             }
@@ -961,7 +961,7 @@ private fun MaxFileSizeRow(
                     )
                     Spacer(Modifier.width(4.dp))
                     Icon(
-                        Icons.Outlined.UnfoldMore,
+                        com.omegabot.ui.icons.Lx.UnfoldMore,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp),
@@ -977,7 +977,7 @@ private fun MaxFileSizeRow(
                         DropdownMenuItem(
                             text = { Text(text) },
                             trailingIcon = if (value == current) {
-                                { Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                                { Icon(com.omegabot.ui.icons.Lx.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
                             } else null,
                             onClick = { onSelect(value); expanded = false },
                         )
@@ -1047,8 +1047,8 @@ private fun RestoreTab(
             ) {
                 serverDestinations.forEachIndexed { i, r ->
                     RestoreSourceRow(
-                        icon = Icons.Outlined.Cloud,
-                        iconColor = com.omegabot.ui.OmegaTokens.accent2,
+                        icon = com.omegabot.ui.icons.Lx.Cloud,
+                        iconColor = Color(0xFFAF52DE),
                         label = r.name,
                         subtitle = stringResource(
                             R.string.backup_dest_row_subtitle,
@@ -1074,8 +1074,8 @@ private fun RestoreTab(
             // was pure redundancy on the restore screen. The underlying shared
             // folder support is untouched — only this duplicate entry is gone.
             RestoreSourceRow(
-                icon = Icons.Outlined.Description,
-                iconColor = com.omegabot.ui.OmegaTokens.accent,
+                icon = com.omegabot.ui.icons.Lx.Description,
+                iconColor = Color(0xFF007AFF),
                 label = if (running) status ?: stringResource(R.string.backup_reading)
                 else stringResource(R.string.backup_choose_file),
                 enabled = !running,
@@ -1083,8 +1083,8 @@ private fun RestoreTab(
                 showDivider = true,
             )
             RestoreSourceRow(
-                icon = Icons.Outlined.Cloud,
-                iconColor = com.omegabot.ui.OmegaTokens.accent2,
+                icon = com.omegabot.ui.icons.Lx.Cloud,
+                iconColor = Color(0xFFAF52DE),
                 label = stringResource(R.string.backup_choose_server),
                 enabled = !running,
                 // [T-android-restore-server-list] ALWAYS the same destination:
@@ -1203,8 +1203,8 @@ private fun RestoreTab(
                             enabled = !running,
                         ) {
                             Icon(
-                                if (revealRestorePassphrase) Icons.Default.VisibilityOff
-                                else Icons.Default.Visibility,
+                                if (revealRestorePassphrase) com.omegabot.ui.icons.Lx.VisibilityOff
+                                else com.omegabot.ui.icons.Lx.Visibility,
                                 contentDescription = stringResource(
                                     if (revealRestorePassphrase) R.string.backup_hide_passphrase
                                     else R.string.backup_show_passphrase,
@@ -1313,7 +1313,7 @@ private fun RestoreReport(
         SettingsSection(header = stringResource(R.string.backup_report_issues)) {
             Column(Modifier.padding(16.dp)) {
                 errors.forEach {
-                    ReportLine(it, Icons.Outlined.ErrorOutline, MaterialTheme.colorScheme.error)
+                    ReportLine(it, com.omegabot.ui.icons.Lx.ErrorOutline, MaterialTheme.colorScheme.error)
                 }
             }
         }
@@ -1325,7 +1325,7 @@ private fun RestoreReport(
         ) {
             Column(Modifier.padding(16.dp)) {
                 val amber = reportNoticeColor()
-                notices.forEach { ReportLine(it, Icons.Outlined.Warning, amber) }
+                notices.forEach { ReportLine(it, com.omegabot.ui.icons.Lx.Warning, amber) }
             }
         }
     }
@@ -1392,8 +1392,8 @@ private fun DestinationsSection(
         // would ask the user to know which mechanism they wanted before they
         // knew what either did.
         RestoreSourceRow(
-            icon = Icons.Outlined.Add,
-            iconColor = com.omegabot.ui.OmegaTokens.ok,
+            icon = com.omegabot.ui.icons.Lx.Add,
+            iconColor = Color(0xFF34C759),
             label = stringResource(R.string.backup_manage_destinations),
             enabled = enabled,
             onClick = onManage,
@@ -1426,13 +1426,13 @@ private fun DestinationRow(
         // [T-android-backup-local-folder] A folder icon, so the one
         // destination that is NOT a server is distinguishable at a glance
         // from the five that are.
-        isLocal -> Icons.Outlined.Folder
-        remote.backend == "smb" -> Icons.Outlined.Dns
-        remote.backend == "webdav" -> Icons.Outlined.Cloud
-        remote.backend == "sftp" -> Icons.Outlined.Terminal
-        remote.backend == "s3" -> Icons.Outlined.Storage
-        remote.backend == "ftp" -> Icons.Outlined.SwapVert
-        else -> Icons.Outlined.Cloud
+        isLocal -> com.omegabot.ui.icons.Lx.Folder
+        remote.backend == "smb" -> com.omegabot.ui.icons.Lx.Dns
+        remote.backend == "webdav" -> com.omegabot.ui.icons.Lx.Cloud
+        remote.backend == "sftp" -> com.omegabot.ui.icons.Lx.Terminal
+        remote.backend == "s3" -> com.omegabot.ui.icons.Lx.Storage
+        remote.backend == "ftp" -> com.omegabot.ui.icons.Lx.SwapVert
+        else -> com.omegabot.ui.icons.Lx.Cloud
     }
     Column {
         Row(
@@ -1446,7 +1446,7 @@ private fun DestinationRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                modifier = Modifier.size(30.dp).background(com.omegabot.ui.OmegaTokens.accent, CircleShape),
+                modifier = Modifier.size(30.dp).background(Color(0xFF007AFF), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(17.dp))
@@ -1521,9 +1521,9 @@ private fun ResultDestinationRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                if (outcome.succeeded) Icons.Outlined.CheckCircle else Icons.Outlined.Warning,
+                if (outcome.succeeded) com.omegabot.ui.icons.Lx.CheckCircle else com.omegabot.ui.icons.Lx.Warning,
                 contentDescription = null,
-                tint = if (outcome.succeeded) com.omegabot.ui.OmegaTokens.ok else com.omegabot.ui.OmegaTokens.warn,
+                tint = if (outcome.succeeded) Color(0xFF34C759) else Color(0xFFFF9500),
                 modifier = Modifier.size(20.dp),
             )
             Spacer(Modifier.width(10.dp))
@@ -1566,7 +1566,7 @@ private fun LocalExportActions(
             enabled = !saving,
             modifier = Modifier.weight(1f),
         ) {
-            Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(com.omegabot.ui.icons.Lx.Download, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
             Text(stringResource(R.string.backup_save_to_device))
         }
@@ -1574,7 +1574,7 @@ private fun LocalExportActions(
             onClick = onShare,
             modifier = Modifier.weight(1f),
         ) {
-            Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(com.omegabot.ui.icons.Lx.Share, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
             Text(stringResource(R.string.backup_share_package))
         }
@@ -1878,26 +1878,26 @@ internal fun categoryNameRes(cat: BackupCategory): Int = when (cat) {
  * nearest Compose Material icon).
  */
 private fun categoryIcon(cat: BackupCategory): ImageVector = when (cat) {
-    BackupCategory.CHATS -> Icons.Outlined.Forum                 // bubble.left.and.bubble.right
-    BackupCategory.SHARED_FILES -> Icons.Outlined.Description    // doc.fill
-    BackupCategory.SKILLS -> Icons.Outlined.Extension            // puzzlepiece.fill
-    BackupCategory.MEMORY -> Icons.Outlined.Psychology           // brain.head.profile
-    BackupCategory.PROVIDERS -> Icons.Outlined.Link              // link
-    BackupCategory.MCP_SERVERS -> Icons.Outlined.Layers          // square.stack.3d.up.fill
-    BackupCategory.ENVIRONMENT_VARIABLES -> Icons.Outlined.Terminal // terminal.fill
-    BackupCategory.VOICE_CORRECTIONS -> Icons.Outlined.RecordVoiceOver // waveform
+    BackupCategory.CHATS -> com.omegabot.ui.icons.Lx.Forum                 // bubble.left.and.bubble.right
+    BackupCategory.SHARED_FILES -> com.omegabot.ui.icons.Lx.Description    // doc.fill
+    BackupCategory.SKILLS -> com.omegabot.ui.icons.Lx.Extension            // puzzlepiece.fill
+    BackupCategory.MEMORY -> com.omegabot.ui.icons.Lx.Psychology           // brain.head.profile
+    BackupCategory.PROVIDERS -> com.omegabot.ui.icons.Lx.Link              // link
+    BackupCategory.MCP_SERVERS -> com.omegabot.ui.icons.Lx.Layers          // square.stack.3d.up.fill
+    BackupCategory.ENVIRONMENT_VARIABLES -> com.omegabot.ui.icons.Lx.Terminal // terminal.fill
+    BackupCategory.VOICE_CORRECTIONS -> com.omegabot.ui.icons.Lx.RecordVoiceOver // waveform
 }
 
 /** Tint per category, mirroring iOS BackupCategoryIcon.tint(for:). */
 private fun categoryTint(cat: BackupCategory): Color = when (cat) {
-    BackupCategory.CHATS -> com.omegabot.ui.OmegaTokens.accent                 // blue
-    BackupCategory.SHARED_FILES -> com.omegabot.ui.OmegaTokens.accent2         // indigo
-    BackupCategory.SKILLS -> com.omegabot.ui.OmegaTokens.warn              // orange
+    BackupCategory.CHATS -> Color(0xFF007AFF)                 // blue
+    BackupCategory.SHARED_FILES -> Color(0xFF5856D6)         // indigo
+    BackupCategory.SKILLS -> Color(0xFFFF9500)              // orange
     BackupCategory.MEMORY -> Color(0xFFFF2D55)             // pink
-    BackupCategory.PROVIDERS -> com.omegabot.ui.OmegaTokens.accent2         // teal
-    BackupCategory.MCP_SERVERS -> com.omegabot.ui.OmegaTokens.accent2      // cyan
+    BackupCategory.PROVIDERS -> Color(0xFF30B0C7)         // teal
+    BackupCategory.MCP_SERVERS -> Color(0xFF32ADE6)      // cyan
     BackupCategory.ENVIRONMENT_VARIABLES -> Color(0xFFA2845E) // brown
-    BackupCategory.VOICE_CORRECTIONS -> com.omegabot.ui.OmegaTokens.accent2 // purple
+    BackupCategory.VOICE_CORRECTIONS -> Color(0xFFAF52DE) // purple
 }
 
 /**
@@ -2015,7 +2015,7 @@ private fun RestoreProgressSection(
         modifier = Modifier.fillMaxWidth(),
     ) {
         PrimaryActionContent(
-            icon = Icons.Outlined.CloudDownload,
+            icon = com.omegabot.ui.icons.Lx.CloudDownload,
             label = label,
             busy = running,
             fraction = fraction,

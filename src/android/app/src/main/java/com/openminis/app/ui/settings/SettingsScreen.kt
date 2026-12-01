@@ -134,13 +134,13 @@ fun SettingsScreen(
     var showFeedbackSheet by remember { mutableStateOf(false) }
     Scaffold(
         topBar = {
-            com.omegabot.ui.OmegaAppBar(
+            com.omegabot.ui.HqTopAppBar(
                 title = { Text(stringResource(R.string.settings_title)) },
                 navigationIcon = {
                     if (showBack) {
                         IconButton(onClick = onBack) {
                             Icon(
-                                Icons.AutoMirrored.Filled.ArrowBack,
+                                com.omegabot.ui.icons.Lx.ArrowBack,
                                 contentDescription = stringResource(R.string.settings_back),
                             )
                         }
@@ -161,22 +161,22 @@ fun SettingsScreen(
                 footer = stringResource(R.string.settings_section_llm_providers_footer),
             ) {
                 SettingsItem(
-                    icon = Icons.Outlined.Lock,
-                    iconColor = com.omegabot.ui.OmegaTokens.accent,
+                    icon = com.omegabot.ui.icons.Lx.Lock,
+                    iconColor = Color(0xFF007AFF),
                     title = stringResource(R.string.settings_manage_providers),
                     subtitle = stringResource(R.string.settings_manage_providers_subtitle),
                     onClick = onProvidersClick,
                 )
                 SettingsItem(
-                    icon = Icons.Outlined.Settings,
-                    iconColor = com.omegabot.ui.OmegaTokens.accent,
+                    icon = com.omegabot.ui.icons.Lx.Settings,
+                    iconColor = Color(0xFF007AFF),
                     title = stringResource(R.string.settings_model_groups),
                     subtitle = stringResource(R.string.settings_model_groups_subtitle),
                     onClick = onModelGroupsClick,
                 )
                 SettingsItem(
-                    icon = Icons.Outlined.BarChart,
-                    iconColor = com.omegabot.ui.OmegaTokens.accent,
+                    icon = com.omegabot.ui.icons.Lx.BarChart,
+                    iconColor = Color(0xFF007AFF),
                     title = stringResource(R.string.settings_token_usage),
                     subtitle = stringResource(R.string.settings_token_usage_subtitle),
                     onClick = onUsageClick,
@@ -187,8 +187,8 @@ fun SettingsScreen(
             // -- Appearance --
             SettingsSection(title = stringResource(R.string.settings_section_appearance)) {
                 SettingsItem(
-                    icon = Icons.Outlined.Palette,
-                    iconColor = com.omegabot.ui.OmegaTokens.accent2,
+                    icon = com.omegabot.ui.icons.Lx.Palette,
+                    iconColor = Color(0xFF5856D6),
                     title = stringResource(R.string.settings_section_appearance),
                     subtitle = stringResource(R.string.settings_appearance_subtitle),
                     onClick = onAppearanceClick,
@@ -196,8 +196,8 @@ fun SettingsScreen(
                 )
                 if (onBackdropClick != null) {
                     SettingsItem(
-                        icon = Icons.Outlined.Wallpaper,
-                        iconColor = com.omegabot.ui.OmegaTokens.accent2,
+                        icon = com.omegabot.ui.icons.Lx.Wallpaper,
+                        iconColor = Color(0xFF30B0C7),
                         title = stringResource(R.string.glass_backdrop_title),
                         subtitle = stringResource(R.string.glass_backdrop_subtitle),
                         onClick = onBackdropClick,
@@ -210,8 +210,8 @@ fun SettingsScreen(
             if (onReportBugClick != null) {
                 SettingsSection(title = stringResource(R.string.glass_section_feedback)) {
                     SettingsItem(
-                        icon = Icons.Outlined.BugReport,
-                        iconColor = com.omegabot.ui.OmegaTokens.bad,
+                        icon = com.omegabot.ui.icons.Lx.BugReport,
+                        iconColor = Color(0xFFFF3B30),
                         title = stringResource(R.string.glass_report_bug),
                         subtitle = stringResource(R.string.glass_report_bug_desc),
                         onClick = onReportBugClick,
@@ -234,37 +234,37 @@ fun SettingsScreen(
             SettingsSection(title = stringResource(R.string.settings_section_agent_runtime)) {
                 // [T-tools-granular-switches] Which optional tools the agent may use.
                 SettingsItem(
-                    icon = Icons.Outlined.Handyman,
-                    iconColor = com.omegabot.ui.OmegaTokens.accent2,
+                    icon = com.omegabot.ui.icons.Lx.Handyman,
+                    iconColor = Color(0xFF5E5CE6),
                     title = stringResource(R.string.settings_agent_tools),
                     subtitle = stringResource(R.string.settings_agent_tools_subtitle),
                     onClick = onAgentToolsClick,
                 )
                 SettingsItem(
-                    icon = Icons.Outlined.Groups,
+                    icon = com.omegabot.ui.icons.Lx.Groups,
                     iconColor = com.openminis.app.ui.chat.HelperAccentStatic,
                     title = stringResource(R.string.settings_agents),
                     subtitle = stringResource(R.string.settings_agents_subtitle),
                     onClick = onAgentsClick,
                 )
                 SettingsItem(
-                    icon = Icons.Outlined.Extension,
-                    iconColor = com.omegabot.ui.OmegaTokens.accent,
+                    icon = com.omegabot.ui.icons.Lx.Extension,
+                    iconColor = Color(0xFF007AFF),
                     title = stringResource(R.string.settings_skills),
                     subtitle = stringResource(R.string.settings_skills_subtitle),
                     onClick = onSkillsClick,
                 )
                 // [T-soul-md] Between Skills and Memory, as on iOS.
                 SettingsItem(
-                    icon = Icons.Outlined.AutoAwesome,
-                    iconColor = com.omegabot.ui.OmegaTokens.warn,
+                    icon = com.omegabot.ui.icons.Lx.AutoAwesome,
+                    iconColor = Color(0xFFFF9500),
                     title = stringResource(R.string.settings_soul),
                     subtitle = stringResource(R.string.settings_soul_subtitle),
                     onClick = onSoulClick,
                 )
                 SettingsItem(
-                    icon = Icons.Outlined.Psychology,
-                    iconColor = com.omegabot.ui.OmegaTokens.accent2,
+                    icon = com.omegabot.ui.icons.Lx.Psychology,
+                    iconColor = Color(0xFF5856D6),
                     title = stringResource(R.string.settings_memory),
                     subtitle = stringResource(R.string.settings_memory_subtitle),
                     onClick = onMemoryClick,
@@ -274,15 +274,15 @@ fun SettingsScreen(
                 // Extension so MCP no longer shares the Skills row's puzzle-piece icon —
                 // the grid reads as "multiple composed blocks/servers". teal unchanged.
                 SettingsItem(
-                    icon = Icons.Outlined.Dashboard,
-                    iconColor = com.omegabot.ui.OmegaTokens.accent2,
+                    icon = com.omegabot.ui.icons.Lx.Dashboard,
+                    iconColor = Color(0xFF30B0C7),
                     title = stringResource(R.string.settings_mcp),
                     subtitle = stringResource(R.string.settings_mcp_subtitle),
                     onClick = onMcpClick,
                 )
                 SettingsItem(
-                    icon = Icons.Outlined.Terminal,
-                    iconColor = com.omegabot.ui.OmegaTokens.ok,
+                    icon = com.omegabot.ui.icons.Lx.Terminal,
+                    iconColor = Color(0xFF34C759),
                     title = stringResource(R.string.settings_env_vars),
                     subtitle = stringResource(R.string.settings_env_vars_subtitle),
                     onClick = onEnvVarsClick,
@@ -293,29 +293,29 @@ fun SettingsScreen(
             // -- Storage --
             SettingsSection(title = stringResource(R.string.settings_section_storage)) {
                 SettingsItem(
-                    icon = Icons.Outlined.Inventory2,
-                    iconColor = com.omegabot.ui.OmegaTokens.accent,
+                    icon = com.omegabot.ui.icons.Lx.Inventory2,
+                    iconColor = Color(0xFF007AFF),
                     title = stringResource(R.string.settings_section_storage),
                     subtitle = stringResource(R.string.settings_storage_subtitle),
                     onClick = onRootfsClick,
                 )
                 SettingsItem(
-                    icon = Icons.Outlined.Folder,
-                    iconColor = com.omegabot.ui.OmegaTokens.ok,
+                    icon = com.omegabot.ui.icons.Lx.Folder,
+                    iconColor = Color(0xFF34C759),
                     title = stringResource(R.string.settings_shared_folders),
                     subtitle = stringResource(R.string.settings_shared_folders_subtitle),
                     onClick = onSharedFoldersClick,
                 )
                 SettingsItem(
-                    icon = Icons.Outlined.FolderShared,
-                    iconColor = com.omegabot.ui.OmegaTokens.warn,
+                    icon = com.omegabot.ui.icons.Lx.FolderShared,
+                    iconColor = Color(0xFFFF9500),
                     title = stringResource(R.string.settings_mount_external_folders),
                     subtitle = stringResource(R.string.settings_mount_external_folders_subtitle),
                     onClick = onMountedFoldersClick,
                 )
                 SettingsItem(
-                    icon = Icons.Outlined.Backup,
-                    iconColor = com.omegabot.ui.OmegaTokens.ok,
+                    icon = com.omegabot.ui.icons.Lx.Backup,
+                    iconColor = Color(0xFF34C759),
                     title = stringResource(R.string.settings_backup_restore),
                     subtitle = stringResource(R.string.settings_backup_restore_subtitle),
                     onClick = onBackupClick,
@@ -328,29 +328,29 @@ fun SettingsScreen(
             // Container DNS (until now only on the Rootfs page).
             SettingsSection(title = stringResource(R.string.network_title)) {
                 SettingsItem(
-                    icon = Icons.Outlined.Lan,
-                    iconColor = com.omegabot.ui.OmegaTokens.accent,
+                    icon = com.omegabot.ui.icons.Lx.Lan,
+                    iconColor = Color(0xFF007AFF),
                     title = stringResource(R.string.network_routing_title),
                     subtitle = null,
                     onClick = onNetworkClick,
                 )
                 SettingsItem(
-                    icon = Icons.Outlined.VpnLock,
-                    iconColor = com.omegabot.ui.OmegaTokens.accent2,
+                    icon = com.omegabot.ui.icons.Lx.VpnLock,
+                    iconColor = Color(0xFF5856D6),
                     title = stringResource(R.string.network_tailscale),
                     subtitle = null,
                     onClick = onTailscaleClick,
                 )
                 SettingsItem(
-                    icon = Icons.Outlined.Router,
-                    iconColor = com.omegabot.ui.OmegaTokens.warn,
+                    icon = com.omegabot.ui.icons.Lx.Router,
+                    iconColor = Color(0xFFFF9500),
                     title = stringResource(R.string.network_proxies),
                     subtitle = null,
                     onClick = onProxiesClick,
                 )
                 SettingsItem(
-                    icon = Icons.Outlined.Dns,
-                    iconColor = com.omegabot.ui.OmegaTokens.ink2,
+                    icon = com.omegabot.ui.icons.Lx.Dns,
+                    iconColor = Color(0xFF8E8E93),
                     title = stringResource(R.string.network_container_dns),
                     subtitle = null,
                     onClick = onContainerDnsClick,
@@ -361,8 +361,8 @@ fun SettingsScreen(
             // -- Permissions --
             SettingsSection(title = stringResource(R.string.settings_section_permissions)) {
                 SettingsItem(
-                    icon = Icons.Outlined.Shield,
-                    iconColor = com.omegabot.ui.OmegaTokens.accent,
+                    icon = com.omegabot.ui.icons.Lx.Shield,
+                    iconColor = Color(0xFF007AFF),
                     title = stringResource(R.string.settings_section_permissions),
                     subtitle = stringResource(R.string.settings_permissions_subtitle),
                     onClick = onPermissionsClick,
@@ -376,8 +376,8 @@ fun SettingsScreen(
                 footer = stringResource(R.string.bg_section_footer),
             ) {
                 SettingsItem(
-                    icon = Icons.Outlined.BatteryFull,
-                    iconColor = com.omegabot.ui.OmegaTokens.warn,
+                    icon = com.omegabot.ui.icons.Lx.BatteryFull,
+                    iconColor = Color(0xFFFF9500),
                     title = stringResource(R.string.bg_section_header),
                     subtitle = stringResource(R.string.bg_section_subtitle),
                     onClick = onBackgroundClick,
@@ -388,8 +388,8 @@ fun SettingsScreen(
             // -- Logs --
             SettingsSection(title = stringResource(R.string.settings_section_logs)) {
                 SettingsItem(
-                    icon = Icons.Outlined.Description,
-                    iconColor = com.omegabot.ui.OmegaTokens.accent,
+                    icon = com.omegabot.ui.icons.Lx.Description,
+                    iconColor = Color(0xFF007AFF),
                     title = stringResource(R.string.settings_section_logs),
                     subtitle = stringResource(R.string.settings_logs_subtitle),
                     onClick = onLogsClick,
@@ -402,24 +402,24 @@ fun SettingsScreen(
                 // [T-update-channels] The update badge's Settings layer.
                 val updateBadge by com.openminis.app.data.UpdateStateStore.hasUpdateBadge.collectAsState()
                 SettingsItem(
-                    icon = Icons.Outlined.Info,
-                    iconColor = com.omegabot.ui.OmegaTokens.accent,
+                    icon = com.omegabot.ui.icons.Lx.Info,
+                    iconColor = Color(0xFF007AFF),
                     title = stringResource(R.string.settings_about_minis),
                     subtitle = stringResource(R.string.settings_about_subtitle),
                     onClick = onAboutClick,
                     badge = updateBadge,
                 )
                 SettingsItem(
-                    icon = Icons.Outlined.FrontHand,
-                    iconColor = com.omegabot.ui.OmegaTokens.accent,
+                    icon = com.omegabot.ui.icons.Lx.FrontHand,
+                    iconColor = Color(0xFF007AFF),
                     title = stringResource(R.string.settings_privacy_policy),
                     subtitle = null,
                     // iOS canonical URL — ContentView.swift / AddProviderView.swift
                     onClick = { openExternalUrl(context, "https://openminis.github.io/privacy-policy.html") },
                 )
                 SettingsItem(
-                    icon = Icons.Outlined.Feedback,
-                    iconColor = com.omegabot.ui.OmegaTokens.accent,
+                    icon = com.omegabot.ui.icons.Lx.Feedback,
+                    iconColor = Color(0xFF007AFF),
                     title = stringResource(R.string.settings_feedback),
                     subtitle = null,
                     onClick = { showFeedbackSheet = true },
@@ -435,7 +435,7 @@ fun SettingsScreen(
         ModalBottomSheet(onDismissRequest = { showFeedbackSheet = false }) {
             Column(modifier = Modifier.padding(bottom = 24.dp)) {
                 FeedbackSheetItem(
-                    icon = Icons.Outlined.BugReport,
+                    icon = com.omegabot.ui.icons.Lx.BugReport,
                     title = stringResource(R.string.settings_submit_github_issues),
                     onClick = {
                         showFeedbackSheet = false
@@ -443,7 +443,7 @@ fun SettingsScreen(
                     },
                 )
                 FeedbackSheetItem(
-                    icon = Icons.AutoMirrored.Outlined.Send,
+                    icon = com.omegabot.ui.icons.Lx.Send,
                     title = stringResource(R.string.settings_feedback_telegram),
                     onClick = {
                         showFeedbackSheet = false
@@ -451,7 +451,7 @@ fun SettingsScreen(
                     },
                 )
                 FeedbackSheetItem(
-                    icon = Icons.Outlined.Email,
+                    icon = com.omegabot.ui.icons.Lx.Email,
                     title = stringResource(R.string.settings_feedback_email),
                     onClick = {
                         showFeedbackSheet = false
@@ -618,7 +618,7 @@ private fun SettingsSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+                .clip(RoundedCornerShape(12.dp))
                 .background(color = MaterialTheme.colorScheme.surfaceContainerLow),
         ) {
             content()
@@ -706,7 +706,7 @@ private fun SettingsItem(
 
             // Chevron
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                imageVector = com.omegabot.ui.icons.Lx.KeyboardArrowRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                 modifier = Modifier.size(20.dp),

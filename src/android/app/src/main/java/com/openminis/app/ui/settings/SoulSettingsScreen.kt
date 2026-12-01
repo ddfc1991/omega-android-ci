@@ -277,7 +277,7 @@ fun SoulSettingsScreen(onBack: () -> Unit) {
                         // overhanging badge was clipped to a sliver by the
                         // enclosing button label.
                         Icon(
-                            imageVector = Icons.Filled.Edit,
+                            imageVector = com.omegabot.ui.icons.Lx.Edit,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier
@@ -375,7 +375,7 @@ fun SoulSettingsScreen(onBack: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 val isOverLimit = bodyLimitCheck.isOverLimit
                 val warnColor: Color =
-                    if (isOverLimit) com.omegabot.ui.OmegaTokens.bad
+                    if (isOverLimit) Color(0xFFFF3B30)
                     else MaterialTheme.colorScheme.onSurfaceVariant
                 val indicatorText: String = when (val c = bodyLimitCheck) {
                     is SoulBodyLimitCheck.Ok -> {
@@ -540,7 +540,7 @@ internal fun SoulIconGlyph(
         // Unset: byte-for-byte the previous sparkle, so a user who never
         // touches this sees no visual change at all.
         sparkleTint != null -> Icon(
-            imageVector = Icons.Filled.AutoAwesome,
+            imageVector = com.omegabot.ui.icons.Lx.AutoAwesome,
             contentDescription = null,
             tint = Color.White,
             modifier = Modifier

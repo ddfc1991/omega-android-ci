@@ -549,7 +549,7 @@ private fun ExpandedCapsule(
             modifier = Modifier.widthIn(max = 130.dp).clickable(onClick = onModelTap),
         ) {
             Icon(
-                Icons.Default.GraphicEq,
+                com.omegabot.ui.icons.Lx.GraphicEq,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(13.dp),
@@ -568,7 +568,7 @@ private fun ExpandedCapsule(
             // that the chip is a switcher, not a label. UnfoldMore is the
             // Material equivalent (stacked up/down chevrons).
             Icon(
-                Icons.Default.UnfoldMore,
+                com.omegabot.ui.icons.Lx.UnfoldMore,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                 modifier = Modifier.size(12.dp),
@@ -610,7 +610,7 @@ private fun ExpandedCapsule(
         Spacer(Modifier.width(10.dp))
         // Close — read-replies fully off (capsule hides).
         Icon(
-            Icons.Default.Close,
+            com.omegabot.ui.icons.Lx.Close,
             contentDescription = stringResource(R.string.standard_sheet_close),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp).clickable(onClick = onClose),
@@ -655,10 +655,10 @@ private fun VolumeBar(
         ) {
             Icon(
                 when {
-                    muted -> Icons.AutoMirrored.Filled.VolumeOff
-                    percent == 0 -> Icons.AutoMirrored.Filled.VolumeMute
-                    percent < 50 -> Icons.AutoMirrored.Filled.VolumeDown
-                    else -> Icons.AutoMirrored.Filled.VolumeUp
+                    muted -> com.omegabot.ui.icons.Lx.VolumeOff
+                    percent == 0 -> com.omegabot.ui.icons.Lx.VolumeMute
+                    percent < 50 -> com.omegabot.ui.icons.Lx.VolumeDown
+                    else -> com.omegabot.ui.icons.Lx.VolumeUp
                 },
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -697,7 +697,7 @@ private fun VolumeBar(
 private fun SpeakerGlyph(muted: Boolean, synthesizing: Boolean, ring: androidx.compose.ui.unit.Dp) {
     Box(contentAlignment = Alignment.Center) {
         Icon(
-            if (muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+            if (muted) com.omegabot.ui.icons.Lx.VolumeOff else com.omegabot.ui.icons.Lx.VolumeUp,
             contentDescription = null,
             tint = if (muted) MaterialTheme.colorScheme.onSurfaceVariant
             else MaterialTheme.colorScheme.primary,

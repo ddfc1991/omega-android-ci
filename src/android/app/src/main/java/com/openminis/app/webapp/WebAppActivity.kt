@@ -372,22 +372,22 @@ class WebAppActivity : ComponentActivity() {
         ) {
             IconButton(onClick = onClose) {
                 Icon(
-                    imageVector = Icons.Outlined.Close,
+                    imageVector = com.omegabot.ui.icons.Lx.Close,
                     contentDescription = stringResource(R.string.webapp_action_close),
                     tint = Color.White,
                 )
             }
             IconButton(onClick = onReload) {
                 Icon(
-                    imageVector = Icons.Outlined.Refresh,
+                    imageVector = com.omegabot.ui.icons.Lx.Refresh,
                     contentDescription = stringResource(R.string.webapp_action_reload),
                     tint = Color.White,
                 )
             }
             IconButton(onClick = onToggleFullscreen) {
                 Icon(
-                    imageVector = if (fullscreen) Icons.Outlined.FullscreenExit
-                    else Icons.Outlined.Fullscreen,
+                    imageVector = if (fullscreen) com.omegabot.ui.icons.Lx.FullscreenExit
+                    else com.omegabot.ui.icons.Lx.Fullscreen,
                     contentDescription = stringResource(
                         if (fullscreen) R.string.webapp_action_exit_fullscreen
                         else R.string.webapp_action_fullscreen
@@ -397,14 +397,14 @@ class WebAppActivity : ComponentActivity() {
             }
             IconButton(onClick = onShare) {
                 Icon(
-                    imageVector = Icons.Outlined.Share,
+                    imageVector = com.omegabot.ui.icons.Lx.Share,
                     contentDescription = stringResource(R.string.webapp_action_share),
                     tint = Color.White,
                 )
             }
             IconButton(onClick = onOpenInBrowser) {
                 Icon(
-                    imageVector = Icons.Outlined.OpenInBrowser,
+                    imageVector = com.omegabot.ui.icons.Lx.OpenInBrowser,
                     contentDescription = stringResource(R.string.webapp_action_open_browser),
                     tint = Color.White,
                 )

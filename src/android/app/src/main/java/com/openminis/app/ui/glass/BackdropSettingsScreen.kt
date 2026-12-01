@@ -78,11 +78,11 @@ fun BackdropSettingsScreen(onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            com.omegabot.ui.OmegaAppBar(
+            com.omegabot.ui.HqTopAppBar(
                 title = { Text(stringResource(R.string.glass_backdrop_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                        Icon(com.omegabot.ui.icons.Lx.ArrowBack, contentDescription = null)
                     }
                 },
             )
@@ -100,12 +100,20 @@ fun BackdropSettingsScreen(onBack: () -> Unit) {
                 Modifier
                     .fillMaxWidth()
                     .height(180.dp)
-                    .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Large)),
+                    .clip(RoundedCornerShape(24.dp)),
             ) {
                 GlassStyleTheme { GlassScreenBackdrop() }
             }
             Spacer(Modifier.height(8.dp))
             val itemColors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background)
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.glass_enable)) },
+                supportingContent = { Text(stringResource(R.string.glass_enable_desc)) },
+                trailingContent = {
+                    Switch(checked = settings.enabled, onCheckedChange = { on -> GlassPrefs.update(context) { it.copy(enabled = on) } })
+                },
+                colors = itemColors,
+            )
             Text(
                 stringResource(R.string.glass_section_style),
                 style = MaterialTheme.typography.titleSmall,
@@ -134,7 +142,7 @@ fun BackdropSettingsScreen(onBack: () -> Unit) {
                 GlassPrefs.update(context) { s -> s.copy(mode = BackdropMode.PLAIN) }
             }
             FilledTonalButton(onClick = pickPhoto, modifier = Modifier.padding(start = 16.dp, top = 4.dp)) {
-                Icon(Icons.Outlined.Image, contentDescription = null)
+                Icon(com.omegabot.ui.icons.Lx.Image, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.glass_pick_photo))
             }
@@ -164,7 +172,7 @@ private fun ChoiceRow(selected: Boolean, title: Int, desc: Int, onClick: () -> U
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

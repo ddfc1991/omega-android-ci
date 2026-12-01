@@ -155,7 +155,7 @@ class VaultOffloadHandler(private val context: Context) : NativeOffloadHandler {
     companion object {
         const val NAME = "vault"
         val HELP = """
-            vault — Mibot Account Vault (secrets are never printed)
+            vault — Omega 账号台账 (secrets are never printed)
 
               vault ls [--category X] [--json]     list accounts (metadata only)
               vault show <id>                      one account, secret masked
@@ -170,7 +170,7 @@ class VaultOffloadHandler(private val context: Context) : NativeOffloadHandler {
                                                    list / add status+checkin site manifests
 
             In tool calls you can also write {{vault:<id>}} or {{vault:<id>.username}}
-            inside shell_execute commands or browser_use text; Mibot substitutes it.
+            inside shell_execute commands or browser_use text; Omega substitutes it.
         """.trimIndent() + "\n"
     }
 }

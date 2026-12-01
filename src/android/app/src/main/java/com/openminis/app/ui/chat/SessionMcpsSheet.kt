@@ -132,7 +132,7 @@ fun SessionMcpsSheet(
             {
                 IconButton(onClick = { detailId = null }) {
                     Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
+                        com.omegabot.ui.icons.Lx.ArrowBack,
                         contentDescription = stringResource(R.string.common_back),
                     )
                 }
@@ -437,7 +437,7 @@ private fun EmptyMcpsCard() {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(
-                Icons.Outlined.Extension,
+                com.omegabot.ui.icons.Lx.Extension,
                 contentDescription = null,
                 modifier = Modifier.size(36.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),

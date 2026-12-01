@@ -169,7 +169,7 @@ fun SkillsManagementScreen(
                 var sortMenuExpanded by remember { mutableStateOf(false) }
                 IconButton(onClick = { sortMenuExpanded = true }) {
                     Icon(
-                        Icons.AutoMirrored.Filled.Sort,
+                        com.omegabot.ui.icons.Lx.Sort,
                         contentDescription = stringResource(R.string.filebrowser_sort_by),
                     )
                 }
@@ -180,7 +180,7 @@ fun SkillsManagementScreen(
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.filebrowser_sort_name)) },
                         leadingIcon = {
-                            if (!sortByModified) Icon(Icons.Filled.Check, contentDescription = null)
+                            if (!sortByModified) Icon(com.omegabot.ui.icons.Lx.Check, contentDescription = null)
                             else Spacer(modifier = Modifier.size(24.dp))
                         },
                         onClick = {
@@ -192,7 +192,7 @@ fun SkillsManagementScreen(
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.filebrowser_sort_modified)) },
                         leadingIcon = {
-                            if (sortByModified) Icon(Icons.Filled.Check, contentDescription = null)
+                            if (sortByModified) Icon(com.omegabot.ui.icons.Lx.Check, contentDescription = null)
                             else Spacer(modifier = Modifier.size(24.dp))
                         },
                         onClick = {
@@ -211,7 +211,7 @@ fun SkillsManagementScreen(
                         },
                         leadingIcon = {
                             Icon(
-                                if (sortAscending) Icons.Filled.ArrowUpward else Icons.Filled.ArrowDownward,
+                                if (sortAscending) com.omegabot.ui.icons.Lx.ArrowUpward else com.omegabot.ui.icons.Lx.ArrowDownward,
                                 contentDescription = null,
                             )
                         },
@@ -224,7 +224,7 @@ fun SkillsManagementScreen(
                 }
             }
             IconButton(onClick = { showAddMenu = true }) {
-                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.skill_add))
+                Icon(com.omegabot.ui.icons.Lx.Add, contentDescription = stringResource(R.string.skill_add))
             }
         },
     ) {
@@ -258,7 +258,7 @@ fun SkillsManagementScreen(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Icon(
-                        Icons.Outlined.Description,
+                        com.omegabot.ui.icons.Lx.Description,
                         contentDescription = null,
                         modifier = Modifier.size(36.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
@@ -330,7 +330,7 @@ fun SkillsManagementScreen(
                         ) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.skill_copy_source_url)) },
-                                leadingIcon = { Icon(Icons.Filled.ContentCopy, contentDescription = null) },
+                                leadingIcon = { Icon(com.omegabot.ui.icons.Lx.ContentCopy, contentDescription = null) },
                                 onClick = {
                                     menuExpanded = false
                                     SkillSourceUrl.copy(context, sourceUrl)
@@ -361,7 +361,7 @@ fun SkillsManagementScreen(
                         .padding(horizontal = 20.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Outlined.Description, contentDescription = null, modifier = Modifier.size(22.dp))
+                    Icon(com.omegabot.ui.icons.Lx.Description, contentDescription = null, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(16.dp))
                     Text(stringResource(R.string.skill_import_modal_title), style = MaterialTheme.typography.bodyLarge)
                 }
@@ -376,7 +376,7 @@ fun SkillsManagementScreen(
                         .padding(horizontal = 20.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Outlined.Language, contentDescription = null, modifier = Modifier.size(22.dp))
+                    Icon(com.omegabot.ui.icons.Lx.Language, contentDescription = null, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(16.dp))
                     Text(stringResource(R.string.skill_minis_skills_modal), style = MaterialTheme.typography.bodyLarge)
                 }
@@ -679,11 +679,11 @@ fun SkillDetailScreen(
 
     Scaffold(
         topBar = {
-            com.omegabot.ui.OmegaAppBar(
+            com.omegabot.ui.HqTopAppBar(
                 title = { Text(skill.name) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                        Icon(com.omegabot.ui.icons.Lx.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
                 actions = {
@@ -713,7 +713,7 @@ fun SkillDetailScreen(
                         },
                     ) {
                         Icon(
-                            Icons.Default.IosShare,
+                            com.omegabot.ui.icons.Lx.IosShare,
                             contentDescription = stringResource(R.string.skill_export_share),
                         )
                     }
@@ -736,7 +736,7 @@ fun SkillDetailScreen(
                     Text(skill.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(4.dp))
                     Icon(
-                        Icons.Default.Edit, contentDescription = "Edit name",
+                        com.omegabot.ui.icons.Lx.Edit, contentDescription = "Edit name",
                         modifier = Modifier.size(14.dp).clickable {
                             editName = skill.name
                             showEditNameDialog = true
@@ -802,7 +802,7 @@ fun SkillDetailScreen(
                             }
                         }
                     }) {
-                        SettingsActionIcon(Icons.Default.Refresh, SettingsIconBlue)
+                        SettingsActionIcon(com.omegabot.ui.icons.Lx.Refresh, SettingsIconBlue)
                         Spacer(Modifier.width(14.dp))
                         Text(stringResource(R.string.skill_detail_update_url), color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
                         Text(relativeTime(skill.updatedAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -814,7 +814,7 @@ fun SkillDetailScreen(
                     if (isBusy) return@DetailRow
                     fileUpdateLauncher.safeLaunchPicker("*/*", context, "SkillsManagement")
                 }) {
-                    SettingsActionIcon(Icons.Outlined.Description, SettingsIconBlue)
+                    SettingsActionIcon(com.omegabot.ui.icons.Lx.Description, SettingsIconBlue)
                     Spacer(Modifier.width(14.dp))
                     Text(stringResource(R.string.skill_detail_update_file), color = MaterialTheme.colorScheme.primary)
                 }
@@ -827,7 +827,7 @@ fun SkillDetailScreen(
                     updateStatus = if (refreshed != null) UpdateStatus.Done
                         else UpdateStatus.Failed(context.getString(R.string.skill_detail_error_missing))
                 }) {
-                    SettingsActionIcon(Icons.Default.Refresh, SettingsIconGreen)
+                    SettingsActionIcon(com.omegabot.ui.icons.Lx.Refresh, SettingsIconGreen)
                     Spacer(Modifier.width(14.dp))
                     Text(stringResource(R.string.skill_detail_rescan), color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
                 }
@@ -847,15 +847,15 @@ fun SkillDetailScreen(
                     is UpdateStatus.Done -> {
                         DetailDivider()
                         DetailRow {
-                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = com.omegabot.ui.OmegaTokens.ok, modifier = Modifier.size(16.dp))
+                            Icon(com.omegabot.ui.icons.Lx.CheckCircle, contentDescription = null, tint = Color(0xFF34C759), modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(10.dp))
-                            Text(stringResource(R.string.skill_detail_updated), style = MaterialTheme.typography.bodySmall, color = com.omegabot.ui.OmegaTokens.ok)
+                            Text(stringResource(R.string.skill_detail_updated), style = MaterialTheme.typography.bodySmall, color = Color(0xFF34C759))
                         }
                     }
                     is UpdateStatus.Failed -> {
                         DetailDivider()
                         DetailRow {
-                            Icon(Icons.Default.Error, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
+                            Icon(com.omegabot.ui.icons.Lx.Error, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(10.dp))
                             Text(s.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                         }
@@ -893,7 +893,7 @@ fun SkillDetailScreen(
                 skillFiles.forEachIndexed { index, relativePath ->
                     if (index > 0) DetailDivider()
                     DetailRow(clickable = true, onClick = { onFileClick(skill.id, relativePath) }) {
-                        Icon(Icons.Outlined.Description, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                        Icon(com.omegabot.ui.icons.Lx.Description, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(10.dp))
                         Text(
                             relativePath,
@@ -901,7 +901,7 @@ fun SkillDetailScreen(
                             modifier = Modifier.weight(1f),
                         )
                         Icon(
-                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            com.omegabot.ui.icons.Lx.KeyboardArrowRight,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                             modifier = Modifier.size(20.dp),
@@ -1003,7 +1003,7 @@ private fun DetailSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+                .clip(RoundedCornerShape(12.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerLow),
         ) {
             content()
@@ -1090,8 +1090,8 @@ private fun shareSkillZip(context: android.content.Context, zip: java.io.File) {
 /** [T-android-skill-icon-circular] The same iOS-system-palette values the main
  *  Settings rows use (SettingsScreen): blue for navigational/remote actions,
  *  green for local filesystem operations. */
-private val SettingsIconBlue = com.omegabot.ui.OmegaTokens.accent
-private val SettingsIconGreen = com.omegabot.ui.OmegaTokens.ok
+private val SettingsIconBlue = Color(0xFF007AFF)
+private val SettingsIconGreen = Color(0xFF34C759)
 
 /**
  * [T-android-skill-icon-circular] A colored circular badge with a white glyph
@@ -1210,11 +1210,11 @@ fun SkillFileViewerScreen(
 
     Scaffold(
         topBar = {
-            com.omegabot.ui.OmegaAppBar(
+            com.omegabot.ui.HqTopAppBar(
                 title = { Text(fileName) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                        Icon(com.omegabot.ui.icons.Lx.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
                 actions = {

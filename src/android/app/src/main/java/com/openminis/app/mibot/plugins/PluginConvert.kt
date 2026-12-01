@@ -149,7 +149,7 @@ object PluginConverter {
             File(d, "index.js").writeText(body)
         }
         mod("electron", """
-            // Mibot shim: desktop windows become a Mibot plugin panel (WebView).
+            // Omega shim: desktop windows become an Omega plugin panel (WebView).
             const fs = require('fs'); const path = require('path');
             const dir = $bridge; fs.mkdirSync(dir, { recursive: true });
             class BrowserWindow { constructor(o) { this.opts = o || {}; this.webContents = { on() {}, send() {}, openDevTools() {} }; }
@@ -160,11 +160,11 @@ object PluginConverter {
             module.exports = { app, BrowserWindow, ipcMain: { on() {}, handle() {} }, Menu: { setApplicationMenu() {}, buildFromTemplate: () => ({}) }, Tray: class {}, shell: { openExternal(u) { fs.appendFileSync(path.join(dir, 'open.jsonl'), JSON.stringify({ url: u }) + '\n'); } }, dialog: { showMessageBox: async () => ({ response: 0 }) }, __mibotShim: true };
         """.trimIndent())
         val auto = """
-            // Mibot shim: desktop automation → Mibot virtual-screen / accessibility bridge queue.
+            // Omega shim: desktop automation → Omega virtual-screen / accessibility bridge queue.
             const fs = require('fs'); const path = require('path');
             const allowed = ${if (controlAllowed) "true" else "false"};
             function q(op, args) {
-              if (!allowed) throw new Error('Mibot: 未授予「无障碍/虚拟屏操控」权限');
+              if (!allowed) throw new Error('Omega: 未授予「无障碍/虚拟屏操控」权限');
               const dir = $bridge; fs.mkdirSync(dir, { recursive: true });
               fs.appendFileSync(path.join(dir, 'control.jsonl'), JSON.stringify({ op, args, at: Date.now() }) + '\n');
             }
@@ -174,12 +174,12 @@ object PluginConverter {
         listOf("robotjs", "@nut-tree/nut-js", "@nut-tree-fork/nut-js", "iohook", "uiohook-napi", "active-win", "screenshot-desktop").forEach { mod(it, auto) }
         val py = File(shim, "py").apply { mkdirs() }
         val pyAuto = """
-            # Mibot shim: desktop automation -> Mibot bridge queue (gated by the plugin's permission toggle).
+            # Omega shim: desktop automation -> Omega bridge queue (gated by the plugin's permission toggle).
             import json, os, time
             _ALLOWED = ${if (controlAllowed) "True" else "False"}
             def _q(op, *a, **k):
                 if not _ALLOWED:
-                    raise PermissionError('Mibot: 未授予「无障碍/虚拟屏操控」权限')
+                    raise PermissionError('Omega: 未授予「无障碍/虚拟屏操控」权限')
                 d = os.environ.get('MIBOT_BRIDGE', os.path.join(os.getcwd(), '.mibot-bridge'))
                 os.makedirs(d, exist_ok=True)
                 with open(os.path.join(d, 'control.jsonl'), 'a') as f:

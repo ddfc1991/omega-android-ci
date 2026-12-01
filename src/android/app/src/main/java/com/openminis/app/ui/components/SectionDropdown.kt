@@ -31,7 +31,7 @@ import androidx.compose.ui.text.TextStyle
  * Dropdown selector for use inside a [SectionCard]. Visual twin of
  * [SectionTextField] — same card color/shape, same row min-height
  * (44dp), same horizontal glyph inset (16dp). Trailing icon is
- * always Icons.Default.ArrowDropDown to signal the menu affordance.
+ * always com.omegabot.ui.icons.Lx.ArrowDropDown to signal the menu affordance.
  *
  * [items] is the list of selectable values; [itemLabel] maps each
  * value to its menu/textfield display string. The current selection
@@ -104,7 +104,7 @@ fun <T> SectionDropdown(
                         contentPadding = contentPadding,
                         trailingIcon = {
                             Icon(
-                                imageVector = Icons.Default.ArrowDropDown,
+                                imageVector = com.omegabot.ui.icons.Lx.ArrowDropDown,
                                 contentDescription = null,
                             )
                         },

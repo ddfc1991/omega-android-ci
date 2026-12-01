@@ -54,31 +54,31 @@ internal fun formatStepDuration(seconds: Long, stillRunning: Boolean): String {
 
 // Helper: tool accent color
 internal fun toolAccentColor(toolName: String): Color = when (toolName) {
-    "shell_execute" -> com.omegabot.ui.OmegaTokens.ok
-    "file_read" -> com.omegabot.ui.OmegaTokens.accent2
-    "file_write" -> com.omegabot.ui.OmegaTokens.accent
-    "file_edit" -> com.omegabot.ui.OmegaTokens.warn
-    "browser_use" -> com.omegabot.ui.OmegaTokens.accent
-    "read_image" -> com.omegabot.ui.OmegaTokens.accent2
+    "shell_execute" -> Color(0xFF34C759)
+    "file_read" -> Color(0xFF32ADE6)
+    "file_write" -> Color(0xFF007AFF)
+    "file_edit" -> Color(0xFFFF9500)
+    "browser_use" -> Color(0xFF007AFF)
+    "read_image" -> Color(0xFFAF52DE)
     "memory_write", "memory_get" -> Color(0xFFFF2D55)
-    "web_search" -> com.omegabot.ui.OmegaTokens.accent2    // iOS: .cyan for search
+    "web_search" -> Color(0xFF32ADE6)    // iOS: .cyan for search
     // [T-sub-agents-v1] Current name + the pre-rename one still in shipped transcripts.
     "subagent_task", "delegate_task", "agent_status" -> HelperAccentStatic  // iOS: HelperAccent.color (electric violet)
-    else -> com.omegabot.ui.OmegaTokens.ink2
+    else -> Color(0xFF8E8E93)
 }
 
 // Helper: tool icon (iOS: distinct SF Symbols per tool type)
 internal fun toolIconFor(toolName: String) = when (toolName) {
-    "shell_execute" -> Icons.Default.Terminal
-    "file_read" -> Icons.Default.Description         // iOS: doc.text
-    "file_write" -> Icons.AutoMirrored.Filled.NoteAdd   // iOS: doc.text.fill (filled variant)
-    "file_edit" -> Icons.Default.EditNote             // iOS: square.and.pencil
-    "browser_use" -> Icons.Default.Language            // iOS: globe
-    "read_image" -> Icons.Default.Image                // iOS: photo
-    "memory_write", "memory_get" -> Icons.Default.Psychology // iOS: brain.head.profile
-    "web_search" -> Icons.Default.Search               // iOS: magnifyingglass
-    "subagent_task", "delegate_task", "agent_status" -> Icons.Default.Groups  // iOS: person.2.wave.2
-    else -> Icons.Default.Build
+    "shell_execute" -> com.omegabot.ui.icons.Lx.Terminal
+    "file_read" -> com.omegabot.ui.icons.Lx.Description         // iOS: doc.text
+    "file_write" -> com.omegabot.ui.icons.Lx.NoteAdd   // iOS: doc.text.fill (filled variant)
+    "file_edit" -> com.omegabot.ui.icons.Lx.EditNote             // iOS: square.and.pencil
+    "browser_use" -> com.omegabot.ui.icons.Lx.Language            // iOS: globe
+    "read_image" -> com.omegabot.ui.icons.Lx.Image                // iOS: photo
+    "memory_write", "memory_get" -> com.omegabot.ui.icons.Lx.Psychology // iOS: brain.head.profile
+    "web_search" -> com.omegabot.ui.icons.Lx.Search               // iOS: magnifyingglass
+    "subagent_task", "delegate_task", "agent_status" -> com.omegabot.ui.icons.Lx.Groups  // iOS: person.2.wave.2
+    else -> com.omegabot.ui.icons.Lx.Build
 }
 
 // [T-android-overlay-two-row] View-layer twin of [toolIconFor], for callers

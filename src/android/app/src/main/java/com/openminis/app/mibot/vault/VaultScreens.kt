@@ -71,11 +71,11 @@ object VaultRoutes {
 }
 
 internal fun categoryIcon(cat: String): ImageVector = when (cat) {
-    "AI 服务" -> Icons.Outlined.SmartToy
-    "邮箱" -> Icons.Outlined.Email
-    "云服务器" -> Icons.Outlined.Cloud
-    "社交" -> Icons.Outlined.People
-    else -> Icons.Outlined.Key
+    "AI 服务" -> com.omegabot.ui.icons.Lx.SmartToy
+    "邮箱" -> com.omegabot.ui.icons.Lx.Email
+    "云服务器" -> com.omegabot.ui.icons.Lx.Cloud
+    "社交" -> com.omegabot.ui.icons.Lx.People
+    else -> com.omegabot.ui.icons.Lx.Key
 }
 
 internal fun categoryColor(cat: String) = when (cat) {

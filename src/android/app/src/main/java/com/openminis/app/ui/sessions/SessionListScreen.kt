@@ -205,23 +205,23 @@ private data class CategoryStyle(val icon: ImageVector, val color: Color)
 // 16 categories matching iOS (ContentView.swift:1897-1916)
 private fun categoryStyle(category: String?): CategoryStyle {
     return when (category?.lowercase()) {
-        "code"         -> CategoryStyle(Icons.Outlined.Code, Color(0xFFF09A37))
-        "writing"      -> CategoryStyle(Icons.Outlined.Description, com.omegabot.ui.OmegaTokens.accent)
-        "research"     -> CategoryStyle(Icons.Outlined.Language, com.omegabot.ui.OmegaTokens.accent2)
-        "analysis"     -> CategoryStyle(Icons.Outlined.BarChart, com.omegabot.ui.OmegaTokens.accent2)
-        "creative"     -> CategoryStyle(Icons.Outlined.Brush, Color(0xFFFF2D55))
-        "chat"         -> CategoryStyle(Icons.Outlined.Forum, com.omegabot.ui.OmegaTokens.ok)
-        "math"         -> CategoryStyle(Icons.Outlined.Calculate, Color(0xFF9B59B6))
-        "translation"  -> CategoryStyle(Icons.Outlined.Translate, Color(0xFF00BCD4))
-        "health"       -> CategoryStyle(Icons.Outlined.Favorite, com.omegabot.ui.OmegaTokens.bad)
-        "finance"      -> CategoryStyle(Icons.Outlined.Payments, Color(0xFF00C7BE))
-        "travel"       -> CategoryStyle(Icons.Outlined.Map, Color(0xFFF09A37))
-        "education"    -> CategoryStyle(Icons.Outlined.Book, com.omegabot.ui.OmegaTokens.accent)
-        "design"       -> CategoryStyle(Icons.Outlined.Palette, Color(0xFFFF2D55))
-        "productivity" -> CategoryStyle(Icons.Outlined.CalendarMonth, com.omegabot.ui.OmegaTokens.warn)
-        "support"      -> CategoryStyle(Icons.Outlined.Settings, Color(0xFF8B6914))
-        "other"        -> CategoryStyle(Icons.Outlined.GridView, com.omegabot.ui.OmegaTokens.ink2)
-        else           -> CategoryStyle(Icons.Outlined.Forum, com.omegabot.ui.OmegaTokens.ink2)
+        "code"         -> CategoryStyle(com.omegabot.ui.icons.Lx.Code, Color(0xFFF09A37))
+        "writing"      -> CategoryStyle(com.omegabot.ui.icons.Lx.Description, Color(0xFF3478F6))
+        "research"     -> CategoryStyle(com.omegabot.ui.icons.Lx.Language, Color(0xFF30B0C7))
+        "analysis"     -> CategoryStyle(com.omegabot.ui.icons.Lx.BarChart, Color(0xFF5856D6))
+        "creative"     -> CategoryStyle(com.omegabot.ui.icons.Lx.Brush, Color(0xFFFF2D55))
+        "chat"         -> CategoryStyle(com.omegabot.ui.icons.Lx.Forum, Color(0xFF34C759))
+        "math"         -> CategoryStyle(com.omegabot.ui.icons.Lx.Calculate, Color(0xFF9B59B6))
+        "translation"  -> CategoryStyle(com.omegabot.ui.icons.Lx.Translate, Color(0xFF00BCD4))
+        "health"       -> CategoryStyle(com.omegabot.ui.icons.Lx.Favorite, Color(0xFFFF3B30))
+        "finance"      -> CategoryStyle(com.omegabot.ui.icons.Lx.Payments, Color(0xFF00C7BE))
+        "travel"       -> CategoryStyle(com.omegabot.ui.icons.Lx.Map, Color(0xFFF09A37))
+        "education"    -> CategoryStyle(com.omegabot.ui.icons.Lx.Book, Color(0xFF3478F6))
+        "design"       -> CategoryStyle(com.omegabot.ui.icons.Lx.Palette, Color(0xFFFF2D55))
+        "productivity" -> CategoryStyle(com.omegabot.ui.icons.Lx.CalendarMonth, Color(0xFFFFCC00))
+        "support"      -> CategoryStyle(com.omegabot.ui.icons.Lx.Settings, Color(0xFF8B6914))
+        "other"        -> CategoryStyle(com.omegabot.ui.icons.Lx.GridView, Color(0xFF8E8E93))
+        else           -> CategoryStyle(com.omegabot.ui.icons.Lx.Forum, Color(0xFF8E8E93))
     }
 }
 
@@ -979,7 +979,7 @@ fun SessionListScreen(
         // [fork/glass-ui] Transparent over the backdrop when glass is on.
         containerColor = if (onOpenDrawer != null) Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
-            com.omegabot.ui.OmegaAppBar(
+            TopAppBar(
                 colors = if (onOpenDrawer != null) {
                     TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
@@ -1030,9 +1030,9 @@ fun SessionListScreen(
                             },
                         ) {
                             if (onOpenDrawer != null) {
-                                Icon(Icons.Default.Menu, contentDescription = stringResource(R.string.glass_open_sidebar))
+                                Icon(com.omegabot.ui.icons.Lx.Menu, contentDescription = stringResource(R.string.glass_open_sidebar))
                             } else {
-                                Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.sessionlist_settings))
+                                Icon(com.omegabot.ui.icons.Lx.Settings, contentDescription = stringResource(R.string.sessionlist_settings))
                             }
                         }
                     }
@@ -1066,14 +1066,14 @@ fun SessionListScreen(
                             },
                         ) {
                             Icon(
-                                Icons.Outlined.Schedule,
+                                com.omegabot.ui.icons.Lx.Schedule,
                                 contentDescription = stringResource(R.string.sessionlist_scheduled_tasks),
                             )
                         }
                         // Shell menu (matching iOS trailing shell button: Terminal, Rootfs, Browser)
                         Box {
                             IconButton(onClick = { showOverflowMenu = true }) {
-                                Icon(Icons.Outlined.Terminal, contentDescription = stringResource(R.string.sessionlist_shell))
+                                Icon(com.omegabot.ui.icons.Lx.Terminal, contentDescription = stringResource(R.string.sessionlist_shell))
                             }
                             MinisMenu(
                                 expanded = showOverflowMenu,
@@ -1088,7 +1088,7 @@ fun SessionListScreen(
                                             viewModel.isSelecting.value = true
                                         },
                                         leadingIcon = {
-                                            Icon(Icons.Outlined.ChecklistRtl, contentDescription = null)
+                                            Icon(com.omegabot.ui.icons.Lx.ChecklistRtl, contentDescription = null)
                                         },
                                     )
                                     MinisMenuDivider()
@@ -1100,7 +1100,7 @@ fun SessionListScreen(
                                         onTerminalClick()
                                     },
                                     leadingIcon = {
-                                        Icon(Icons.Outlined.Terminal, contentDescription = null)
+                                        Icon(com.omegabot.ui.icons.Lx.Terminal, contentDescription = null)
                                     },
                                 )
                                 DropdownMenuItem(
@@ -1110,7 +1110,7 @@ fun SessionListScreen(
                                         onRootfsClick()
                                     },
                                     leadingIcon = {
-                                        Icon(Icons.Outlined.Settings, contentDescription = null)
+                                        Icon(com.omegabot.ui.icons.Lx.Settings, contentDescription = null)
                                     },
                                 )
                                 MinisMenuDivider()
@@ -1122,7 +1122,7 @@ fun SessionListScreen(
                                         showBrowserSheet = true
                                     },
                                     leadingIcon = {
-                                        Icon(Icons.Outlined.Language, contentDescription = null)
+                                        Icon(com.omegabot.ui.icons.Lx.Language, contentDescription = null)
                                     },
                                 )
                                 DropdownMenuItem(
@@ -1132,7 +1132,7 @@ fun SessionListScreen(
                                         showBrowserSettings = true
                                     },
                                     leadingIcon = {
-                                        Icon(Icons.Outlined.Settings, contentDescription = null)
+                                        Icon(com.omegabot.ui.icons.Lx.Settings, contentDescription = null)
                                     },
                                 )
                             }
@@ -1459,13 +1459,13 @@ fun SessionListScreen(
                                 .padding(top = 8.dp, start = 24.dp, end = 24.dp)
                                 .widthIn(max = 320.dp)
                                 .height(48.dp)
-                                .shadow(8.dp, RoundedCornerShape(com.omegabot.ui.OmegaRadius.Large))
-                                .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Large))
+                                .shadow(8.dp, RoundedCornerShape(24.dp))
+                                .clip(RoundedCornerShape(24.dp))
                                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
                                 .border(
                                     0.5.dp,
                                     MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                    RoundedCornerShape(com.omegabot.ui.OmegaRadius.Large),
+                                    RoundedCornerShape(24.dp),
                                 )
                                 .padding(start = 10.dp, end = 8.dp),
                         ) {
@@ -1474,7 +1474,7 @@ fun SessionListScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+                                    .clip(RoundedCornerShape(16.dp))
                                     .clickable(enabled = headerIdx != null) {
                                         scope.launch {
                                             headerIdx?.let { listState.animateScrollToItem(it) }
@@ -1514,7 +1514,7 @@ fun SessionListScreen(
                                     },
                             ) {
                                 Icon(
-                                    Icons.Default.KeyboardArrowUp,
+                                    com.omegabot.ui.icons.Lx.KeyboardArrowUp,
                                     contentDescription = stringResource(R.string.group_collapse),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(20.dp),
@@ -1925,7 +1925,7 @@ private fun DualFabRow(
                     ),
                 elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp),
             ) {
-                Icon(Icons.Outlined.Forum, contentDescription = "New Chat", tint = Color.White, modifier = Modifier.size(24.dp))
+                Icon(com.omegabot.ui.icons.Lx.Forum, contentDescription = "New Chat", tint = Color.White, modifier = Modifier.size(24.dp))
             }
             DropdownMenu(
                 expanded = showGroupMenu,
@@ -1934,7 +1934,7 @@ private fun DualFabRow(
                 topGroups.forEach { group ->
                     DropdownMenuItem(
                         text = { Text(group.name) },
-                        leadingIcon = { Icon(Icons.Outlined.Forum, contentDescription = null) },
+                        leadingIcon = { Icon(com.omegabot.ui.icons.Lx.Forum, contentDescription = null) },
                         onClick = {
                             showGroupMenu = false
                             onNewChatWithGroup(group.id)
@@ -1981,7 +1981,7 @@ private fun DualFabRow(
                         .clip(CircleShape),
                     elevation = FloatingActionButtonDefaults.elevation(defaultElevation = if (com.openminis.app.ui.theme.LocalMibotActive.current) 0.dp else 4.dp, pressedElevation = if (com.openminis.app.ui.theme.LocalMibotActive.current) 0.dp else 6.dp),
                 ) {
-                    Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.sessionlist_search_action), tint = ChatColors.primaryText, modifier = Modifier.size(24.dp))
+                    Icon(com.omegabot.ui.icons.Lx.Search, contentDescription = stringResource(R.string.sessionlist_search_action), tint = ChatColors.primaryText, modifier = Modifier.size(24.dp))
                 }
             }
         }
@@ -2013,7 +2013,7 @@ private fun DualFabRow(
                 singleLine = true,
                 placeholder = { Text(stringResource(R.string.search_chats_placeholder)) },
                 leadingIcon = {
-                    Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(com.omegabot.ui.icons.Lx.Search, contentDescription = null, modifier = Modifier.size(18.dp))
                 },
                 trailingIcon = {
                     // T46: while debounce is in flight, swap the close icon
@@ -2030,7 +2030,7 @@ private fun DualFabRow(
                         )
                     } else {
                         IconButton(onClick = onSearchDismiss) {
-                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.sessionlist_dismiss), modifier = Modifier.size(18.dp))
+                            Icon(com.omegabot.ui.icons.Lx.Close, contentDescription = stringResource(R.string.sessionlist_dismiss), modifier = Modifier.size(18.dp))
                         }
                     }
                 },
@@ -2104,7 +2104,7 @@ private fun SelectionToolbar(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(
-                        Icons.Default.Share,
+                        com.omegabot.ui.icons.Lx.Share,
                         contentDescription = stringResource(R.string.sessionlist_export),
                         modifier = Modifier.size(20.dp),
                     )
@@ -2137,7 +2137,7 @@ private fun SelectionToolbar(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(
-                    Icons.Default.Folder,
+                    com.omegabot.ui.icons.Lx.Folder,
                     contentDescription = stringResource(R.string.group_move_action),
                     modifier = Modifier.size(20.dp),
                 )
@@ -2153,7 +2153,7 @@ private fun SelectionToolbar(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(
-                    Icons.Default.Delete,
+                    com.omegabot.ui.icons.Lx.Delete,
                     contentDescription = stringResource(R.string.delete),
                     tint = if (selectedCount > 0) MaterialTheme.colorScheme.error else Color.Gray,
                     modifier = Modifier.size(20.dp),
@@ -2185,7 +2185,7 @@ private fun SectionHeader(title: String) {
     ) {
         if (isPinned) {
             Icon(
-                imageVector = Icons.Default.PushPin,
+                imageVector = com.omegabot.ui.icons.Lx.PushPin,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
@@ -2263,7 +2263,7 @@ private fun SessionItemContent(
             isFolderMember = isFolderMember,
             leadingIcon = {
                 Icon(
-                    imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
+                    imageVector = if (isSelected) com.omegabot.ui.icons.Lx.CheckCircle else com.omegabot.ui.icons.Lx.Circle,
                     contentDescription = null,
                     tint = if (isSelected) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -2351,7 +2351,7 @@ private fun SessionItemContent(
                     },
                     leadingIcon = {
                         Icon(
-                            if (isPinned) Icons.Default.Close else Icons.Default.PushPin,
+                            if (isPinned) com.omegabot.ui.icons.Lx.Close else com.omegabot.ui.icons.Lx.PushPin,
                             contentDescription = null,
                         )
                     },
@@ -2362,12 +2362,12 @@ private fun SessionItemContent(
                     text = {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.sessionlist_export))
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(com.omegabot.ui.icons.Lx.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(16.dp))
                         }
                     },
                     onClick = { showExportSub = !showExportSub },
                     leadingIcon = {
-                        Icon(Icons.Default.Share, contentDescription = null)
+                        Icon(com.omegabot.ui.icons.Lx.Share, contentDescription = null)
                     },
                 )
                 if (showExportSub) {
@@ -2394,7 +2394,7 @@ private fun SessionItemContent(
                         onEditRequest(session)
                     },
                     leadingIcon = {
-                        Icon(Icons.Default.Edit, contentDescription = null)
+                        Icon(com.omegabot.ui.icons.Lx.Edit, contentDescription = null)
                     },
                 )
                 // Regenerate Title
@@ -2405,7 +2405,7 @@ private fun SessionItemContent(
                         onRegenerateTitle(session.id)
                     },
                     leadingIcon = {
-                        Icon(Icons.Default.Refresh, contentDescription = null)
+                        Icon(com.omegabot.ui.icons.Lx.Refresh, contentDescription = null)
                     },
                 )
                 // Duplicate
@@ -2416,7 +2416,7 @@ private fun SessionItemContent(
                         onDuplicate(session.id)
                     },
                     leadingIcon = {
-                        Icon(Icons.Default.ContentCopy, contentDescription = null)
+                        Icon(com.omegabot.ui.icons.Lx.ContentCopy, contentDescription = null)
                     },
                 )
                 // Move to / Change Group
@@ -2443,8 +2443,8 @@ private fun SessionItemContent(
                     },
                     leadingIcon = {
                         Icon(
-                            if (isFiled) Icons.Default.DriveFileMove
-                            else Icons.Default.Folder,
+                            if (isFiled) com.omegabot.ui.icons.Lx.DriveFileMove
+                            else com.omegabot.ui.icons.Lx.Folder,
                             contentDescription = null,
                         )
                     },
@@ -2461,7 +2461,7 @@ private fun SessionItemContent(
                         onEnterSelect(session.id)
                     },
                     leadingIcon = {
-                        Icon(Icons.Outlined.ChecklistRtl, contentDescription = null)
+                        Icon(com.omegabot.ui.icons.Lx.ChecklistRtl, contentDescription = null)
                     },
                 )
                 MinisMenuDivider()
@@ -2474,7 +2474,7 @@ private fun SessionItemContent(
                     },
                     leadingIcon = {
                         Icon(
-                            Icons.Default.Delete,
+                            com.omegabot.ui.icons.Lx.Delete,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error,
                         )
@@ -2609,7 +2609,7 @@ private fun FolderShowMoreRow(hidden: Int, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Icon(
-            Icons.Filled.KeyboardArrowDown,
+            com.omegabot.ui.icons.Lx.KeyboardArrowDown,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(18.dp),
@@ -2834,7 +2834,7 @@ private fun FolderCard(
                     if (isExpandedWithRows) {
                         RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
                     } else {
-                        RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)
+                        RoundedCornerShape(16.dp)
                     },
                 )
                 // detectTapGestures instead of combinedClickable so the
@@ -2979,14 +2979,14 @@ private fun FolderCard(
                 ) {
                     if (block.folder.isPinned) {
                         Icon(
-                            Icons.Default.PushPin,
+                            com.omegabot.ui.icons.Lx.PushPin,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.outline,
                             modifier = Modifier.size(12.dp),
                         )
                     }
                     Icon(
-                        Icons.Default.KeyboardArrowDown,
+                        com.omegabot.ui.icons.Lx.KeyboardArrowDown,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.outline,
                         modifier = Modifier
@@ -3032,19 +3032,19 @@ private fun FolderCard(
                         )
                     },
                     onClick = { menuOpen = false; onTogglePin() },
-                    leadingIcon = { menuIcon(Icons.Outlined.PushPin) },
+                    leadingIcon = { menuIcon(com.omegabot.ui.icons.Lx.PushPin) },
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.group_rename)) },
                     onClick = { menuOpen = false; onRename() },
-                    leadingIcon = { menuIcon(Icons.Outlined.Edit) },
+                    leadingIcon = { menuIcon(com.omegabot.ui.icons.Lx.Edit) },
                 )
                 // iOS folder menu parity: "New Chat in Group" (plus.bubble)
                 // sits between Rename and the divider.
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.group_new_chat_in)) },
                     onClick = { menuOpen = false; onNewChatInGroup() },
-                    leadingIcon = { menuIcon(Icons.Outlined.AddComment) },
+                    leadingIcon = { menuIcon(com.omegabot.ui.icons.Lx.AddComment) },
                 )
                 MinisMenuDivider()
                 // Dissolve is deliberately NOT destructive-tinted (iOS note):
@@ -3054,7 +3054,7 @@ private fun FolderCard(
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.group_dissolve)) },
                     onClick = { menuOpen = false; onDissolve() },
-                    leadingIcon = { menuIcon(Icons.Outlined.FolderOff) },
+                    leadingIcon = { menuIcon(com.omegabot.ui.icons.Lx.FolderOff) },
                 )
                 MinisMenuDivider()
                 // The one destructive item, last, with the count in the title
@@ -3072,7 +3072,7 @@ private fun FolderCard(
                     onClick = { menuOpen = false; onDeleteWithSessions() },
                     leadingIcon = {
                         Icon(
-                            Icons.Outlined.Delete,
+                            com.omegabot.ui.icons.Lx.Delete,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(20.dp),
@@ -3150,7 +3150,7 @@ private fun SessionRow(
                 if (!inFolder) {
                     Modifier
                         .padding(horizontal = LIST_GUTTER)
-                        .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+                        .clip(RoundedCornerShape(16.dp))
                 } else {
                     Modifier
                 }
@@ -3489,7 +3489,7 @@ private fun SpinningRing(
  */
 @Composable
 private fun UnreadDot(modifier: Modifier = Modifier, ringColor: Color? = null) {
-    val red = if (ChatColors.isDark) com.omegabot.ui.OmegaTokens.bad else com.omegabot.ui.OmegaTokens.bad
+    val red = if (ChatColors.isDark) Color(0xFFFF453A) else Color(0xFFFF3B30)
     Box(
         modifier = modifier
             .then(if (ringColor != null) Modifier.background(ringColor, CircleShape).padding(1.5.dp) else Modifier)
@@ -3524,7 +3524,7 @@ private fun SessionBadgeOverlay(
                     .background(
                         // Solid system-orange. Picked over yellow so the
                         // alert reads as "attention" rather than "info".
-                        color = com.omegabot.ui.OmegaTokens.warn,
+                        color = Color(0xFFFF9500),
                         shape = CircleShape,
                     )
                     .border(
@@ -3537,7 +3537,7 @@ private fun SessionBadgeOverlay(
                 // Pause glyph (⏸) — mirrors iOS's "pause.fill" badge so the
                 // cross-platform "this task was paused" affordance matches.
                 Icon(
-                    imageVector = Icons.Filled.Pause,
+                    imageVector = com.omegabot.ui.icons.Lx.Pause,
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(9.dp),
@@ -3672,7 +3672,7 @@ private fun SetupStepCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card))
+            .clip(RoundedCornerShape(20.dp))
             .background(if (sk.dark) sk.surface.copy(alpha = 0.86f) else Color.White.copy(alpha = 0.92f))
             .clickable(enabled = isEnabled, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -3693,7 +3693,7 @@ private fun SetupStepCard(
             contentAlignment = Alignment.Center,
         ) {
             if (isDone) {
-                Icon(Icons.Default.Check, contentDescription = null, tint = sk.ok, modifier = Modifier.size(15.dp))
+                Icon(com.omegabot.ui.icons.Lx.Check, contentDescription = null, tint = sk.ok, modifier = Modifier.size(15.dp))
             } else {
                 Box(Modifier.size(8.dp).clip(CircleShape).background(if (isEnabled) sk.accent else sk.ink2))
             }
@@ -3703,7 +3703,7 @@ private fun SetupStepCard(
             Text(subtitle, style = com.omegabot.ui.OmegaType.Caption, color = sk.ink2)
         }
         if (isEnabled) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = sk.ink2)
+            Icon(com.omegabot.ui.icons.Lx.KeyboardArrowRight, contentDescription = null, tint = sk.ink2)
         }
     }
 }
@@ -3856,7 +3856,7 @@ internal fun SessionEditSheet(
                     Text(stringResource(R.string.sessionlist_regenerating_title))
                 } else {
                     Icon(
-                        Icons.Default.Refresh,
+                        com.omegabot.ui.icons.Lx.Refresh,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )

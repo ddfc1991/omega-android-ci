@@ -89,7 +89,7 @@ fun ScheduledTasksScreen(
 
     Scaffold(
         topBar = {
-            com.omegabot.ui.OmegaAppBar(
+            com.omegabot.ui.HqTopAppBar(
                 title = {
                     Text(
                         stringResource(R.string.scheduled_tasks_title),
@@ -100,7 +100,7 @@ fun ScheduledTasksScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            com.omegabot.ui.icons.Lx.ArrowBack,
                             contentDescription = stringResource(R.string.back),
                         )
                     }
@@ -113,7 +113,7 @@ fun ScheduledTasksScreen(
                     Box {
                         IconButton(onClick = { showMenu = true }) {
                             Icon(
-                                Icons.Filled.MoreVert,
+                                com.omegabot.ui.icons.Lx.MoreVert,
                                 contentDescription = stringResource(R.string.model_group_detail_more_options),
                             )
                         }
@@ -138,7 +138,7 @@ fun ScheduledTasksScreen(
         },
         floatingActionButton = {
             FloatingActionButton(onClick = { onEditTask(null) }, shape = CircleShape) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.scheduled_task_new))
+                Icon(com.omegabot.ui.icons.Lx.Add, contentDescription = stringResource(R.string.scheduled_task_new))
             }
         },
     ) { padding ->
@@ -199,7 +199,7 @@ private fun EmptyState(padding: PaddingValues) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(
-                Icons.Outlined.Schedule,
+                com.omegabot.ui.icons.Lx.Schedule,
                 contentDescription = null,
                 modifier = Modifier.size(64.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -229,7 +229,7 @@ private fun ScheduledTaskRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+                .clip(RoundedCornerShape(12.dp))
                 .combinedClickable(onClick = onClick, onLongClick = { menuExpanded = true })
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -247,7 +247,7 @@ private fun ScheduledTaskRow(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    Icons.Outlined.Schedule,
+                    com.omegabot.ui.icons.Lx.Schedule,
                     contentDescription = null,
                     tint = if (task.enabled)
                         MaterialTheme.colorScheme.primary
@@ -286,12 +286,12 @@ private fun ScheduledTaskRow(
         ) {
             androidx.compose.material3.DropdownMenuItem(
                 text = { Text(stringResource(R.string.scheduled_task_menu_edit)) },
-                leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+                leadingIcon = { Icon(com.omegabot.ui.icons.Lx.Edit, contentDescription = null) },
                 onClick = { menuExpanded = false; onEdit() },
             )
             androidx.compose.material3.DropdownMenuItem(
                 text = { Text(stringResource(R.string.scheduled_task_menu_runs)) },
-                leadingIcon = { Icon(Icons.Outlined.History, contentDescription = null) },
+                leadingIcon = { Icon(com.omegabot.ui.icons.Lx.History, contentDescription = null) },
                 onClick = { menuExpanded = false; onViewRuns() },
             )
             androidx.compose.material3.DropdownMenuItem(
@@ -302,7 +302,7 @@ private fun ScheduledTaskRow(
                     )
                 },
                 leadingIcon = {
-                    Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                    Icon(com.omegabot.ui.icons.Lx.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                 },
                 onClick = { menuExpanded = false; onDelete() },
             )

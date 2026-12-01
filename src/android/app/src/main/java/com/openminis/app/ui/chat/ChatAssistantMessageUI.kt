@@ -412,7 +412,7 @@ internal fun UsageCapsule(usage: ChatTokenUsage?, completedAt: Long?) {
         // iOS uses the `speedometer` SF Symbol; Speed is the same idea in
         // Material's set.
         Icon(
-            Icons.Default.Speed,
+            com.omegabot.ui.icons.Lx.Speed,
             contentDescription = null,
             tint = ink,
             modifier = Modifier.size(11.dp),
@@ -616,8 +616,8 @@ internal fun InlineErrorBanner(error: String, onRetry: (() -> Unit)? = null) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 4.dp)
-            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
-            .background(com.omegabot.ui.OmegaTokens.bad.copy(alpha = 0.12f))
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0xFFFF3B30).copy(alpha = 0.12f))
             .combinedClickable(
                 onClick = {},
                 onLongClick = {
@@ -628,16 +628,16 @@ internal fun InlineErrorBanner(error: String, onRetry: (() -> Unit)? = null) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = Icons.Default.Error,
+            imageVector = com.omegabot.ui.icons.Lx.Error,
             contentDescription = null,
-            tint = com.omegabot.ui.OmegaTokens.bad,
+            tint = Color(0xFFFF3B30),
             modifier = Modifier.size(14.dp),
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
             // [T-in-chat-search] matches painted in place
             text = com.openminis.app.ui.chat.search.rememberChatSearchHighlighted(error, com.openminis.app.ui.chat.search.ChatSearchUnits.ERROR),
-            color = com.omegabot.ui.OmegaTokens.bad,
+            color = Color(0xFFFF3B30),
             fontSize = 12.sp,
             lineHeight = 16.sp,
             maxLines = 3,
@@ -649,19 +649,19 @@ internal fun InlineErrorBanner(error: String, onRetry: (() -> Unit)? = null) {
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(com.omegabot.ui.OmegaTokens.bad.copy(alpha = 0.15f))
+                    .background(Color(0xFFFF3B30).copy(alpha = 0.15f))
                     .clickable(onClick = onRetry)
                     .padding(horizontal = 10.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    imageVector = Icons.Default.Refresh,
+                    imageVector = com.omegabot.ui.icons.Lx.Refresh,
                     contentDescription = null,
-                    tint = com.omegabot.ui.OmegaTokens.bad,
+                    tint = Color(0xFFFF3B30),
                     modifier = Modifier.size(10.dp),
                 )
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(stringResource(R.string.chat_longpress_retry), color = com.omegabot.ui.OmegaTokens.bad, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.chat_longpress_retry), color = Color(0xFFFF3B30), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -706,7 +706,7 @@ private fun ToolStopButton(
                 modifier = Modifier
                     .size(10.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(com.omegabot.ui.OmegaTokens.bad),
+                    .background(Color(0xFFFF3B30)),
             )
         }
     }
@@ -823,7 +823,7 @@ internal fun ToolCallPill(
     val controlSummary = helperControlSummary(block).takeIf {
         com.openminis.app.agent.jobs.HelperRunner.isSubAgentToolName(block.toolName)
     }
-    val toolIcon = if (controlSummary != null) Icons.Default.Tune else toolIconFor(block.toolName)
+    val toolIcon = if (controlSummary != null) com.omegabot.ui.icons.Lx.Tune else toolIconFor(block.toolName)
 
     // Icon color: tool color when running/done, error/cancel colors on failure
     val iconTint = when {
@@ -1022,21 +1022,21 @@ internal fun ToolCallPill(
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.tool_longpress_rerun_from_here)) },
                     onClick = { showToolMenu = false; onRerunFromHere() },
-                    leadingIcon = { Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    leadingIcon = { Icon(com.omegabot.ui.icons.Lx.Refresh, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 )
             }
             if (onCopyDetails != null) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.tool_longpress_copy_details)) },
                     onClick = { showToolMenu = false; onCopyDetails() },
-                    leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    leadingIcon = { Icon(com.omegabot.ui.icons.Lx.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 )
             }
             if (onSearchInChat != null) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.chat_search_in_chat)) },
                     onClick = { showToolMenu = false; onSearchInChat() },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    leadingIcon = { Icon(com.omegabot.ui.icons.Lx.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 )
             }
         }
@@ -1123,7 +1123,7 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
         // One-shot auto-collapse when streaming for this block ends.
         if (shouldAutoCollapseThinking(isStreaming, userIntent)) expanded = false
     }
-    val thinkingBlue = com.omegabot.ui.OmegaTokens.accent
+    val thinkingBlue = Color(0xFF007AFF)
     val charCount = block.content.length
     val charLabel = when {
         charCount >= 1000 -> "${charCount / 1000}K"
@@ -1151,9 +1151,9 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
-            .background(thinkingBlue.copy(alpha = 0.06f), RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
-            .border(0.5.dp, thinkingBlue.copy(alpha = 0.15f), RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
-            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+            .background(thinkingBlue.copy(alpha = 0.06f), RoundedCornerShape(12.dp))
+            .border(0.5.dp, thinkingBlue.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(12.dp))
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Box {
@@ -1161,7 +1161,7 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
                 val on = autoExpandThinkingEnabled(context)
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.appearance_auto_expand_thinking_title)) },
-                    trailingIcon = { if (on) Icon(Icons.Default.Check, contentDescription = null) },
+                    trailingIcon = { if (on) Icon(com.omegabot.ui.icons.Lx.Check, contentDescription = null) },
                     onClick = {
                         showThinkingMenu = false
                         getAppearancePrefs(context).edit().putBoolean(KEY_AUTO_EXPAND_THINKING, !on).apply()
@@ -1212,7 +1212,7 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
                 Spacer(modifier = Modifier.width(6.dp))
             } else {
                 Icon(
-                    imageVector = Icons.Default.Psychology,
+                    imageVector = com.omegabot.ui.icons.Lx.Psychology,
                     contentDescription = null,
                     tint = thinkingBlue,
                     modifier = Modifier.size(14.dp),
@@ -1248,7 +1248,7 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
                 )
             } else {
                 Icon(
-                    imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    imageVector = if (expanded) com.omegabot.ui.icons.Lx.KeyboardArrowUp else com.omegabot.ui.icons.Lx.KeyboardArrowDown,
                     contentDescription = if (expanded) "Collapse" else "Expand",
                     tint = thinkingBlue.copy(alpha = 0.5f),
                     modifier = Modifier.size(14.dp),

@@ -138,7 +138,7 @@ internal fun ChatViewModel.filteredSlashCommands(): List<SlashCommand> {
             val sub = if (trimmed.isNotEmpty()) trimmed else "Skill · v${skill.version}"
             SlashCommand(
                 id = "skill:${skill.id}",
-                icon = Icons.Outlined.Extension,
+                icon = com.omegabot.ui.icons.Lx.Extension,
                 title = skill.name,
                 subtitle = sub,
                 isSkill = true,
@@ -157,7 +157,7 @@ internal fun ChatViewModel.filteredSlashCommands(): List<SlashCommand> {
             val sub = if (note.isNotEmpty()) "[mcp] $note" else "[mcp] ${server.transportSummary}"
             SlashCommand(
                 id = "mcp:${server.id}",
-                icon = Icons.Outlined.Build,
+                icon = com.omegabot.ui.icons.Lx.Build,
                 title = server.id,
                 subtitle = sub,
                 isMcp = true,

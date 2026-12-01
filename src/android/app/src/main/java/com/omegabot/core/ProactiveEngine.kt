@@ -127,6 +127,12 @@ object ProactiveEngine {
 
     fun onNotification(ctx: Context, sbn: StatusBarNotification) {
         val app = ctx.applicationContext
+        // [omegabot 1.0.3] Verification codes are offered in the handoff sheet (user confirms the fill).
+        runCatching {
+            val ex0 = sbn.notification.extras
+            if (sbn.packageName != app.packageName) OmegaHandoff.onNotificationText(
+                "${ex0.getCharSequence(Notification.EXTRA_TITLE) ?: ""} ${ex0.getCharSequence(Notification.EXTRA_TEXT) ?: ""}")
+        }
         if (!signalOn(app, "notification")) return
         if (sbn.packageName == app.packageName || sbn.isOngoing) return
         val ex = sbn.notification.extras
@@ -335,6 +341,7 @@ ${OmegaTaste.voiceAndProactive(ctx).take(1800)}
 
     private fun addSuggestion(ctx: Context, s: Suggestion) { _suggestions.value = (listOf(s) + _suggestions.value).take(30); persist(ctx) }
     private fun addLog(ctx: Context, kind: String, text: String) {
+        runCatching { OmegaActivity.log(OmegaActivity.Source.PROACTIVE, text.take(120), why = kind, ok = kind != "错误") }
         _log.value = (listOf(ProactiveLogEntry(System.currentTimeMillis(), kind, text.take(200))) + _log.value).take(80)
         p(ctx).edit().putString("log", JSONArray().apply { _log.value.forEach { put(JSONObject().put("at", it.at).put("k", it.kind).put("t", it.text)) } }.toString()).apply()
     }
@@ -416,8 +423,6 @@ class ProactiveReceiver : BroadcastReceiver() {
         when (intent.getStringExtra("op")) {
             "accept" -> ProactiveEngine.accept(context, id, intent.getIntExtra("idx", 0))
             "dismiss" -> ProactiveEngine.dismiss(context, id)
-            // [omegabot 1.0.4] 停止 on the ongoing "Omega 正在执行" notification.
-            "stop" -> OmegaEngine.stopAll(context)
         }
     }
 

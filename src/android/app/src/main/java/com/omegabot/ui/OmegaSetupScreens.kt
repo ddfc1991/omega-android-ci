@@ -190,7 +190,7 @@ fun PhoneControlCard(nav: NavController?, modifier: Modifier = Modifier) {
 private fun FixChip(text: String, onClick: () -> Unit) {
     val s = LocalOmegaSkin.current
     Text(text, style = OmegaType.Caption.copy(fontWeight = FontWeight.Bold), color = s.onAccent,
-        modifier = Modifier.clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)).background(s.accentBrush).pressable(onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp))
+        modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(s.accentBrush).pressable(onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp))
 }
 
 // ───────────────────────── phone helper launcher ─────────────────────────
@@ -343,7 +343,7 @@ fun OmegaOnboardingScreen(nav: NavController) {
                             Modifier.size(26.dp).clip(CircleShape).background(if (step.done) s.ok.copy(alpha = 0.2f) else if (open) s.accent.copy(alpha = 0.2f) else s.glass),
                             contentAlignment = Alignment.Center,
                         ) {
-                            if (step.done) Icon(Icons.Outlined.Check, "已完成", tint = s.ok, modifier = Modifier.size(16.dp))
+                            if (step.done) Icon(com.omegabot.ui.icons.Lx.Check, "已完成", tint = s.ok, modifier = Modifier.size(16.dp))
                             else Box(Modifier.size(8.dp).clip(CircleShape).background(if (open) s.accent else s.ink2))
                         }
                         Spacer(Modifier.width(12.dp))
@@ -361,7 +361,7 @@ fun OmegaOnboardingScreen(nav: NavController) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 step.actions.forEachIndexed { ai, (label, run) ->
                                     Text(label, style = OmegaType.Caption.copy(fontWeight = FontWeight.Bold), color = if (ai == 0) s.onAccent else s.ink,
-                                        modifier = Modifier.clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small)).background(if (ai == 0) s.accentBrush else androidx.compose.ui.graphics.SolidColor(s.glass))
+                                        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (ai == 0) s.accentBrush else androidx.compose.ui.graphics.SolidColor(s.glass))
                                             .pressable { run() }.padding(horizontal = 14.dp, vertical = 9.dp))
                                 }
                             }
@@ -416,36 +416,41 @@ fun OmegaSettingsScreen(a: MibotSettingsActions, onBack: () -> Unit, onControl: 
             OmegaRowSpec("定时任务", onClick = a.scheduled),
             OmegaRowSpec("插件市场", onClick = a.plugins),
         ) + modules.map { m -> OmegaRowSpec(m.name, onClick = { a.module(m.id) }) }),
-        "手机与运行环境" to listOf(
-            OmegaRowSpec("权限", "手机控制、隐私数据", onClick = a.permissions),
-            OmegaRowSpec("权限与自动化", "已授予什么、用来做什么", onClick = a.capabilities),
-            OmegaRowSpec("后台操控与虚拟屏", onClick = a.virtualDisplay),
-            OmegaRowSpec("后台运行", "电池优化与自启动", onClick = a.background),
-            OmegaRowSpec("沙箱与运行环境", "Linux 终端、文件、重置", onClick = a.sandbox),
-            OmegaRowSpec("终端", onClick = a.terminal),
-            OmegaRowSpec("文件", onClick = a.files),
-            OmegaRowSpec("网络路由", onClick = a.network),
-            OmegaRowSpec("Tailscale", onClick = a.tailscale),
-            OmegaRowSpec("代理", onClick = a.proxies),
-            OmegaRowSpec("存储与备份", onClick = a.backup),
+        "手机" to listOf(
+            OmegaRowSpec("权限", "手机控制、隐私数据：每一项单独授予并显示结果", onClick = onControl),
+            OmegaRowSpec("权限与自动化", "已授予什么、各自用来做什么", onClick = a.capabilities),
+            OmegaRowSpec("后台操控与虚拟屏", "任务在后台虚拟屏里跑，不占你的主屏", onClick = a.virtualDisplay),
+            OmegaRowSpec("后台运行", "电池优化与自启动，防止任务被系统暂停", onClick = a.background),
         ),
         "外观" to listOf(
-            OmegaRowSpec("背景与主题", onClick = a.backdrop),
-            OmegaRowSpec("字体、语言与显示", onClick = a.appearance),
+            OmegaRowSpec("背景与主题", "皮肤、背景照片", onClick = a.backdrop),
+            OmegaRowSpec("字体、语言与显示", "字号、界面语言、显示密度", onClick = a.appearance),
         ),
         "诊断与关于" to listOf(
             OmegaRowSpec("诊断", "日志、测试与上报", onClick = a.diagnostics),
-            OmegaRowSpec("诊断日志", "一键导出 zip：崩溃、日志、logcat 与沙箱体检", onClick = {
-                if (com.omegabot.diag.OmegaDiagLog.export(ctx)) OmegaToast.show("正在打包诊断日志…") else OmegaToast.show("导出失败", OmegaToastData.Tone.BAD)
+            OmegaRowSpec("诊断日志", "导出手机助手等启动记录", onClick = {
+                if (!com.omegabot.diag.OmegaDiagLog.export(ctx)) OmegaToast.show("导出失败", OmegaToastData.Tone.BAD)
             }),
             OmegaRowSpec("反馈问题", onClick = a.reportBug),
             OmegaRowSpec("关于 Omega", "版本、更新与开源许可", onClick = a.about),
         ),
     )
+    val advanced = listOf(
+        OmegaRowSpec("沙箱与运行环境", "Omega 自带的 Linux 环境：装软件、跑脚本、出问题时重置", onClick = a.sandbox),
+        OmegaRowSpec("终端", "直接在 Linux 环境里输入命令", onClick = a.terminal),
+        OmegaRowSpec("文件", "浏览 Linux 环境里的文件", onClick = a.files),
+        OmegaRowSpec("网络路由", "哪些请求走代理、哪些直连", onClick = a.network),
+        OmegaRowSpec("Tailscale", "把手机接入你自己的私有网络，远程访问电脑或服务器", onClick = a.tailscale),
+        OmegaRowSpec("代理", "给模型请求和网页设置代理", onClick = a.proxies),
+        OmegaRowSpec("存储与备份", "导出、恢复对话和设置；清理空间", onClick = a.backup),
+    )
     OmegaPage("设置", onBack) {
         groups.forEach { (g, rows) ->
-            item(key = "h$g") { SectionLabel(g, Modifier.padding(horizontal = 20.dp)) }
+            item(key = "h$g") { HqSection(g) }
             item(key = "g$g") { OmegaRowGroup(rows) }
+        }
+        item(key = "adv") {
+            HqAdvanced("高级 · 运行环境与网络") { OmegaRowGroup(advanced) }
         }
     }
 }

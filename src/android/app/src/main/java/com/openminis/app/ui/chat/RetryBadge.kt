@@ -85,7 +85,7 @@ internal object RetryLog {
 }
 
 /** Yellow, as iOS's retry badge; dark text keeps it readable on both themes. */
-private val RetryBadgeFill = com.omegabot.ui.OmegaTokens.warn
+private val RetryBadgeFill = Color(0xFFFFCC00)
 private val RetryBadgeText = Color(0xFF5C4400)
 
 /**
@@ -109,7 +109,7 @@ internal fun RetryBadge(attempt: Int, maxAttempts: Int, onClick: () -> Unit) {
             }
             .padding(horizontal = 7.dp, vertical = 2.dp),
     ) {
-        Icon(Icons.Default.Refresh, contentDescription = null, tint = RetryBadgeText, modifier = Modifier.size(12.dp))
+        Icon(com.omegabot.ui.icons.Lx.Refresh, contentDescription = null, tint = RetryBadgeText, modifier = Modifier.size(12.dp))
         Spacer(Modifier.width(3.dp))
         Text(text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = RetryBadgeText)
     }

@@ -68,7 +68,7 @@ object SpeedTierIcons {
     val BoltFill: ImageVector by lazy { bolt("SpeedBoltFill", filled = true) }
 
     /** Standard and the "Speed" entry: speedometer (SF `speedometer`). */
-    val Speedometer: ImageVector get() = Icons.Outlined.Speed
+    val Speedometer: ImageVector get() = com.omegabot.ui.icons.Lx.Speed
 
     fun forTier(tier: SpeedTier): ImageVector = when (tier) {
         SpeedTier.STANDARD -> Speedometer

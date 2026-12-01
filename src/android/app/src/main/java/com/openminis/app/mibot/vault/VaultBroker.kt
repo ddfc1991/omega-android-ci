@@ -62,31 +62,10 @@ object VaultConfirmBus {
 
 @Composable
 fun VaultConfirmHost() {
-    val req by VaultConfirmBus.pending.collectAsState()
-    val r = req ?: return
-    val zh = androidx.compose.ui.platform.LocalConfiguration.current.locales.let { !it.isEmpty && it[0].language == "zh" }
-    AlertDialog(
-        onDismissRequest = { r.answer.complete(false) },
-        title = { Text(r.title, fontWeight = FontWeight.SemiBold) },
-        text = { Text(r.message) },
-        confirmButton = {
-            TextButton(onClick = { r.answer.complete(true) }) {
-                Text(
-                    if (zh) "允许" else "Allow",
-                    color = if (r.danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        },
-        dismissButton = {
-            androidx.compose.foundation.layout.Row {
-                TextButton(onClick = { r.answer.complete(false) }) { Text(if (zh) "拒绝" else "Deny") }
-                if (r.offerAlways) {
-                    TextButton(onClick = { r.alwaysPicked = true; r.answer.complete(true) }) { Text(if (zh) "始终允许" else "Always allow") }
-                }
-            }
-        },
-    )
+    // [omegabot 1.0.3] HQ approval card (inline in an open chat, otherwise a sheet).
+    com.omegabot.ui.OmegaApprovalHost()
+    com.omegabot.ui.OmegaHandoffHost()
+    com.omegabot.ui.OmegaSystemDialogHost()
 }
 
 /**

@@ -203,7 +203,7 @@ private fun IdeaNote(idea: Idea, onClick: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card))
+            .clip(RoundedCornerShape(18.dp))
             .background(ideaColor(idea.color).copy(alpha = 0.94f))
             .clickable(onClick = onClick)
             .padding(14.dp),

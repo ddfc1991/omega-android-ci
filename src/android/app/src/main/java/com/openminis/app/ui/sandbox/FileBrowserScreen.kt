@@ -117,11 +117,11 @@ fun FileBrowserScreen(
 
     Scaffold(
         topBar = {
-            com.omegabot.ui.OmegaAppBar(
+            com.omegabot.ui.HqTopAppBar(
                 title = { Text(stringResource(R.string.filebrowser_title)) },
                 navigationIcon = {
                     IconButton(onClick = handleBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                        Icon(com.omegabot.ui.icons.Lx.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
                 actions = {
@@ -173,7 +173,7 @@ fun FileBrowserScreen(
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(
-                                Icons.Filled.Folder,
+                                com.omegabot.ui.icons.Lx.Folder,
                                 contentDescription = null,
                                 modifier = Modifier.size(48.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -305,7 +305,7 @@ private fun BreadcrumbBar(
             }
             if (slotIndex < slots.lastIndex) {
                 Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    com.omegabot.ui.icons.Lx.KeyboardArrowRight,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -366,7 +366,7 @@ private fun CollapsedBreadcrumbCapsule(
             hidden.forEach { (index, name) ->
                 DropdownMenuItem(
                     text = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    leadingIcon = { Icon(Icons.Filled.Folder, contentDescription = null) },
+                    leadingIcon = { Icon(com.omegabot.ui.icons.Lx.Folder, contentDescription = null) },
                     onClick = {
                         expanded = false
                         onNavigate(index)
@@ -507,7 +507,7 @@ private fun FileItemRow(
         if (item.isDirectory) {
             // A softer chevron than the name's color (iOS: tertiary, semibold).
             Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                com.omegabot.ui.icons.Lx.KeyboardArrowRight,
                 contentDescription = null,
                 modifier = Modifier.padding(end = 8.dp).size(22.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
@@ -517,7 +517,7 @@ private fun FileItemRow(
             // 32 dp circles in 44 dp touch targets.
             Box {
                 RowActionButton(
-                    icon = Icons.Filled.MoreVert,
+                    icon = com.omegabot.ui.icons.Lx.MoreVert,
                     contentDescription = stringResource(R.string.filebrowser_more_action),
                     onClick = { menuExpanded = true },
                 )
@@ -532,7 +532,7 @@ private fun FileItemRow(
                 )
             }
             RowActionButton(
-                icon = Icons.Filled.Share,
+                icon = com.omegabot.ui.icons.Lx.Share,
                 contentDescription = stringResource(R.string.filepreview_share),
                 onClick = { shareFile(context, item) },
             )
@@ -582,7 +582,7 @@ private fun FileIconTile(kind: FileIconKind, isSymlink: Boolean) {
                     .border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Filled.Link, contentDescription = null, modifier = Modifier.size(9.dp), tint = Color.White)
+                Icon(com.omegabot.ui.icons.Lx.Link, contentDescription = null, modifier = Modifier.size(9.dp), tint = Color.White)
             }
         }
     }
@@ -630,7 +630,7 @@ private fun FileRowMenu(
     com.openminis.app.ui.components.MinisMenu(expanded = expanded, onDismissRequest = onDismiss) {
         DropdownMenuItem(
             text = { Text(stringResource(R.string.filebrowser_copy_abs_path)) },
-            leadingIcon = { Icon(Icons.Filled.ContentCopy, contentDescription = null) },
+            leadingIcon = { Icon(com.omegabot.ui.icons.Lx.ContentCopy, contentDescription = null) },
             onClick = {
                 onDismiss()
                 val clip = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
@@ -651,7 +651,7 @@ private fun FileRowMenu(
         if (false && isHtml) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.webapp_add_to_home)) },
-                leadingIcon = { Icon(Icons.Filled.AppShortcut, contentDescription = null) },
+                leadingIcon = { Icon(com.omegabot.ui.icons.Lx.AppShortcut, contentDescription = null) },
                 onClick = {
                     onDismiss()
                     val triple = com.openminis.app.webapp.WebAppPathResolver.inferScope(item.file)
@@ -674,7 +674,7 @@ private fun FileRowMenu(
             val danger = MaterialTheme.colorScheme.error
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.delete), color = danger) },
-                leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null, tint = danger) },
+                leadingIcon = { Icon(com.omegabot.ui.icons.Lx.Delete, contentDescription = null, tint = danger) },
                 onClick = {
                     onDismiss()
                     onDelete()
@@ -716,16 +716,16 @@ internal enum class FileIconKind {
 }
 
 private fun FileIconKind.icon(): ImageVector = when (this) {
-    FileIconKind.FOLDER -> Icons.Filled.Folder
-    FileIconKind.CODE -> Icons.Filled.Code
-    FileIconKind.SHELL -> Icons.Filled.Terminal
-    FileIconKind.IMAGE -> Icons.Filled.Image
-    FileIconKind.AUDIO -> Icons.Filled.MusicNote
-    FileIconKind.VIDEO -> Icons.Filled.Movie
-    FileIconKind.TEXT -> Icons.Filled.Description
-    FileIconKind.PDF -> Icons.Filled.PictureAsPdf
-    FileIconKind.ARCHIVE -> Icons.Filled.FolderZip
-    FileIconKind.OTHER -> Icons.AutoMirrored.Filled.InsertDriveFile
+    FileIconKind.FOLDER -> com.omegabot.ui.icons.Lx.Folder
+    FileIconKind.CODE -> com.omegabot.ui.icons.Lx.Code
+    FileIconKind.SHELL -> com.omegabot.ui.icons.Lx.Terminal
+    FileIconKind.IMAGE -> com.omegabot.ui.icons.Lx.Image
+    FileIconKind.AUDIO -> com.omegabot.ui.icons.Lx.MusicNote
+    FileIconKind.VIDEO -> com.omegabot.ui.icons.Lx.Movie
+    FileIconKind.TEXT -> com.omegabot.ui.icons.Lx.Description
+    FileIconKind.PDF -> com.omegabot.ui.icons.Lx.PictureAsPdf
+    FileIconKind.ARCHIVE -> com.omegabot.ui.icons.Lx.FolderZip
+    FileIconKind.OTHER -> com.omegabot.ui.icons.Lx.InsertDriveFile
 }
 
 /** Folders take the app accent; files a fixed color per type (iOS tints). */
@@ -756,7 +756,7 @@ private fun MoreMenu(
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
-            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.filebrowser_more_action))
+            Icon(com.omegabot.ui.icons.Lx.MoreVert, contentDescription = stringResource(R.string.filebrowser_more_action))
         }
         com.openminis.app.ui.components.MinisMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             // Display options — sort key choices first so the most
@@ -771,7 +771,7 @@ private fun MoreMenu(
                     })) },
                     leadingIcon = {
                         if (key == sortKey) {
-                            Icon(Icons.Filled.Check, contentDescription = null)
+                            Icon(com.omegabot.ui.icons.Lx.Check, contentDescription = null)
                         } else {
                             Spacer(modifier = Modifier.size(24.dp))
                         }
@@ -787,7 +787,7 @@ private fun MoreMenu(
                 text = { Text(stringResource(if (ascending) R.string.filebrowser_sort_ascending else R.string.filebrowser_sort_descending)) },
                 leadingIcon = {
                     Icon(
-                        if (ascending) Icons.Filled.ArrowUpward else Icons.Filled.ArrowDownward,
+                        if (ascending) com.omegabot.ui.icons.Lx.ArrowUpward else com.omegabot.ui.icons.Lx.ArrowDownward,
                         contentDescription = null,
                     )
                 },
@@ -800,7 +800,7 @@ private fun MoreMenu(
                 text = { Text(stringResource(R.string.filebrowser_sort_folders_first)) },
                 leadingIcon = {
                     if (foldersFirst) {
-                        Icon(Icons.Filled.Check, contentDescription = null)
+                        Icon(com.omegabot.ui.icons.Lx.Check, contentDescription = null)
                     } else {
                         Spacer(modifier = Modifier.size(24.dp))
                     }
@@ -819,7 +819,7 @@ private fun MoreMenu(
                 },
                 leadingIcon = {
                     Icon(
-                        if (showHidden) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                        if (showHidden) com.omegabot.ui.icons.Lx.VisibilityOff else com.omegabot.ui.icons.Lx.Visibility,
                         contentDescription = null,
                     )
                 },

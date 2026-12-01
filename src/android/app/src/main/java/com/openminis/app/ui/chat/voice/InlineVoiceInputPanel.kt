@@ -632,7 +632,7 @@ internal fun InlineVoiceInputPanel(
         Box(modifier = Modifier.fillMaxWidth()) {
             // Top-left: expand/collapse chevron.
             CircleIconButton(
-                icon = if (expanded) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp,
+                icon = if (expanded) com.omegabot.ui.icons.Lx.KeyboardArrowDown else com.omegabot.ui.icons.Lx.KeyboardArrowUp,
                 contentDescription = stringResource(
                     if (expanded) R.string.voice_panel_collapse else R.string.voice_panel_expand,
                 ),
@@ -694,7 +694,7 @@ internal fun InlineVoiceInputPanel(
                         )
                     } else {
                         CircleIconButton(
-                            icon = Icons.Default.AutoAwesome,
+                            icon = com.omegabot.ui.icons.Lx.AutoAwesome,
                             contentDescription = stringResource(
                                 R.string.voice_correction_button_a11y,
                             ),
@@ -716,7 +716,7 @@ internal fun InlineVoiceInputPanel(
             } else if (!isEditing) {
                 Box(modifier = Modifier.align(Alignment.TopEnd)) {
                     CircleIconButton(
-                        icon = Icons.Default.Language,
+                        icon = com.omegabot.ui.icons.Lx.Language,
                         contentDescription = stringResource(R.string.voice_panel_language),
                     ) { showLanguageMenu = true }
                     DropdownMenu(
@@ -949,10 +949,10 @@ private fun ExpandedContent(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(com.omegabot.ui.OmegaTokens.warn.copy(alpha = 0.12f))
+                    .background(Color(0xFFFF9500).copy(alpha = 0.12f))
                     .padding(horizontal = 12.dp, vertical = 5.dp),
             ) {
-                Text("⚠︎", fontSize = 10.sp, color = com.omegabot.ui.OmegaTokens.warn)
+                Text("⚠︎", fontSize = 10.sp, color = Color(0xFFFF9500))
                 Spacer(Modifier.width(5.dp))
                 Text(
                     transcribeError,
@@ -1032,7 +1032,7 @@ private fun ExpandedContent(
             )
             Spacer(Modifier.width(3.dp))
             Icon(
-                Icons.Default.UnfoldMore,
+                com.omegabot.ui.icons.Lx.UnfoldMore,
                 contentDescription = null,
                 modifier = Modifier.size(12.dp),
                 tint = ChatColors.secondaryText.copy(alpha = 0.6f),
@@ -1113,7 +1113,7 @@ private fun SwitchModelPill(onClick: () -> Unit) {
             .padding(horizontal = 12.dp, vertical = 7.dp),
     ) {
         Icon(
-            Icons.Default.SkipNext,
+            com.omegabot.ui.icons.Lx.SkipNext,
             contentDescription = null,
             modifier = Modifier.size(16.dp),
             tint = MaterialTheme.colorScheme.primary,
@@ -1256,13 +1256,13 @@ private fun MicCircleButton(
         when {
             isRecording -> InlineMiniWaveform(levels = levels)
             isTranscribing -> Icon(
-                Icons.Default.Close,
+                com.omegabot.ui.icons.Lx.Close,
                 contentDescription = stringResource(R.string.voice_panel_cancel_transcription),
                 tint = Color.Black,
                 modifier = Modifier.size(22.dp),
             )
             else -> Icon(
-                Icons.Default.Mic,
+                com.omegabot.ui.icons.Lx.Mic,
                 contentDescription = stringResource(R.string.voice_panel_toggle_recording),
                 tint = Color.Black,
                 modifier = Modifier.size(26.dp),
@@ -1385,7 +1385,7 @@ private fun VoiceDeleteButton(onDeleteOne: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            Icons.AutoMirrored.Filled.Backspace,
+            com.omegabot.ui.icons.Lx.Backspace,
             contentDescription = stringResource(R.string.voice_panel_delete),
             tint = ChatColors.secondaryText,
             modifier = Modifier.size(21.dp),
@@ -1496,7 +1496,7 @@ private fun VoiceEngineUnavailableNotice(
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             CircleIconButton(
-                icon = if (expanded) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp,
+                icon = if (expanded) com.omegabot.ui.icons.Lx.KeyboardArrowDown else com.omegabot.ui.icons.Lx.KeyboardArrowUp,
                 contentDescription = stringResource(
                     if (expanded) R.string.voice_panel_collapse else R.string.voice_panel_expand,
                 ),
@@ -1570,9 +1570,9 @@ private fun VoiceEngineUnavailableNotice(
 private fun NoticeActionButton(label: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .background(ChatColors.inputIconBg, RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
-            .border(0.5.dp, ChatColors.inputIconBorder, RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
-            .clip(RoundedCornerShape(com.omegabot.ui.OmegaRadius.Small))
+            .background(ChatColors.inputIconBg, RoundedCornerShape(14.dp))
+            .border(0.5.dp, ChatColors.inputIconBorder, RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(14.dp))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

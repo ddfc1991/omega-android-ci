@@ -130,7 +130,7 @@ fun MibotSettingsScreen(a: MibotSettingsActions) {
                 MibotRow(
                     title = t("模型", "Model"),
                     subtitle = modelLine,
-                    icon = Icons.Outlined.Layers,
+                    icon = com.omegabot.ui.icons.Lx.Layers,
                     color = MibotTokens.Brick,
                     onClick = if (entry == null && config.instances.isEmpty()) a.providers else a.gateway,
                 )
@@ -140,20 +140,20 @@ fun MibotSettingsScreen(a: MibotSettingsActions) {
             MibotSectionHeader(t("应用", "Apps"))
             MibotGrid(
                 listOf(
-                    MibotGridItem(t("账号台账", "Vault"), Icons.Outlined.Key, MibotTokens.Brick, a.vault),
-                    MibotGridItem(t("AI 网关", "Gateway"), Icons.Outlined.Hub, MibotTokens.Slate, a.gateway),
-                    MibotGridItem(t("沙箱", "Sandbox"), Icons.Outlined.ViewInAr, MibotTokens.Teal, a.sandbox),
-                    MibotGridItem(t("终端", "Terminal"), Icons.Outlined.Terminal, MibotTokens.Navy, a.terminal),
-                    MibotGridItem(t("文件", "Files"), Icons.Outlined.Folder, MibotTokens.Amber, a.files),
-                    MibotGridItem(t("技能", "Skills"), Icons.Outlined.AutoAwesome, MibotTokens.Purple, a.skills),
-                    MibotGridItem(t("记忆", "Memory"), Icons.Outlined.Psychology, MibotTokens.Rose, a.memory),
-                    MibotGridItem("MCP", Icons.Outlined.Extension, MibotTokens.Green, a.mcp),
-                    MibotGridItem(t("定时任务", "Scheduled"), Icons.Outlined.Schedule, MibotTokens.Sky, a.scheduled),
-                    MibotGridItem("Bots", Icons.Outlined.SmartToy, MibotTokens.Taupe, a.bots),
-                    MibotGridItem(t("人格", "Soul"), Icons.Outlined.Face, MibotTokens.Red, a.soul),
-                    MibotGridItem(t("后台操控", "BG control"), Icons.Outlined.PhonelinkSetup, MibotTokens.Brick, a.virtualDisplay),
-                    MibotGridItem(t("插件市场", "Plugins"), Icons.Outlined.Storefront, MibotTokens.Amber, a.plugins),
-                    MibotGridItem(t("诊断", "Diagnose"), Icons.Outlined.MonitorHeart, MibotTokens.Steel, a.diagnostics),
+                    MibotGridItem(t("账号台账", "Vault"), com.omegabot.ui.icons.Lx.Key, MibotTokens.Brick, a.vault),
+                    MibotGridItem(t("AI 网关", "Gateway"), com.omegabot.ui.icons.Lx.Hub, MibotTokens.Slate, a.gateway),
+                    MibotGridItem(t("沙箱", "Sandbox"), com.omegabot.ui.icons.Lx.ViewInAr, MibotTokens.Teal, a.sandbox),
+                    MibotGridItem(t("终端", "Terminal"), com.omegabot.ui.icons.Lx.Terminal, MibotTokens.Navy, a.terminal),
+                    MibotGridItem(t("文件", "Files"), com.omegabot.ui.icons.Lx.Folder, MibotTokens.Amber, a.files),
+                    MibotGridItem(t("技能", "Skills"), com.omegabot.ui.icons.Lx.AutoAwesome, MibotTokens.Purple, a.skills),
+                    MibotGridItem(t("记忆", "Memory"), com.omegabot.ui.icons.Lx.Psychology, MibotTokens.Rose, a.memory),
+                    MibotGridItem("MCP", com.omegabot.ui.icons.Lx.Extension, MibotTokens.Green, a.mcp),
+                    MibotGridItem(t("定时任务", "Scheduled"), com.omegabot.ui.icons.Lx.Schedule, MibotTokens.Sky, a.scheduled),
+                    MibotGridItem("Bots", com.omegabot.ui.icons.Lx.SmartToy, MibotTokens.Taupe, a.bots),
+                    MibotGridItem(t("人格", "Soul"), com.omegabot.ui.icons.Lx.Face, MibotTokens.Red, a.soul),
+                    MibotGridItem(t("后台操控", "BG control"), com.omegabot.ui.icons.Lx.PhonelinkSetup, MibotTokens.Brick, a.virtualDisplay),
+                    MibotGridItem(t("插件市场", "Plugins"), com.omegabot.ui.icons.Lx.Storefront, MibotTokens.Amber, a.plugins),
+                    MibotGridItem(t("诊断", "Diagnose"), com.omegabot.ui.icons.Lx.MonitorHeart, MibotTokens.Steel, a.diagnostics),
                 ) + ModuleRegistry.all().filter { it.showInGrid }.map { m ->
                     // [fork/mibot-modules] 只有显式 showInGrid=true 的模块才出现在应用网格；
                     // 其余（如 Mika 能力）只作能力提供者经 CapabilityBus 注入宿主功能，不单独露头.
@@ -166,68 +166,68 @@ fun MibotSettingsScreen(a: MibotSettingsActions) {
             MibotCard {
                 MibotRow(t("账号台账", "Account Vault"),
                     t("AI 服务、登录与密钥 · ${accounts.size} 个账号", "AI services, logins & keys · ${accounts.size} accounts"),
-                    Icons.Outlined.Key, MibotTokens.Brick, onClick = a.vault, showDivider = true)
+                    com.omegabot.ui.icons.Lx.Key, MibotTokens.Brick, onClick = a.vault, showDivider = true)
                 MibotRow(t("服务商", "Providers"), t("${config.instances.size} 个 · API Key、一键登录、免费可用", "${config.instances.size} · API keys, 1-tap login, free tiers"),
-                    Icons.Outlined.VpnKey, MibotTokens.Sky, onClick = a.providers, showDivider = true)
+                    com.omegabot.ui.icons.Lx.VpnKey, MibotTokens.Sky, onClick = a.providers, showDivider = true)
                 MibotRow(t("AI 网关", "AI gateway"), t("账号池、故障切换、冷却与健康检查", "Account pools, failover, cooldown, health checks"),
-                    Icons.Outlined.Hub, MibotTokens.Slate, onClick = a.gateway, showDivider = true)
+                    com.omegabot.ui.icons.Lx.Hub, MibotTokens.Slate, onClick = a.gateway, showDivider = true)
                 MibotRow(t("模型组", "Model groups"), t("模型别名与回退/负载均衡", "Model aliases, fallback / load-balance"),
-                    Icons.Outlined.AccountTree, MibotTokens.Green, onClick = a.modelGroups, showDivider = true)
+                    com.omegabot.ui.icons.Lx.AccountTree, MibotTokens.Green, onClick = a.modelGroups, showDivider = true)
                 MibotRow(t("邮箱台账", "Mailboxes"), t("临时邮箱（仅收信）与 AI 邮箱 · 探针、保活、验证码", "Temp (receive-only) & AI mailboxes · probe, keep-alive, codes"),
-                    Icons.Outlined.Email, MibotTokens.Sky, onClick = a.mail, showDivider = true)
+                    com.omegabot.ui.icons.Lx.Email, MibotTokens.Sky, onClick = a.mail, showDivider = true)
                 MibotRow(t("AI 邮箱", "AI mailbox"), t("能发信的邮箱 · 自动化等级、撤销窗口、发信记录", "Mailboxes that can send · autonomy, undo window, log"),
-                    Icons.Outlined.AlternateEmail, MibotTokens.Teal, onClick = a.aiMail)
+                    com.omegabot.ui.icons.Lx.AlternateEmail, MibotTokens.Teal, onClick = a.aiMail)
             }
         }
         item {
             MibotSectionHeader(t("外观与背景", "Appearance & background"))
             MibotCard {
                 MibotRow(t("背景与主题", "Background & theme"), t("云天 / 夜空、浅色深色、照片或纯色", "Cloud sky / night, light-dark, photo or solid"),
-                    Icons.Outlined.Wallpaper, MibotTokens.Teal, onClick = a.backdrop, showDivider = true)
+                    com.omegabot.ui.icons.Lx.Wallpaper, MibotTokens.Teal, onClick = a.backdrop, showDivider = true)
                 MibotRow(t("字体、语言与显示", "Fonts, language & display"), null,
-                    Icons.Outlined.TextFields, MibotTokens.Purple, onClick = a.appearance)
+                    com.omegabot.ui.icons.Lx.TextFields, MibotTokens.Purple, onClick = a.appearance)
             }
         }
         item {
             MibotSectionHeader("Bots")
             MibotCard {
                 MibotRow(t("Bots 与子代理", "Bots & sub-agents"), t("保存的 Bot 可被主 AI 当作子代理调用", "Saved Bots can be called by the main AI as sub-agents"),
-                    Icons.Outlined.SmartToy, MibotTokens.Taupe, onClick = a.bots, showDivider = true)
-                MibotRow(t("人格", "Soul"), t("主 AI 的性格与说话方式", "Main AI personality and voice"), Icons.Outlined.Face, MibotTokens.Red, onClick = a.soul, showDivider = true)
-                MibotRow(t("技能", "Skills"), null, Icons.Outlined.AutoAwesome, MibotTokens.Purple, onClick = a.skills, showDivider = true)
-                MibotRow(t("记忆", "Memory"), null, Icons.Outlined.Psychology, MibotTokens.Rose, onClick = a.memory, showDivider = true)
-                MibotRow("MCP", null, Icons.Outlined.Extension, MibotTokens.Green, onClick = a.mcp, showDivider = true)
-                MibotRow(t("工具开关", "Tool switches"), t("浏览器、提问卡片等", "Browser, ask cards and more"), Icons.Outlined.Build, MibotTokens.Steel, onClick = a.tools)
+                    com.omegabot.ui.icons.Lx.SmartToy, MibotTokens.Taupe, onClick = a.bots, showDivider = true)
+                MibotRow(t("人格", "Soul"), t("主 AI 的性格与说话方式", "Main AI personality and voice"), com.omegabot.ui.icons.Lx.Face, MibotTokens.Red, onClick = a.soul, showDivider = true)
+                MibotRow(t("技能", "Skills"), null, com.omegabot.ui.icons.Lx.AutoAwesome, MibotTokens.Purple, onClick = a.skills, showDivider = true)
+                MibotRow(t("记忆", "Memory"), null, com.omegabot.ui.icons.Lx.Psychology, MibotTokens.Rose, onClick = a.memory, showDivider = true)
+                MibotRow("MCP", null, com.omegabot.ui.icons.Lx.Extension, MibotTokens.Green, onClick = a.mcp, showDivider = true)
+                MibotRow(t("工具开关", "Tool switches"), t("浏览器、提问卡片等", "Browser, ask cards and more"), com.omegabot.ui.icons.Lx.Build, MibotTokens.Steel, onClick = a.tools)
             }
         }
         item {
             MibotSectionHeader(t("运行时 / 沙箱", "Runtime / sandbox"))
             MibotCard {
                 MibotRow(t("后台操控 / 虚拟屏", "Background control"), t("在隐藏虚拟屏操作 App，不占你的屏幕 · 无线调试 / Shizuku", "Operate apps on a hidden display · Wireless Debugging / Shizuku"),
-                    Icons.Outlined.PhonelinkSetup, MibotTokens.Brick, onClick = a.virtualDisplay, showDivider = true)
+                    com.omegabot.ui.icons.Lx.PhonelinkSetup, MibotTokens.Brick, onClick = a.virtualDisplay, showDivider = true)
                 MibotRow(t("沙箱 / 运行环境", "Sandbox / runtime"), t("Alpine Linux · 终端、文件、DNS、重置", "Alpine Linux · terminal, files, DNS, reset"),
-                    Icons.Outlined.ViewInAr, MibotTokens.Teal, onClick = a.sandbox, showDivider = true)
-                MibotRow(t("网络路由", "Network routing"), null, Icons.Outlined.Lan, MibotTokens.Sky, onClick = a.network, showDivider = true)
-                MibotRow("Tailscale", null, Icons.Outlined.Lan, MibotTokens.Navy, onClick = a.tailscale, showDivider = true)
-                MibotRow(t("代理", "Proxies"), null, Icons.Outlined.Security, MibotTokens.Slate, onClick = a.proxies, showDivider = true)
-                MibotRow(t("权限", "Permissions"), null, Icons.Outlined.Lock, MibotTokens.Amber, onClick = a.permissions, showDivider = true)
+                    com.omegabot.ui.icons.Lx.ViewInAr, MibotTokens.Teal, onClick = a.sandbox, showDivider = true)
+                MibotRow(t("网络路由", "Network routing"), null, com.omegabot.ui.icons.Lx.Lan, MibotTokens.Sky, onClick = a.network, showDivider = true)
+                MibotRow("Tailscale", null, com.omegabot.ui.icons.Lx.Lan, MibotTokens.Navy, onClick = a.tailscale, showDivider = true)
+                MibotRow(t("代理", "Proxies"), null, com.omegabot.ui.icons.Lx.Security, MibotTokens.Slate, onClick = a.proxies, showDivider = true)
+                MibotRow(t("权限", "Permissions"), null, com.omegabot.ui.icons.Lx.Lock, MibotTokens.Amber, onClick = a.permissions, showDivider = true)
                 MibotRow(t("权限与自动化", "Permissions & automation"), t("已授予什么、实际用来做什么 · 自动化等级", "What is granted and what it is used for · automation level"),
-                    Icons.Outlined.AdminPanelSettings, MibotTokens.Brick, onClick = a.capabilities, showDivider = true)
-                MibotRow(t("后台运行", "Background running"), t("电池优化与自启动", "Battery optimisation & autostart"), Icons.Outlined.BatteryChargingFull, MibotTokens.Green, onClick = a.background, showDivider = true)
-                MibotRow(t("存储与备份", "Storage & backup"), null, Icons.Outlined.Storage, MibotTokens.Steel, onClick = a.backup)
+                    com.omegabot.ui.icons.Lx.AdminPanelSettings, MibotTokens.Brick, onClick = a.capabilities, showDivider = true)
+                MibotRow(t("后台运行", "Background running"), t("电池优化与自启动", "Battery optimisation & autostart"), com.omegabot.ui.icons.Lx.BatteryChargingFull, MibotTokens.Green, onClick = a.background, showDivider = true)
+                MibotRow(t("存储与备份", "Storage & backup"), null, com.omegabot.ui.icons.Lx.Storage, MibotTokens.Steel, onClick = a.backup)
             }
         }
         item {
             MibotSectionHeader(t("诊断与反馈", "Diagnostics & feedback"))
             MibotCard {
-                MibotRow(t("诊断", "Diagnostics"), t("日志、测试与上报", "Logs, tests and reports"), Icons.Outlined.MonitorHeart, MibotTokens.Rose, onClick = a.diagnostics, showDivider = true)
-                MibotRow(t("反馈问题", "Report a problem"), t("打开已填好设备信息的问题单", "Opens an issue pre-filled with device info"), Icons.Outlined.BugReport, MibotTokens.Red, onClick = a.reportBug)
+                MibotRow(t("诊断", "Diagnostics"), t("日志、测试与上报", "Logs, tests and reports"), com.omegabot.ui.icons.Lx.MonitorHeart, MibotTokens.Rose, onClick = a.diagnostics, showDivider = true)
+                MibotRow(t("反馈问题", "Report a problem"), t("打开已填好设备信息的问题单", "Opens an issue pre-filled with device info"), com.omegabot.ui.icons.Lx.BugReport, MibotTokens.Red, onClick = a.reportBug)
             }
         }
         item {
             MibotSectionHeader(t("关于", "About"))
             MibotCard {
-                MibotRow(t("关于 Omega", "About Omega"), t("版本、更新与开源许可（GPL-3.0）", "Version, updates and licenses (GPL-3.0)"), Icons.Outlined.Info, MibotTokens.Steel, onClick = a.about)
+                MibotRow(t("关于 Omega", "About Omega"), t("版本、更新与开源许可（GPL-3.0）", "Version, updates and licenses (GPL-3.0)"), com.omegabot.ui.icons.Lx.Info, MibotTokens.Steel, onClick = a.about)
             }
         }
         item { Box(Modifier.height(8.dp)) }

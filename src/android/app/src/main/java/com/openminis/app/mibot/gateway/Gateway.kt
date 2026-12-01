@@ -435,7 +435,7 @@ fun GatewayScreen(onBack: () -> Unit, onProvider: (String) -> Unit, onModelGroup
                     MibotRow(
                         title = inst.label,
                         subtitle = sub,
-                        icon = Icons.Outlined.Hub,
+                        icon = com.omegabot.ui.icons.Lx.Hub,
                         color = MibotTokens.Brick,
                         onClick = { onProvider(inst.id) },
                         showDivider = false,
@@ -504,11 +504,11 @@ fun GatewayScreen(onBack: () -> Unit, onProvider: (String) -> Unit, onModelGroup
         MibotSectionHeader(t("路由与用量", "Routing & usage"))
         MibotCard {
             MibotRow(t("模型组", "Model groups"), t("别名：一个逻辑模型 → 多个账号/服务商；回退或负载均衡", "Aliases: one logical model → many accounts/providers; fallback or load-balance"),
-                Icons.Outlined.AccountTree, MibotTokens.Slate, onClick = onModelGroups, showDivider = true)
+                com.omegabot.ui.icons.Lx.AccountTree, MibotTokens.Slate, onClick = onModelGroups, showDivider = true)
             MibotRow(t("Token 用量", "Token usage"), t("按服务商统计请求与 Token", "Requests and tokens per provider"),
-                Icons.Outlined.BarChart, MibotTokens.Green, onClick = onUsage, showDivider = true)
+                com.omegabot.ui.icons.Lx.BarChart, MibotTokens.Green, onClick = onUsage, showDivider = true)
             MibotRow(t("本地 OpenAI 兼容端点", "Local OpenAI-compatible endpoint"), "127.0.0.1 · " + t("即将支持", "coming soon"),
-                Icons.Outlined.Dns, MibotTokens.Steel, chevron = false, trailing = { StatusChip(t("即将支持", "Soon"), ChipKind.NEUTRAL) })
+                com.omegabot.ui.icons.Lx.Dns, MibotTokens.Steel, chevron = false, trailing = { StatusChip(t("即将支持", "Soon"), ChipKind.NEUTRAL) })
         }
     }
 }
