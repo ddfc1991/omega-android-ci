@@ -73,7 +73,7 @@ val OmegaNavGradient = listOf(Color(0xFF8AA4FF), Color(0xFFB58CFF), Color(0xFFF0
 
 @Immutable
 class OLayer(val kind: Int, val d: String, val width: Float) {
-    companion object { const val STROKE = 0; const val FILL = 1; const val DUO = 2; const val DOT = 3 }
+    companion object { const val STROKE = 0; const val FILL = 1; const val DUO = 2; const val DOT = 3; const val INNER = 4 }
 }
 
 @Immutable
@@ -85,7 +85,7 @@ class OGlyph(val minX: Float, val minY: Float, val box: Float, val layers: List<
 class OPair(val normal: OGlyph, val selected: OGlyph?)
 
 @Composable
-internal fun OmegaStyledGlyph(pair: OPair, style: OmegaIconStyle, selected: Boolean, tint: Color, size: Dp, modifier: Modifier) {
+internal fun OmegaStyledGlyph(pair: OPair, style: OmegaIconStyle, selected: Boolean, tint: Color, size: Dp, modifier: Modifier, cutColor: Color = Color.Transparent) {
     val g = if (selected) pair.selected ?: pair.normal else pair.normal
     val gradient = selected && style == OmegaIconStyle.OMEGA
     Canvas(modifier.size(size)) {
@@ -100,8 +100,10 @@ internal fun OmegaStyledGlyph(pair: OPair, style: OmegaIconStyle, selected: Bool
                     when (l.kind) {
                         OLayer.STROKE -> if (brush != null) drawPath(p, brush, style = stroke) else drawPath(p, tint, style = stroke)
                         OLayer.FILL, OLayer.DOT -> if (brush != null) drawPath(p, brush, style = Fill) else drawPath(p, tint, style = Fill)
+                        // Selected Omega 签名: the duotone shape turns solid gradient and inner details cut out.
+                        OLayer.INNER -> if (brush != null) drawPath(p, if (cutColor.alpha > 0f) cutColor else Color.White, style = stroke) else drawPath(p, tint, style = stroke)
                         OLayer.DUO -> {
-                            if (brush != null) { drawPath(p, brush, alpha = 0.42f, style = Fill); drawPath(p, brush, style = stroke) }
+                            if (brush != null) { drawPath(p, brush, style = Fill); drawPath(p, brush, style = stroke) }
                             else { drawPath(p, tint.copy(alpha = tint.alpha * 0.25f), style = Fill); drawPath(p, tint, style = stroke) }
                         }
                     }

@@ -85,7 +85,7 @@ fun OmegaGlyph(
     // [omegabot 1.0.4] 外观 › 图标风格: draw the chosen set (classic = the geometry below).
     val st = style ?: OmegaIconState.style
     val pair = if (st == OmegaIconStyle.CLASSIC) null else OmegaIconData.forStyle(st)?.get(icon.name)
-    if (pair != null) OmegaStyledGlyph(pair, st, filled, tint, size, modifier.then(sem))
+    if (pair != null) OmegaStyledGlyph(pair, st, filled, tint, size, modifier.then(sem), cutColor)
     else OmegaClassicGlyph(icon, sem, modifier, size, tint, filled, cutColor)
 }
 

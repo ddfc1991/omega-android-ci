@@ -11,6 +11,7 @@ internal object OmegaIconData {
     private fun F(d: String) = OLayer(OLayer.FILL, d, 0f)
     private fun D(d: String, w: Float) = OLayer(OLayer.DUO, d, w)
     private fun O(d: String) = OLayer(OLayer.DOT, d, 0f)
+    private fun I(d: String, w: Float) = OLayer(OLayer.INNER, d, w)
     private fun P(normal: OGlyph, selected: OGlyph?) = OPair(normal, selected)
 
     private val omegaSet by lazy { omega() }
@@ -102,13 +103,13 @@ internal object OmegaIconData {
         G(0f, 0f, 24f, listOf(
             S("M12 4.5H18.5A2.5 2.5 0 0 1 21 7V12A2.5 2.5 0 0 1 18.5 14.5H14.5", 1.6f),
             D("M5.5 8H9.5A2 2 0 0 1 11.5 10V19A2 2 0 0 1 9.5 21H5.5A2 2 0 0 1 3.5 19V10A2 2 0 0 1 5.5 8Z", 1.6f),
-            S("M6.7 18.3h1.6", 1.6f),
+            I("M6.7 18.3h1.6", 1.6f),
             S("M4.6 5.3A6 6 0 0 1 9.4 3.2", 1.6f),
             O("M8.9 3.2A1.2 1.2 0 1 0 11.3 3.2A1.2 1.2 0 1 0 8.9 3.2Z"))),
         G(0f, 0f, 24f, listOf(
             S("M12 4.5H18.5A2.5 2.5 0 0 1 21 7V12A2.5 2.5 0 0 1 18.5 14.5H14.5", 1.9f),
             D("M5.5 8H9.5A2 2 0 0 1 11.5 10V19A2 2 0 0 1 9.5 21H5.5A2 2 0 0 1 3.5 19V10A2 2 0 0 1 5.5 8Z", 1.9f),
-            S("M6.7 18.3h1.6", 1.9f),
+            I("M6.7 18.3h1.6", 1.9f),
             S("M4.6 5.3A6 6 0 0 1 9.4 3.2", 1.9f),
             O("M8.9 3.2A1.2 1.2 0 1 0 11.3 3.2A1.2 1.2 0 1 0 8.9 3.2Z")))),
         "download" to P(
@@ -274,12 +275,12 @@ internal object OmegaIconData {
         "tasks" to P(
         G(0f, 0f, 24f, listOf(
             D("M7 5H14A3.5 3.5 0 0 1 17.5 8.5V17A3.5 3.5 0 0 1 14 20.5H7A3.5 3.5 0 0 1 3.5 17V8.5A3.5 3.5 0 0 1 7 5Z", 1.6f),
-            S("M6.8 10.2l1.4 1.4 2.4-2.5M12.3 10.4h2M6.8 15.4l1.4 1.4 2.4-2.5M12.3 15.6h2", 1.6f),
+            I("M6.8 10.2l1.4 1.4 2.4-2.5M12.3 10.4h2M6.8 15.4l1.4 1.4 2.4-2.5M12.3 15.6h2", 1.6f),
             S("M15.2 2.9A6.2 6.2 0 0 1 21.1 9.1", 1.6f),
             O("M19.4 3.4A1.45 1.45 0 1 0 22.3 3.4A1.45 1.45 0 1 0 19.4 3.4Z"))),
         G(0f, 0f, 24f, listOf(
             D("M7 5H14A3.5 3.5 0 0 1 17.5 8.5V17A3.5 3.5 0 0 1 14 20.5H7A3.5 3.5 0 0 1 3.5 17V8.5A3.5 3.5 0 0 1 7 5Z", 1.9f),
-            S("M6.8 10.2l1.4 1.4 2.4-2.5M12.3 10.4h2M6.8 15.4l1.4 1.4 2.4-2.5M12.3 15.6h2", 1.9f),
+            I("M6.8 10.2l1.4 1.4 2.4-2.5M12.3 10.4h2M6.8 15.4l1.4 1.4 2.4-2.5M12.3 15.6h2", 1.9f),
             S("M15.2 2.9A6.2 6.2 0 0 1 21.1 9.1", 1.9f),
             O("M19.4 3.4A1.45 1.45 0 1 0 22.3 3.4A1.45 1.45 0 1 0 19.4 3.4Z")))),
         "terminal" to P(
