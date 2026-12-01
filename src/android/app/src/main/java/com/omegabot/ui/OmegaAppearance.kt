@@ -136,7 +136,7 @@ fun OmegaAppearancePage(onBack: () -> Unit, onMore: () -> Unit) {
                 }
             }
             Text(
-                "图标取自各自的官方开源包，仅打包应用用到的图标（许可见 THIRD_PARTY_LICENSES）。Omega 签名与经典为 OmegaBot 原创。",
+                "图标取自各自的官方开源包，仅打包应用用到的图标（许可见 THIRD_PARTY_LICENSES）。Omega 签名与彩色方块为 OmegaBot 原创。",
                 style = OmegaType.Caption.copy(lineHeight = 18.sp), color = s.ink2, modifier = Modifier.padding(horizontal = 22.dp, vertical = 8.dp),
             )
 
