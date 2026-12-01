@@ -299,7 +299,7 @@ if tap text "连接并保存"; then
   if tap contains "GPT-4o mini"; then
     sleep 2; shot 78c-magpie-sheet 1
     { has 78c-magpie-sheet "设为规划器默认" && has 78c-magpie-sheet "加入路由回退" && has 78c-magpie-sheet "openrouter/gpt-4o-mini"; } && note "PASS 网关 detail sheet" || bad "网关: detail sheet incomplete"
-    if tap text "测速"; then sleep 3; shot 78d-magpie-ping 1; has 78d-magpie-ping "往返" && note "PASS 网关 ping shows latency" || bad "网关: ping result missing"; fi
+    if tap text "开始测速"; then sleep 4; shot 78d-magpie-ping 1; has 78d-magpie-ping "往返" && note "PASS 网关 ping shows latency" || bad "网关: ping result missing"; fi
     adb shell input keyevent KEYCODE_BACK; sleep 1
   else bad "网关: model row not tappable"; fi
   tap text "免费" && { sleep 1; shot 78e-magpie-free 1; has 78e-magpie-free "DeepSeek V3" && ! has 78e-magpie-free "Claude Sonnet 4" && note "PASS 网关 免费 chip filters" || bad "网关: 免费 filter wrong"; }

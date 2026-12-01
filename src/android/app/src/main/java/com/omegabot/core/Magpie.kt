@@ -129,7 +129,7 @@ object Magpie {
                     val u = ModelUsage(o.optInt("calls"), o.optInt("errors"), o.optDouble("cost", 0.0),
                         o.optLong("input") + o.optLong("output"), ttft(o))
                     val prov = o.optString("provider"); val model = o.optString("model"); val id = o.optString("id")
-                    listOf(id, model, if (prov.isNotEmpty() && model.isNotEmpty()) "$prov/$model" else "").filter { it.isNotEmpty() }.forEach { k ->
+                    listOf(id, model, if (prov.isNotEmpty() && model.isNotEmpty()) "$prov/$model" else "").filter { it.isNotEmpty() }.distinct().forEach { k ->
                         by.merge(k, u) { a, b -> ModelUsage(a.calls + b.calls, a.errors + b.errors, a.costUsd + b.costUsd, a.tokens + b.tokens, a.avgTtftMs ?: b.avgTtftMs) }
                     }
                 }

@@ -311,9 +311,10 @@ fun OmegaMagpieScreen(onBack: () -> Unit) {
                 HqRow("服务商", value = m.group, chevron = false)
                 HqRow("上下文", value = m.contextLength?.let { ctxLabel(it) } ?: "网关没有给出", chevron = false)
                 HqRow("价格", value = priceLabel(m) ?: "网关没有给出", chevron = false)
-                HqRow("今日", value = todayLabel(gu, lu) ?: "还没用过", chevron = false)
+                HqRow("今日", value = todayLabel(gu, lu, withTtft = false) ?: "还没用过", chevron = false)
+                gu?.avgTtftMs?.let { HqRow("平均首字", value = "$it ms", chevron = false) }
                 HqRow("测速", value = pings[m.id] ?: if (pinging) "测速中…" else "未测", chevron = false, divider = false, trailing = {
-                    HqButton(if (pinging) "…" else "测速", kind = HqButtonKind.SECONDARY, enabled = !pinging) {
+                    HqButton(if (pinging) "测速中" else "开始测速", kind = HqButtonKind.SECONDARY, enabled = !pinging) {
                         pinging = true
                         scope.launch {
                             pings[m.id] = Magpie.ping(url, key(), m.id).fold({ "往返 $it ms" }, { "失败：${it.message?.take(40)}" })
@@ -404,8 +405,8 @@ private fun ctxLabel(n: Int): String = when {
     else -> "$n"
 }
 
-private fun todayLabel(g: Magpie.ModelUsage?, l: LocalUse?): String? = when {
-    g != null && g.calls > 0 -> "${g.calls} 次 · $${OmegaCost.fmt(g.costUsd)}" + (g.avgTtftMs?.let { " · 首字 $it ms" } ?: "")
+private fun todayLabel(g: Magpie.ModelUsage?, l: LocalUse?, withTtft: Boolean = true): String? = when {
+    g != null && g.calls > 0 -> "${g.calls} 次 · $${OmegaCost.fmt(g.costUsd)}" + (g.avgTtftMs?.takeIf { withTtft }?.let { " · 首字 $it ms" } ?: "")
     l != null && l.todayCalls > 0 -> "${l.todayCalls} 次" + (l.todayCost?.let { " · $it" } ?: "")
     else -> null
 }
