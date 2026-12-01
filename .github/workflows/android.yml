@@ -1,4 +1,4 @@
-# OmegaBot CI (branch omega-dev): build the debug APK from src/android and
+# OmegaBot CI (branch omega-hark — Hark line; omega-dev belongs to another agent): build the debug APK from src/android and
 # smoke-test it on an x86_64 emulator (API 30 + 31), uploading screenshots.
 #
 # Differences from the mibot workflow on main:
@@ -13,7 +13,7 @@ name: Android
 
 on:
   push:
-    branches: [omega-dev]
+    branches: [omega-hark]
   workflow_dispatch:
 
 concurrency:

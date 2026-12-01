@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * [omegabot 1.0.4] The one Omega icon set: 24-unit grid, 1.75 stroke, round
+ * [omegabot 1.0.4] The 「经典」 Omega icon set (see [OmegaIconStyle] for the others): 24-unit grid, 1.75 stroke, round
  * caps and joins (Lucide-style, same geometry as the approved mockups).
  * Every icon has an outlined form; the four navigation icons also have a
  * filled form for the selected state:
@@ -79,8 +79,18 @@ fun OmegaGlyph(
     tint: Color = LocalContentColor.current,
     filled: Boolean = false,
     cutColor: Color = Color.Transparent,
+    style: OmegaIconStyle? = null,
 ) {
     val sem = if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier
+    // [omegabot 1.0.4] 外观 › 图标风格: draw the chosen set (classic = the geometry below).
+    val st = style ?: OmegaIconState.style
+    val pair = if (st == OmegaIconStyle.CLASSIC) null else OmegaIconData.forStyle(st)?.get(icon.name)
+    if (pair != null) OmegaStyledGlyph(pair, st, filled, tint, size, modifier.then(sem))
+    else OmegaClassicGlyph(icon, sem, modifier, size, tint, filled, cutColor)
+}
+
+@Composable
+private fun OmegaClassicGlyph(icon: OmegaGlyphDef, sem: Modifier, modifier: Modifier, size: Dp, tint: Color, filled: Boolean, cutColor: Color) {
     val paths = remember(icon) { icon.paths }
     Canvas(modifier.then(sem).size(size)) {
         val k = this.size.minDimension / 24f

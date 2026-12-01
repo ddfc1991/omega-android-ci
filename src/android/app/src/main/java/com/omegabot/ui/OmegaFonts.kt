@@ -105,7 +105,7 @@ object OmegaFontState {
     var family: FontFamily? by mutableStateOf(null)
         internal set
     /** User font-size factor (字号), multiplied into the system font scale. */
-    var scale: Float by mutableFloatStateOf(1f)
+    var scale: Float by mutableFloatStateOf(0.906f)
         internal set
     val code: FontFamily = FontFamily(
         Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
@@ -121,15 +121,21 @@ object OmegaFonts {
         data class Failed(val message: String) : Status()
     }
 
-    /** Font-size stops shown under the slider. */
-    val sizeStops = listOf(0.9f to "小", 1.0f to "标准", 1.1f to "大", 1.22f to "特大")
+    /**
+     * Font-size stops shown under the slider. [omegabot 1.0.4] 标准 is now the
+     * smaller 14.5sp body (0.906 x the old 16sp ramp; every title/label scales with it).
+     */
+    const val STANDARD = 0.906f
+    val sizeStops = listOf(0.82f to "小", STANDARD to "标准", 1.0f to "大", 1.12f to "特大")
+    /** 1.0.3/early-1.0.4 stops → the stop with the same label (小/标准/大/特大). */
+    private val legacyStops = listOf(0.9f to 0.82f, 1.0f to STANDARD, 1.1f to 1.0f, 1.22f to 1.12f)
 
     private const val PREFS = "omega_fonts"
     private val _selected = MutableStateFlow(OmegaUiFont.SYSTEM)
     val selected: StateFlow<OmegaUiFont> = _selected.asStateFlow()
     private val _status = MutableStateFlow<Map<OmegaUiFont, Status>>(emptyMap())
     val status: StateFlow<Map<OmegaUiFont, Status>> = _status.asStateFlow()
-    private val _scale = MutableStateFlow(1f)
+    private val _scale = MutableStateFlow(STANDARD)
     val scale: StateFlow<Float> = _scale.asStateFlow()
     @Volatile private var loaded = false
 
@@ -139,7 +145,14 @@ object OmegaFonts {
         if (loaded) return
         loaded = true
         val p = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        _scale.value = p.getFloat("scale", 1f).coerceIn(0.85f, 1.3f)
+        // [omegabot 1.0.4] One-time move to the new, smaller ramp: installs that never
+        // touched 字号 get the new 标准; a chosen stop keeps its label (大 stays 大).
+        if (p.getInt("scale_v", 1) < 2) {
+            val next = if (!p.contains("scale")) STANDARD
+                else p.getFloat("scale", 1f).let { old -> legacyStops.minBy { kotlin.math.abs(it.first - old) }.second }
+            p.edit().putFloat("scale", next).putInt("scale_v", 2).apply()
+        }
+        _scale.value = p.getFloat("scale", STANDARD).coerceIn(0.8f, 1.3f)
         OmegaFontState.scale = _scale.value
         _status.value = OmegaUiFont.entries.associateWith { if (isReady(ctx, it)) Status.Ready else Status.Missing }
         val sel = OmegaUiFont.byId(p.getString("ui", "system"))
@@ -176,10 +189,10 @@ object OmegaFonts {
     }
 
     fun setScale(ctx: Context, v: Float) {
-        val c = v.coerceIn(0.85f, 1.3f)
+        val c = v.coerceIn(0.8f, 1.3f)
         _scale.value = c
         OmegaFontState.scale = c
-        ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putFloat("scale", c).apply()
+        ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putFloat("scale", c).putInt("scale_v", 2).apply()
     }
 
     fun delete(ctx: Context, f: OmegaUiFont) {

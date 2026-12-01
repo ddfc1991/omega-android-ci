@@ -181,7 +181,7 @@ fun MinisTheme(
         else -> LightColorScheme
     }
     // [omegabot 1.0.4] 外观 › 字体 / 字号: UI font family + size factor, applied app-wide.
-    androidx.compose.runtime.remember(omegaCtx) { com.omegabot.ui.OmegaFonts.init(omegaCtx); 0 }
+    androidx.compose.runtime.remember(omegaCtx) { com.omegabot.ui.OmegaFonts.init(omegaCtx); com.omegabot.ui.OmegaIconPrefs.init(omegaCtx); 0 }
     val omegaFamily = com.omegabot.ui.OmegaFontState.family
     val omegaScale = com.omegabot.ui.OmegaFontState.scale
     val typography = if (mibot) mibotTypography(fontScale, omegaFamily) else scaledTypography(fontScale)

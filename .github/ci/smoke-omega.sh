@@ -204,6 +204,10 @@ gal() { sleep "${2:-3}"; alive || { bad "app died before gallery shot $1"; retur
 deeplink() { adb shell am start -W -a android.intent.action.VIEW -d "$1" "$PKG" > /dev/null 2>&1 || note "WARN deep link $1 failed"; }
 home() { for k in 1 2 3; do adb shell input keyevent KEYCODE_BACK; sleep 1; done; front || launch; sleep 2; tap bottom "对话" >/dev/null 2>&1 || true; }
 route() { home; launch --es ci_route "$1"; gal "$2" "${3:-4}"; }
+# [1.0.4b] page check: the dump must show the page title and a back button (not the 我的 tab).
+expect_page() {  # $1 gallery name, $2 title
+  if has "g-$1" "text=\"$2\"" && has "g-$1" 'content-desc="返回"'; then note "PASS page $1 opened ($2)"; else note "WARN page $1: title '$2' / back button not in dump"; fi
+}
 home
 gal home-empty 2
 launch --es ci_engine_demo idle --ei ci_engine_unread 0 --ez ci_open_engine true; gal engine-sheet 3
@@ -223,14 +227,24 @@ home
 tap bottom "设备" >/dev/null 2>&1 && gal devices 3
 tap bottom "我的" >/dev/null 2>&1 && gal me 3
 adb shell input swipe 540 1700 540 700 300; gal me-scrolled 1
-route soul persona
-route skills skills
-route memory memory
-route mcp mcp
-route omega_appearance appearance
+route soul persona; expect_page persona "人格"
+route skills skills; expect_page skills "技能"
+route memory memory; expect_page memory "记忆"
+route mcp mcp; expect_page mcp "MCP 集成"
+route omega_appearance appearance; expect_page appearance "外观"
+home; launch --es ci_appearance_anchor icons --es ci_route omega_appearance; gal appearance-icons 4; expect_page appearance-icons "外观"
+has g-appearance-icons "图标风格" && note "PASS 外观 shows 图标风格" || note "WARN 图标风格 section not in dump"
+home; launch --es ci_appearance_anchor size --es ci_route omega_appearance; gal appearance-size 4
 for k in 1 2; do adb shell input swipe 540 1700 540 800 300; sleep 1; done; gal appearance-2 1
 for k in 1 2 3; do adb shell input swipe 540 1700 540 800 300; sleep 1; done; gal appearance-3 1
-route omega_voice_test voice-test
+route omega_voice_test voice-test; expect_page voice-test "语音自检"
+# [1.0.4b] 图标风格: home + nav in each of the six sets (Omega 签名 is the default and is restored last).
+for ic in lucide tabler phosphor material classic omega; do
+  home; launch --es ci_icon_style "$ic"; sleep 2
+  tap bottom "对话" >/dev/null 2>&1 || true
+  gal "icons-$ic-home" 2
+done
+home; tap bottom "我的" >/dev/null 2>&1 && gal me-font-standard 3
 for st in gradient_capsule glass minimal_dark floating_capsule sliding_line; do
   home; launch --es ci_nav_style "$st"; sleep 2
   tap bottom "对话" >/dev/null 2>&1 || true

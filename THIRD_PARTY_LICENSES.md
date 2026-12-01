@@ -183,3 +183,20 @@ Plugins themselves are not bundled: they are downloaded on demand from GitHub. T
     © Huawei Device Co., Ltd., HarmonyOS Sans Fonts License Agreement (free commercial use; credited in-app).
   - **MiSans** (Xiaomi official download; only Regular/Bold are fetched) — © Xiaomi, MiSans 字体知识产权许可协议
     (free commercial use; the app states that MiSans is used).
+
+## Icon styles (OmegaBot 1.0.4 — 我的 › 外观 › 图标风格)
+
+Path data for the 55 glyphs the app references is generated into
+`src/android/app/src/main/java/com/omegabot/ui/OmegaIconData.kt` (generator: `work104/iconsets/gen.py`, not shipped)
+from the official SVG packages, fetched from unpkg. Only those glyphs are included; nothing else from the packages is bundled.
+
+| Style | Package (version) | Licence | Notes |
+|---|---|---|---|
+| Lucide | `lucide-static` 1.84.0 — https://lucide.dev | **ISC** — Copyright (c) 2026 Lucide Icons and Contributors | Stroke 1.5 (2.1 when selected). Lucide has no GitHub mark; that one glyph uses OmegaBot's own geometry. |
+| Tabler | `@tabler/icons` 3.54.0 — https://tabler.io/icons | **MIT** — Copyright (c) 2020-2026 Paweł Kuna | Outline (stroke 2); filled variant when selected (devices has no filled variant → stroke 2.4). |
+| Phosphor | `@phosphor-icons/core` 2.1.1 — https://phosphoricons.com | **MIT** — Copyright (c) 2023 Phosphor Icons | Regular; Fill when selected. |
+| Material Symbols Rounded | `@material-symbols/svg-300` 0.49.0 (Google Material Symbols) — https://fonts.google.com/icons | **Apache-2.0** — Google (Material Symbols); LICENSE shipped in the npm package | Weight 300, outline; fill when selected. No GitHub mark; uses OmegaBot's own geometry. |
+| Omega 签名 / 经典 | — | OmegaBot original artwork (project licence) | 24 grid; Omega 签名 = 1.6 stroke duotone, selected = nav gradient #8AA4FF→#B58CFF→#F0A070. |
+
+The MIT / ISC / Apache-2.0 texts are reproduced in the respective upstream repositories
+(lucide-icons/lucide, tabler/tabler-icons, phosphor-icons/core, google/material-design-icons).

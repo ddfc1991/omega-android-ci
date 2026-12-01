@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,6 +25,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -33,6 +35,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -48,7 +52,7 @@ import kotlinx.coroutines.launch
 
 /**
  * [omegabot 1.0.4] 外观 (mockup 12): 皮肤 tiles, UI font (downloaded on demand),
- * code font, 字号 slider, 导航栏 skins. Everything persists and applies at once.
+ * 图标风格 (6 sets, live preview), code font, 字号 slider, 导航栏 skins. Everything persists and applies at once.
  */
 @Composable
 fun OmegaAppearancePage(onBack: () -> Unit, onMore: () -> Unit) {
@@ -61,9 +65,21 @@ fun OmegaAppearancePage(onBack: () -> Unit, onMore: () -> Unit) {
     val status by OmegaFonts.status.collectAsState()
     val scale by OmegaFonts.scale.collectAsState()
     val curNav by OmegaNavPrefs.style.collectAsState()
+    remember(ctx) { OmegaIconPrefs.init(ctx); 0 }
+    val curIcons by OmegaIconPrefs.style.collectAsState()
+    // CI gallery: open scrolled to a section (debug extra ci_appearance_anchor=icons|size|nav).
+    val scroll = rememberScrollState()
+    val anchors = remember { mutableMapOf<String, Int>() }
+    val anchor by OmegaShellDebug.appearanceAnchor.collectAsState()
+    LaunchedEffect(anchor) {
+        val a = anchor ?: return@LaunchedEffect
+        kotlinx.coroutines.delay(700)
+        anchors[a]?.let { scroll.scrollTo(it) }
+        OmegaShellDebug.appearanceAnchor.value = null
+    }
 
     OmegaPageScaffold(title = "外观", onBack = onBack) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 28.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(scroll).navigationBarsPadding().padding(bottom = 28.dp)) {
             // ── 皮肤 ──
             OmegaSectionTitle("皮肤")
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -84,6 +100,44 @@ fun OmegaAppearancePage(onBack: () -> Unit, onMore: () -> Unit) {
                     }
                 }
             }
+
+            // ── 图标风格 ──
+            OmegaSectionTitle("图标风格", Modifier.onGloballyPositioned { anchors["icons"] = it.positionInParent().y.toInt() })
+            IconStylePreview(curIcons)
+            Spacer(Modifier.height(10.dp))
+            Column(Modifier.padding(horizontal = 16.dp).testTag("omega_icon_styles"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OmegaIconStyle.entries.forEach { st ->
+                    val sel = st == curIcons
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(OmegaRadius.Card))
+                            .background(if (s.dark) s.surface else Color.White)
+                            .border(if (sel) 2.dp else 0.8.dp, if (sel) s.accent else s.edge, RoundedCornerShape(OmegaRadius.Card))
+                            .pressable { OmegaIconPrefs.set(ctx, st); OmegaToast.show("已切换为「${st.title}」图标", OmegaToastData.Tone.OK) }
+                            .padding(horizontal = 14.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(st.title, style = OmegaType.Row, color = s.ink)
+                                if (st == OmegaIconStyle.OMEGA) { Spacer(Modifier.width(6.dp)); FontTag("默认", s.accent) }
+                            }
+                            Text(st.desc, style = OmegaType.Caption, color = s.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Spacer(Modifier.height(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                PREVIEW_NAV.forEachIndexed { i, g -> OmegaGlyph(g, null, tint = s.ink, size = 22.dp, filled = i == 0, style = st, cutColor = if (s.dark) s.surface else Color.White) }
+                                Box(Modifier.width(0.8.dp).height(18.dp).background(s.edge))
+                                PREVIEW_COMMON.take(5).forEach { g -> OmegaGlyph(g, null, tint = s.ink2, size = 20.dp, style = st) }
+                            }
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Radio(sel)
+                    }
+                }
+            }
+            Text(
+                "图标取自各自的官方开源包，仅打包应用用到的图标（许可见 THIRD_PARTY_LICENSES）。Omega 签名与经典为 OmegaBot 原创。",
+                style = OmegaType.Caption.copy(lineHeight = 18.sp), color = s.ink2, modifier = Modifier.padding(horizontal = 22.dp, vertical = 8.dp),
+            )
 
             // ── 字体 ──
             OmegaSectionTitle("字体")
@@ -161,7 +215,7 @@ fun OmegaAppearancePage(onBack: () -> Unit, onMore: () -> Unit) {
             }
 
             // ── 字号 ──
-            OmegaSectionTitle("字号")
+            OmegaSectionTitle("字号", Modifier.onGloballyPositioned { anchors["size"] = it.positionInParent().y.toInt() })
             OmegaCard(Modifier.padding(horizontal = 16.dp).fillMaxWidth().testTag("omega_font_size")) {
                 var drag by remember(scale) { mutableFloatStateOf(scale) }
                 val stops = OmegaFonts.sizeStops
@@ -192,7 +246,7 @@ fun OmegaAppearancePage(onBack: () -> Unit, onMore: () -> Unit) {
             }
 
             // ── 导航栏 ──
-            OmegaSectionTitle("导航栏")
+            OmegaSectionTitle("导航栏", Modifier.onGloballyPositioned { anchors["nav"] = it.positionInParent().y.toInt() })
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OmegaNavStyle.entries.forEach { st ->
                     val sel = st == curNav
@@ -222,6 +276,47 @@ fun OmegaAppearancePage(onBack: () -> Unit, onMore: () -> Unit) {
             OmegaCard(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
                 OmegaListRow("背景照片与更多外观", glyph = OmegaIcons.image, glyphTint = s.ink2, onClick = onMore)
             }
+        }
+    }
+}
+
+private val PREVIEW_NAV get() = listOf(OmegaIcons.chat, OmegaIcons.tasks, OmegaIcons.devices, OmegaIcons.me)
+private val PREVIEW_COMMON get() = listOf(OmegaIcons.search, OmegaIcons.mic, OmegaIcons.settings, OmegaIcons.globe, OmegaIcons.bell, OmegaIcons.file, OmegaIcons.trash, OmegaIcons.plus)
+
+/** Live preview of the current icon style: the gradient-capsule nav (对话 selected) + a row of common icons. */
+@Composable
+private fun IconStylePreview(style: OmegaIconStyle) {
+    val s = LocalOmegaSkin.current
+    val labels = listOf("对话", "任务", "设备", "我的")
+    Column(
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(OmegaRadius.Card))
+            .background(s.ink2.copy(alpha = 0.14f)).padding(12.dp).testTag("omega_icon_preview"),
+    ) {
+        val shape = RoundedCornerShape(30.dp)
+        Row(
+            Modifier.fillMaxWidth().height(58.dp).clip(shape)
+                .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF7D8BA8), Color(0xFFA9A3A6), Color(0xFFE59A62))))
+                .padding(2.dp).clip(shape)
+                .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF1B1F27), Color(0xFF25252A), Color(0xFF3A2A21))))
+                .padding(horizontal = 6.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PREVIEW_NAV.forEachIndexed { i, g ->
+                val sel = i == 0
+                val col = if (sel) Color(0xFF111114) else Color.White.copy(alpha = 0.62f)
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(24.dp)).background(if (sel) Color(0xFFECECEE) else Color.Transparent),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                ) {
+                    OmegaGlyph(g, null, tint = col, filled = sel, cutColor = Color(0xFFECECEE), size = 22.dp, style = style)
+                    Spacer(Modifier.height(2.dp))
+                    Text(labels[i], style = OmegaType.Tab, color = col, maxLines = 1)
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            PREVIEW_COMMON.forEach { g -> OmegaGlyph(g, null, tint = s.ink, size = 22.dp, style = style) }
         }
     }
 }

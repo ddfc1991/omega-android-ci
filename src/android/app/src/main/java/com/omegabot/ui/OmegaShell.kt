@@ -162,6 +162,8 @@ object OmegaShellDebug {
     val menuForFirstRow = MutableStateFlow(false)
     /** Navigate to this route once the shell is up (CI gallery). */
     val route = MutableStateFlow<String?>(null)
+    /** 外观 opens scrolled to this section (icons | size | nav). */
+    val appearanceAnchor = MutableStateFlow<String?>(null)
 }
 
 /**

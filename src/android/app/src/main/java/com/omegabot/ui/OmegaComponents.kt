@@ -78,7 +78,7 @@ object OmegaType {
     val Caption: TextStyle get() = TextStyle(fontSize = 12.5.sp, lineHeight = 17.sp, fontFamily = f)
     val Section: TextStyle get() = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, fontFamily = f)
     val Mono: TextStyle get() = TextStyle(fontSize = 11.5.sp, lineHeight = 15.sp, fontFamily = OmegaFontState.code, letterSpacing = 0.2.sp)
-    val Tab: TextStyle get() = TextStyle(fontSize = 10.5.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = f)
+    val Tab: TextStyle get() = TextStyle(fontSize = 11.6.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = f)
 }
 
 // ───────────────────────── Backdrop ─────────────────────────

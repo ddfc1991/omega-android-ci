@@ -868,6 +868,12 @@ class MainActivity : ComponentActivity() {
             com.omegabot.ui.OmegaShellDebug.menuForFirstRow.value = intent.getBooleanExtra("ci_drawer_menu", false)
             com.omegabot.ui.OmegaShellDebug.openDrawer.value = true
         }
+        intent.getStringExtra("ci_icon_style")?.let {
+            com.omegabot.ui.OmegaPrefs.init(this)
+            com.omegabot.ui.OmegaIconPrefs.init(this)
+            com.omegabot.ui.OmegaIconPrefs.set(this, com.omegabot.ui.OmegaIconStyle.byId(it))
+        }
+        intent.getStringExtra("ci_appearance_anchor")?.let { com.omegabot.ui.OmegaShellDebug.appearanceAnchor.value = it }
         intent.getStringExtra("ci_route")?.let { com.omegabot.ui.OmegaShellDebug.route.value = it }
         // Seed three demo sessions (once, only into an empty list) so the drawer gallery has rows.
         if (intent.getBooleanExtra("ci_seed_sessions", false)) {
