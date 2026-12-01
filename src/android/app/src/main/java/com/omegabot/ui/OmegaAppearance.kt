@@ -49,6 +49,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /**
  * [omegabot 1.0.4] 外观 (mockup 12): 皮肤 tiles, UI font (downloaded on demand),
@@ -217,28 +218,37 @@ fun OmegaAppearancePage(onBack: () -> Unit, onMore: () -> Unit) {
             // ── 字号 ──
             OmegaSectionTitle("字号", Modifier.onGloballyPositioned { anchors["size"] = it.positionInParent().y.toInt() })
             OmegaCard(Modifier.padding(horizontal = 16.dp).fillMaxWidth().testTag("omega_font_size")) {
-                var drag by remember(scale) { mutableFloatStateOf(scale) }
+                // [omegabot 1.0.4] The slider moves by stop index (the stops are not evenly spaced),
+                // and each label sits exactly under its stop.
                 val stops = OmegaFonts.sizeStops
+                val curIdx = stops.indices.minBy { kotlin.math.abs(stops[it].first - scale) }
+                var drag by remember(curIdx) { mutableFloatStateOf(curIdx.toFloat()) }
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("A", style = androidx.compose.ui.text.TextStyle(fontSize = 14.sp), color = s.ink2)
-                        Slider(
-                            value = drag, onValueChange = { drag = it },
-                            onValueChangeFinished = {
-                                val snap = stops.minBy { kotlin.math.abs(it.first - drag) }.first
-                                drag = snap; OmegaFonts.setScale(ctx, snap)
-                            },
-                            valueRange = stops.first().first..stops.last().first,
-                            modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
-                            colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = s.accent, inactiveTrackColor = s.edge),
-                        )
-                        Text("A", style = androidx.compose.ui.text.TextStyle(fontSize = 24.sp), color = s.ink)
-                    }
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
-                        stops.forEach { (v, label) ->
-                            val on = kotlin.math.abs(v - scale) < 0.01f
-                            Text(label, style = OmegaType.Caption.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal), color = if (on) s.ink else s.ink2, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+                        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                            Slider(
+                                value = drag, onValueChange = { drag = it },
+                                onValueChangeFinished = {
+                                    val i = drag.roundToInt().coerceIn(0, stops.lastIndex)
+                                    drag = i.toFloat(); OmegaFonts.setScale(ctx, stops[i].first)
+                                },
+                                valueRange = 0f..stops.lastIndex.toFloat(), steps = stops.size - 2,
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = s.accent, inactiveTrackColor = s.edge),
+                            )
+                            Box(Modifier.fillMaxWidth().height(20.dp)) {
+                                stops.forEachIndexed { i, (_, label) ->
+                                    val on = i == curIdx
+                                    Text(
+                                        label, style = OmegaType.Caption.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal),
+                                        color = if (on) s.ink else s.ink2,
+                                        modifier = Modifier.align(androidx.compose.ui.BiasAlignment(-1f + 2f * i / stops.lastIndex, 0f)),
+                                    )
+                                }
+                            }
                         }
+                        Text("A", style = androidx.compose.ui.text.TextStyle(fontSize = 24.sp), color = s.ink)
                     }
                     Spacer(Modifier.height(8.dp))
                     Text("Omega：好的，直接说重点——这份周报有三处可以删。", style = OmegaType.Body, color = s.ink2)
