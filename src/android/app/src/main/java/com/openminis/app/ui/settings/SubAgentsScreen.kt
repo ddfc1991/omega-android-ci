@@ -22,7 +22,7 @@ import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.omegabot.ui.hqcompat.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -477,14 +477,26 @@ fun SubAgentDetailScreen(agentId: String, onBack: () -> Unit) {
         }
 
         if (!original.isBuiltIn && !isDraft) {
+            // [omegabot 1.0.4] Destructive: confirm first, then 5 s 撤销 (re-saves the snapshot).
+            var confirmDelete by remember { mutableStateOf(false) }
             SettingsSection {
                 SettingsValueRow(
                     title = stringResource(R.string.sub_agent_delete),
                     value = "",
                     valueColor = MaterialTheme.colorScheme.error,
-                    onClick = { repo.deleteSubAgent(agentId); onBack() },
+                    onClick = { confirmDelete = true },
                     showDivider = false,
                 )
+            }
+            if (confirmDelete) com.omegabot.ui.HqConfirm(
+                "删除这个伙伴？", "它的设置和人设会被删除，已有对话不受影响。删除后 5 秒内可以撤销。", "删除",
+                onDismiss = { confirmDelete = false },
+            ) {
+                confirmDelete = false
+                val snapshot = repo.subAgents.firstOrNull { it.id == agentId }
+                repo.deleteSubAgent(agentId)
+                onBack()
+                com.omegabot.ui.OmegaToast.undo("已删除伙伴", undo = { snapshot?.let { repo.upsertSubAgent(it) } }, commit = {})
             }
         }
     }

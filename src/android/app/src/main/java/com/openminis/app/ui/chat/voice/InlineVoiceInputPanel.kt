@@ -645,7 +645,7 @@ internal fun InlineVoiceInputPanel(
             // correction runs regardless: consent governs whether we STORE the
             // learning data, not whether the feature works.
             if (showCorrectionConsent) {
-                androidx.compose.material3.AlertDialog(
+                com.omegabot.ui.hqcompat.AlertDialog(
                     onDismissRequest = {
                         // Dismissing without choosing is not an answer; leave
                         // hasPrompted unset so the question can be asked again.
@@ -654,7 +654,7 @@ internal fun InlineVoiceInputPanel(
                     title = { Text(stringResource(R.string.voice_correction_consent_title)) },
                     text = { Text(stringResource(R.string.voice_correction_consent_body)) },
                     confirmButton = {
-                        androidx.compose.material3.TextButton(onClick = {
+                        com.omegabot.ui.hqcompat.TextButton(onClick = {
                             com.openminis.app.speech.correction.VoiceCorrectionConsent
                                 .setEnabled(panelContext, true)
                             com.openminis.app.speech.correction.VoiceCorrectionConsent
@@ -666,7 +666,7 @@ internal fun InlineVoiceInputPanel(
                         }
                     },
                     dismissButton = {
-                        androidx.compose.material3.TextButton(onClick = {
+                        com.omegabot.ui.hqcompat.TextButton(onClick = {
                             com.openminis.app.speech.correction.VoiceCorrectionConsent
                                 .setPrompted(panelContext, true)
                             showCorrectionConsent = false
@@ -808,7 +808,7 @@ internal fun InlineVoiceInputPanel(
         } else {
             failed.message?.takeIf { it.isNotBlank() } ?: failed.error.name
         }
-        androidx.compose.material3.AlertDialog(
+        com.omegabot.ui.hqcompat.AlertDialog(
             onDismissRequest = {},
             title = { Text(stringResource(R.string.voice_asr_failed_title)) },
             text = {
@@ -821,12 +821,12 @@ internal fun InlineVoiceInputPanel(
                 )
             },
             confirmButton = {
-                androidx.compose.material3.TextButton(onClick = { retryFailedUtterance() }) {
+                com.omegabot.ui.hqcompat.TextButton(onClick = { retryFailedUtterance() }) {
                     Text(stringResource(R.string.voice_asr_retry))
                 }
             },
             dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { VoiceSendGate.discardCurrent() }) {
+                com.omegabot.ui.hqcompat.TextButton(onClick = { VoiceSendGate.discardCurrent() }) {
                     Text(stringResource(R.string.voice_asr_discard))
                 }
             },

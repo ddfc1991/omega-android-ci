@@ -42,6 +42,8 @@
          can be issued without falling through to the broader settings list. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <!-- [fork/mibot-v3] Background phone control: FGS while controlling; WRITE_SECURE_SETTINGS
          is only ever granted by the user through the paired helper / Shizuku (pm grant). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
@@ -592,6 +594,15 @@
              sends MY_PACKAGE_REPLACED rather than BOOT_COMPLETED. Without this
              filter every update silently stopped the user's scheduled tasks
              until the next reboot. -->
+        <!-- [omega-voice] always-on wake word (off by default). -->
+        <service
+            android:name="com.omegabot.voice.WakeWordService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+        <!-- [omegabot 1.0.4] 停止 button on the plan progress (Live Update) notification. -->
+        <receiver
+            android:name="com.omegabot.core.OmegaPlanLive$StopReceiver"
+            android:exported="false" />
         <receiver
             android:name=".offload.AlarmReceiver"
             android:exported="true">

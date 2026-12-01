@@ -247,8 +247,8 @@ fun PluginMarketScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        MibotTopBar(title = "插件市场", onBack = onBack)
+    Column(Modifier.fillMaxSize().background(com.omegabot.ui.hqCanvas(com.omegabot.ui.LocalOmegaSkin.current))) {
+        MibotTopBar(title = "插件", onBack = onBack)
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = bottom + 24.dp)) {
             item(key = "search") { SearchField(query, { query = it }, onSubmit = { submitted = query }) }
             stickyHeader(key = "filters") {
@@ -270,13 +270,13 @@ fun PluginMarketScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
             if (filtered.isNotEmpty()) {
                 item(key = "h-phone") { SectionHeader("手机能用", phone.size, "在 Omega 沙箱或原生适配中可用") }
                 if (phone.isEmpty()) item(key = "e-phone") { EmptyLine("当前筛选下没有确认手机能用的插件") }
-                else item(key = "r-phone") { Column { Rows(phone, convertible = false) } }
+                else item(key = "r-phone") { com.omegabot.ui.HqGroup { Rows(phone, convertible = false) } }
                 item(key = "h-desktop") { SectionHeader("待支持 / 需电脑", desktop.size, "DSH 宿主尚缺服务、桌面专用或不支持") }
                 if (desktop.isEmpty()) item(key = "e-desktop") { EmptyLine("无") }
-                else item(key = "r-desktop") { Column { Rows(desktop, convertible = true) } }
+                else item(key = "r-desktop") { com.omegabot.ui.HqGroup { Rows(desktop, convertible = true) } }
                 if (unverified.isNotEmpty()) {
                     item(key = "h-unv") { SectionHeader("未核实", unverified.size, "还没读到 package.json / requirements.txt") }
-                    item(key = "r-unv") { Column { Rows(unverified, convertible = true) } }
+                    item(key = "r-unv") { com.omegabot.ui.HqGroup { Rows(unverified, convertible = true) } }
                 }
             } else if (items.isNotEmpty()) {
                 item(key = "e-filter") { EmptyLine("当前筛选下没有插件") }
@@ -288,7 +288,7 @@ fun PluginMarketScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                             onClick = { scope.launch { load(page + 1) } })
                     }
                 }
-                MibotFootnote("数据来自 SkillHub DSH Plugin 广场，插件为 GitHub 开源项目（许可证见详情）。「手机能用」依据插件的 package.json / requirements.txt / cordis.patch.yml 与 Omega DSH 宿主的实际加载结果；「移动目录」= 收录于 dsh-mobile-plugin-catalog（CC0）。安装只下载代码到本机插件目录。")
+                com.omegabot.ui.HqAdvanced("关于数据来源") { MibotFootnote("数据来自 SkillHub DSH Plugin 广场，插件为 GitHub 开源项目（许可证见详情）。「手机能用」依据插件的 package.json / requirements.txt / cordis.patch.yml 与 Omega DSH 宿主的实际加载结果；「移动目录」= 收录于 dsh-mobile-plugin-catalog（CC0）。安装只下载代码到本机插件目录。") }
             }
         }
     }

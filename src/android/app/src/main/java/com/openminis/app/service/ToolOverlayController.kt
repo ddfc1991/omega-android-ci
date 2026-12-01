@@ -192,8 +192,8 @@ class ToolOverlayController(private val context: Context) {
         // WindowManager.LayoutParams.width AND to the text-row maxWidth
         // so labels ellipsize within the same envelope instead of
         // pushing the box outward.
-        private const val CAPSULE_WIDTH_FRACTION = 0.50f
-        private const val CAPSULE_WIDTH_FLOOR_DP = 180
+        private const val CAPSULE_WIDTH_FRACTION = 0.62f
+        private const val CAPSULE_WIDTH_FLOOR_DP = 220
         // [T-android-overlay-landscape-width-rotation-drift] Upper bound on
         // the capsule width. In landscape `widthPixels` is large, so the
         // 0.50 fraction alone produced a pill that visually spanned most of
@@ -220,8 +220,8 @@ class ToolOverlayController(private val context: Context) {
         // the ceiling, so the only configurations that move are the wide ones
         // this bug is about. The 0.70 fraction is kept for very narrow screens
         // where 240dp could otherwise exceed the display.
-        private const val CAPSULE_WIDTH_CAP_FRACTION = 0.70f
-        private const val CAPSULE_WIDTH_CAP_DP = 240
+        private const val CAPSULE_WIDTH_CAP_FRACTION = 0.78f
+        private const val CAPSULE_WIDTH_CAP_DP = 300
         private val RING_COLOR = Color.argb(230, 120, 200, 255)
         // [T-overlay-ring-track] The track is the arc's own blue, faint: one
         // colour family, so the arc reads as the lit part of the ring.
@@ -516,8 +516,9 @@ class ToolOverlayController(private val context: Context) {
                 // half the capsule height so the shape stays a true pill
                 // regardless of CAPSULE_HEIGHT_DP tuning.
                 cornerRadius = (CAPSULE_HEIGHT_DP / 2f) * density
-                setColor(Color.argb(230, 28, 28, 30))
-                setStroke(dpToPx(1), Color.argb(40, 255, 255, 255))
+                // [omega-hq] HQ dark surface + hairline edge (OmegaSkins default dark: surface #111113, edge #27272A).
+                setColor(Color.argb(242, 0x11, 0x11, 0x13))
+                setStroke(dpToPx(1), Color.argb(255, 0x27, 0x27, 0x2A))
             }
             elevation = 8f * density
             gravity = Gravity.CENTER_VERTICAL
@@ -966,7 +967,10 @@ class ToolOverlayController(private val context: Context) {
             val identityName = SoulStore.cachedMetadata.value.name
                 .ifBlank { SoulMetadata.DEFAULT.name }
             val labelText: String? =
-                sessionTitle?.takeIf { it.isNotBlank() } ?: completionWord ?: identityName
+                // [omega-hq] Session titles are model-written and can carry newlines, markdown
+                // marks or quotes; flatten them so the single-line ellipsis cuts at a real
+                // character instead of showing a stray 「…」 after a broken first line.
+                sessionTitle?.let { overlayCleanTitle(it) }?.takeIf { it.isNotBlank() } ?: completionWord ?: identityName
             if (labelText != null) {
                 lv.text = labelText
                 lv.visibility = View.VISIBLE
@@ -1878,3 +1882,11 @@ internal object OverlayClock {
     /** A stopped count-up clock is only meaningful from an anchor in the past. */
     fun completedShowsClock(base: Long, nowElapsedMs: Long): Boolean = base <= nowElapsedMs
 }
+
+/** [omega-hq] One-line, mark-free version of a model-written session title for the capsule. */
+internal fun overlayCleanTitle(raw: String): String =
+    raw.replace(Regex("[\\r\\n\\t]+"), " ")
+        .replace(Regex("[*_`#>]+"), "")
+        .trim().trim('「', '」', '"', '“', '”', '\'')
+        .replace(Regex("\\s{2,}"), " ")
+        .trim()

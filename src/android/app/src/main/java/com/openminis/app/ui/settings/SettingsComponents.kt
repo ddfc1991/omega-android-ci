@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -33,11 +34,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
+import com.omegabot.ui.hqcompat.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.TopAppBar
+import com.omegabot.ui.hqcompat.CenterAlignedTopAppBar
+import com.omegabot.ui.hqcompat.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
@@ -92,64 +93,33 @@ fun SettingsScaffold(
     bottomBar: @Composable (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val mibotUi = com.openminis.app.ui.theme.LocalMibotActive.current
+    // [omegabot 1.0.4] One HQ bar for every legacy page: back circle + centred glass pill title.
+    val skin = com.omegabot.ui.LocalOmegaSkin.current
     Scaffold(
         topBar = {
-            // [fork/mibot-v4] Same centred title + frosted round back button as Mibot pages.
-            if (mibotUi && navigation == null) {
-                com.openminis.app.mibot.design.MibotTopBar(title, onBack) { actions?.invoke() }
-            } else {
-            val titleSlot: @Composable () -> Unit = {
-                Text(
-                    title,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-            val navigationSlot: @Composable () -> Unit = {
-                when {
-                    navigation != null -> navigation()
-                    onBack != null -> IconButton(onClick = onBack) {
-                        Icon(com.omegabot.ui.icons.Lx.ArrowBack, contentDescription = "Back")
+            com.omegabot.ui.HqTopAppBar(
+                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                navigationIcon = {
+                    when {
+                        navigation != null -> navigation()
+                        onBack != null -> IconButton(onClick = onBack) {
+                            Icon(com.omegabot.ui.icons.Lx.ChevronLeft, contentDescription = "返回", tint = skin.ink)
+                        }
                     }
-                }
-            }
-            if (centerTitle) {
-                CenterAlignedTopAppBar(
-                    title = titleSlot,
-                    navigationIcon = navigationSlot,
-                    actions = { actions?.invoke() },
-                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                    ),
-                )
-            } else {
-                com.omegabot.ui.HqTopAppBar(
-                    title = titleSlot,
-                    navigationIcon = navigationSlot,
-                    actions = { actions?.invoke() },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                    ),
-                )
-            }
-            }
+                },
+                actions = { actions?.invoke() },
+            )
         },
         floatingActionButton = { floatingActionButton?.invoke() },
         bottomBar = { bottomBar?.invoke() },
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = skin.bg,
     ) { padding ->
-        // T183: imePadding() shrinks the scroll container by the IME's
-        // height while the keyboard is up, giving Modifier.bringIntoView()
-        // (used by `bringIntoViewOnFocus`) a meaningful "above the
-        // keyboard" rect to scroll a focused TextField into. Without it,
-        // adjustResize + edge-to-edge leaves the scrollable column at
-        // full height behind the IME and bringIntoView is a no-op.
         val baseMod = Modifier
             .fillMaxSize()
             .padding(padding)
             .imePadding()
         Column(
-            modifier = if (scrollable) baseMod.verticalScroll(rememberScrollState()) else baseMod,
+            modifier = if (scrollable) baseMod.verticalScroll(rememberScrollState()).padding(bottom = 24.dp) else baseMod,
             content = content,
         )
     }
@@ -157,38 +127,7 @@ fun SettingsScaffold(
 
 // ─── Switch ────────────────────────────────────────────────────────────────────
 
-/**
- * [T-android-switch-row-height] A [Switch] that does not inflate the row it
- * sits in. Use this instead of Material's `Switch` inside any settings row.
- *
- * ## The problem it solves
- *
- * Compose applies `LocalMinimumInteractiveComponentSize` (48dp) to Switch, so
- * although the control DRAWS at 32dp it MEASURES at 48. Inside a row whose
- * height is `heightIn(min = 56.dp)` + 12dp vertical padding, that produced:
- *
- *     with a switch:  48 + 12 + 12  = 72dp   (heightIn never applies)
- *     without one:    30 + 12 + 12  = 54dp   -> clamped to 56dp
- *
- * Measured on a Pixel 6: switch rows rendered 190px and plain rows 147px, a
- * visible 16dp step between neighbouring rows of the same card. It read as
- * "the Encryption section has odd spacing" when in fact every switch row in
- * the app was taller than every non-switch row.
- *
- * iOS has no equivalent problem — SwiftUI's List sizes all its rows alike and
- * a Toggle does not stretch one — so this was an Android-only artefact rather
- * than an intentional difference.
- *
- * ## Why waiving the minimum is safe here
- *
- * The 48dp floor exists so a small control is still easy to hit. In these rows
- * the WHOLE ROW is clickable and at least 56dp tall, and tapping anywhere on it
- * toggles the same state, so the effective touch target grows rather than
- * shrinks. Material's own guidance allows waiving the minimum exactly when a
- * control is embedded in a larger interactive surface.
- *
- * Do NOT use this for a standalone switch that is the only touch target.
- */
+/** [omegabot 1.0.4] HqKit toggle (green track, white knob). Signature kept for every caller. */
 @Composable
 fun SettingsSwitch(
     checked: Boolean,
@@ -197,27 +136,12 @@ fun SettingsSwitch(
     enabled: Boolean = true,
     colors: androidx.compose.material3.SwitchColors? = null,
 ) {
-    val resolved = colors ?: if (com.openminis.app.ui.theme.LocalMibotActive.current)
-        com.openminis.app.mibot.design.mibotSwitchColors() else SwitchDefaults.colors()
-    CompositionLocalProvider(
-        LocalMinimumInteractiveComponentSize provides Dp.Unspecified,
-    ) {
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            modifier = modifier,
-            enabled = enabled,
-            colors = resolved,
-        )
-    }
+    Box(modifier) { com.omegabot.ui.HqToggle(checked, onCheckedChange, enabled) }
 }
 
 // ─── Section ───────────────────────────────────────────────────────────────────
 
-/**
- * A grouped section — optional small-caps header + rounded card + optional footer caption.
- * Children (SettingsRow / SettingsSwitchRow / …) appear inside the card; dividers auto-inset.
- */
+/** HqKit grouped section: section label, soft rounded group, optional plain caption below. */
 @Composable
 fun SettingsSection(
     header: String? = null,
@@ -225,73 +149,24 @@ fun SettingsSection(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    // [T-android-settings-ui-md3] Section vertical rhythm normalized to the 4dp
-    // grid (fix_android_settings_ui.md #13): 24dp between sections instead of the
-    // off-grid 20dp. Applied as top padding so the first section under a TopAppBar
-    // keeps a consistent gap too.
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = if (com.openminis.app.ui.theme.LocalMibotActive.current) 16.dp else 24.dp),
-    ) {
-        val mibotUi = com.openminis.app.ui.theme.LocalMibotActive.current
-        if (header != null && mibotUi) {
-            Text(
-                text = header,
-                fontSize = com.openminis.app.mibot.design.MibotType.Section,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
-            )
-        } else if (header != null) {
-            Text(
-                text = header.uppercaseForDisplay(),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.Medium,
-                letterSpacing = 0.5.sp,
-                // [T-android-settings-ui-md3] #5 header→card gap = 8dp (was 6dp,
-                // off-grid). Horizontal stays 32dp to align the header text with
-                // the inset card's content.
-                modifier = Modifier.padding(start = 32.dp, end = 32.dp, bottom = 8.dp),
-            )
-        }
-        // [T-android-settings-section-symmetry] The card carries NO vertical
-        // padding of its own: rows already supply 12dp top AND bottom, so any
-        // tail here makes the gap below the content read larger than the gap
-        // above it. An unconditional 8dp bottom pad used to live on this
-        // Column to stop a trailing divider sitting flush against the rounded
-        // edge — but every section either suppresses its last divider
-        // (showDivider = false, or an `index < size - 1` guard) or follows it
-        // with more content, so nothing actually needed the clearance. The
-        // asymmetry it cost was invisible in a tall multi-row card and glaring
-        // in a single-row one ("Status / Enabled", "Voice Services", the
-        // thinking-rules note).
+    val skin = com.omegabot.ui.LocalOmegaSkin.current
+    Column(modifier = modifier.fillMaxWidth().padding(top = if (header == null) 14.dp else 0.dp)) {
+        if (header != null) com.omegabot.ui.HqSection(header)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .then(
-                    if (mibotUi) Modifier // [omegabot 1.0.3] HQ group: soft fill, no frost, no border
-                        .clip(com.omegabot.ui.Hq.GroupShape)
-                        .background(com.omegabot.ui.hqFill(com.omegabot.ui.LocalOmegaSkin.current))
-                    else Modifier
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerLow),
-                ),
-            content = content,
-        )
+                .padding(horizontal = com.omegabot.ui.Hq.Gutter)
+                .clip(com.omegabot.ui.Hq.GroupShape)
+                .background(com.omegabot.ui.hqFill(skin)),
+        ) {
+            CompositionLocalProvider(com.omegabot.ui.hqcompat.LocalHqNested provides true) { content() }
+        }
         if (footer != null) {
             Text(
                 text = footer,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                // [T-android-settings-ui-md3] #6 explanatory footer: 8dp below the
-                // card, 4dp before the next section (the parent's 24dp top padding
-                // already provides separation, so keep the footer's own bottom
-                // tight at 4dp).
-                modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 8.dp, bottom = 4.dp),
-                lineHeight = 16.sp,
+                style = com.omegabot.ui.HqType.Caption,
+                color = skin.ink2,
+                modifier = Modifier.padding(start = com.omegabot.ui.Hq.Page + 4.dp, end = com.omegabot.ui.Hq.Page, top = 8.dp, bottom = 4.dp),
             )
         }
     }
@@ -299,10 +174,7 @@ fun SettingsSection(
 
 // ─── Row primitives ────────────────────────────────────────────────────────────
 
-/**
- * Generic row: left icon (optional colored circle) + title/subtitle + trailing slot + optional chevron.
- * Pass `showDivider = false` on the last row of a section.
- */
+/** HqKit row: tinted icon tile, title + plain subtitle, trailing slot, chevron, inset divider. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SettingsRow(
@@ -315,118 +187,57 @@ fun SettingsRow(
     showDivider: Boolean = true,
     titleColor: Color = MaterialTheme.colorScheme.onSurface,
     trailing: (@Composable () -> Unit)? = null,
-    // [T-android-settings-ui-md3] #8 single-line List Item is 56dp; a caller with
-    // two-line content (e.g. the model list: name + id) passes 72dp for the MD3
-    // double-line height. Default keeps every other row at the single-line 56dp.
     minHeight: Dp = 56.dp,
-    // Long-press on a row that is also tappable (e.g. a skill's context menu).
-    // Null keeps the plain clickable, so no other row changes.
     onLongClick: (() -> Unit)? = null,
 ) {
-    val mibotUi = com.openminis.app.ui.theme.LocalMibotActive.current
+    val skin = com.omegabot.ui.LocalOmegaSkin.current
     Column {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                // [T-android-settings-ui-md3] #1/#8 fixed List Item height so every
-                // toggle/value/nav row in a section is uniform (was content-driven
-                // → 24/54/72dp mix). heightIn(min) not height() so an unexpectedly
-                // tall row can still grow; the symmetric 12dp vertical padding (was
-                // effectively asymmetric once the 0.5dp divider was added/removed)
-                // is what made a no-subtitle last row read ~50px shorter.
-                .heightIn(min = if (mibotUi) minOf(minHeight, 50.dp) else minHeight)
+                .heightIn(min = minOf(minHeight, 52.dp))
                 .then(
                     when {
-                        onClick != null && onLongClick != null ->
-                            Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                        onClick != null && onLongClick != null -> Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
                         onClick != null -> Modifier.clickable(onClick = onClick)
                         else -> Modifier
                     },
                 )
-                .padding(horizontal = 14.dp, vertical = if (mibotUi) 9.dp else 12.dp),
-            // #10 keep the trailing control (Switch/value) vertically centered
-            // against the title — already centered, kept explicit.
+                .padding(horizontal = com.omegabot.ui.Hq.Gutter, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (icon != null && mibotUi) {
-                com.openminis.app.mibot.design.IconChip(icon, iconColor)
+            if (icon != null) {
+                // Theme primary/brand colours map to a muted HQ tint; explicit category colours are kept muted.
+                val tint = if (iconColor == MaterialTheme.colorScheme.primary) com.omegabot.ui.omegaAutoTint(title) else iconColor
+                com.omegabot.ui.HqIconTile(icon, tint)
                 Spacer(Modifier.width(12.dp))
-            } else if (icon != null) {
-                Box(
-                    modifier = Modifier
-                        .size(30.dp)
-                        .background(iconColor, RoundedCornerShape(8.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-                Spacer(Modifier.width(14.dp))
             }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(1.dp),
-            ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = titleColor,
+                    style = com.omegabot.ui.HqType.Row,
+                    color = if (titleColor == MaterialTheme.colorScheme.onSurface) skin.ink else titleColor,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (subtitle != null) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Text(subtitle, style = com.omegabot.ui.HqType.Sub, color = skin.ink2, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
             }
-
             if (trailing != null) {
                 Spacer(Modifier.width(8.dp))
-                trailing()
+                CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides skin.ink2) { trailing() }
             }
-
-            if (showChevron && mibotUi) {
+            if (showChevron) {
                 Spacer(Modifier.width(4.dp))
-                com.openminis.app.mibot.design.Glyph(
-                    com.openminis.app.mibot.design.LineIcons.ChevronRight,
-                    size = 16.dp,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                )
-            } else if (showChevron) {
-                Spacer(Modifier.width(4.dp))
-                Icon(
-                    imageVector = com.omegabot.ui.icons.Lx.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                    modifier = Modifier.size(20.dp),
-                )
+                Icon(com.omegabot.ui.icons.Lx.ChevronRight, contentDescription = null, tint = skin.ink2.copy(alpha = 0.7f), modifier = Modifier.size(18.dp))
             }
         }
-
-        if (showDivider) {
-            val insetStart = if (icon != null) (if (mibotUi) 54.dp else 58.dp) else 14.dp
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = insetStart, end = 14.dp)
-                    .height(0.5.dp)
-                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-            )
-        }
+        if (showDivider) com.omegabot.ui.HqDivider(start = if (icon != null) com.omegabot.ui.Hq.Gutter + 42.dp else com.omegabot.ui.Hq.Gutter)
     }
 }
 
-/** Title + Switch row. */
+/** Title + HQ toggle row. */
 @Composable
 fun SettingsSwitchRow(
     title: String,
@@ -446,13 +257,7 @@ fun SettingsSwitchRow(
         onClick = if (enabled) ({ onCheckedChange(!checked) }) else null,
         showChevron = false,
         showDivider = showDivider,
-        trailing = {
-            SettingsSwitch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                enabled = enabled,
-            )
-        },
+        trailing = { SettingsSwitch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled) },
     )
 }
 
@@ -479,16 +284,17 @@ fun SettingsValueRow(
         trailing = {
             Text(
                 value,
-                style = MaterialTheme.typography.bodyMedium,
-                color = valueColor,
+                style = com.omegabot.ui.HqType.Sub,
+                color = if (valueColor == MaterialTheme.colorScheme.onSurfaceVariant) com.omegabot.ui.LocalOmegaSkin.current.ink2 else valueColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 170.dp),
             )
         },
     )
 }
 
-/** Single-choice row (tap to select; shows check on selected). Used for radio-style lists. */
+/** Single-choice row: accent check on the selected one. */
 @Composable
 fun SettingsChoiceRow(
     title: String,
@@ -497,54 +303,30 @@ fun SettingsChoiceRow(
     leading: (@Composable () -> Unit)? = null,
     showDivider: Boolean = true,
 ) {
+    val skin = com.omegabot.ui.LocalOmegaSkin.current
     Column {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                // [T-android-settings-ui-md3] #1 match SettingsRow's 56dp min so
-                // choice/radio rows line up with toggle/value rows in mixed lists.
-                .heightIn(min = if (com.openminis.app.ui.theme.LocalMibotActive.current) 48.dp else 56.dp)
+                .heightIn(min = 50.dp)
                 .clickable(onClick = onSelect)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = com.omegabot.ui.Hq.Gutter, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (leading != null) {
                 leading()
                 Spacer(Modifier.width(12.dp))
             }
-            Text(
-                title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-            )
-            if (selected && com.openminis.app.ui.theme.LocalMibotActive.current) {
-                com.openminis.app.mibot.design.CheckMark(true)
-            } else if (selected) {
-                Icon(
-                    com.omegabot.ui.icons.Lx.Check,
-                    contentDescription = "Selected",
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp),
-                )
+            Text(title, style = com.omegabot.ui.HqType.Row, color = skin.ink, modifier = Modifier.weight(1f))
+            if (selected) {
+                Icon(com.omegabot.ui.icons.Lx.Check, contentDescription = "已选", tint = skin.accent2, modifier = Modifier.size(20.dp))
             }
         }
-        if (showDivider) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 14.dp)
-                    .height(0.5.dp)
-                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-            )
-        }
+        if (showDivider) com.omegabot.ui.HqDivider()
     }
 }
 
-/**
- * Container for non-row content (sliders, segmented pickers, custom composables)
- * that still wants the grouped-card background.
- */
+/** Container for non-row content inside a group (sliders, pickers, custom content). */
 @Composable
 fun SettingsCardBlock(
     modifier: Modifier = Modifier,
@@ -552,7 +334,7 @@ fun SettingsCardBlock(
 ) {
     Column(
         modifier = modifier
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(horizontal = com.omegabot.ui.Hq.Gutter, vertical = 12.dp)
             .fillMaxWidth(),
         content = content,
     )

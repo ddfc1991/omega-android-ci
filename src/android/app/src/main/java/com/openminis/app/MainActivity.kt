@@ -729,6 +729,14 @@ class MainActivity : ComponentActivity() {
      * activation (cold or warm) — that's exactly the user expectation
      * the issue is reporting on.
      */
+    override fun onResume() {
+        super.onResume()
+        // [omega-voice] re-arm the wake word (a microphone FGS may only start in the foreground);
+        // [omegabot 1.0.4] re-check the edge sidebar's overlay permission.
+        runCatching { com.omegabot.voice.integration.OmegaVoiceBindings.onResume(this) }
+        runCatching { com.omegabot.core.OmegaEdgeSidebar.apply(this) }
+    }
+
     override fun onStart() {
         super.onStart()
         if (!hasResumedFromBackground) {

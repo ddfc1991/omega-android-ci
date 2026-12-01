@@ -26,7 +26,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
+import com.omegabot.ui.hqcompat.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -142,16 +142,7 @@ fun MibotDivider(inset: Dp = MibotSpace.M + 2.dp) {
 /** High-contrast switch: accent track + white thumb when on; outlined track when off. */
 @Composable
 fun MibotSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, enabled: Boolean = true) {
-    val accent = MibotTokens.accent()
-    val dark = LocalMibotDark.current
-    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            enabled = enabled,
-            colors = mibotSwitchColors(accent, dark),
-        )
-    }
+    com.omegabot.ui.HqToggle(checked, onCheckedChange, enabled)
 }
 
 @Composable
@@ -269,7 +260,7 @@ fun GlassField(
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     var reveal by remember { mutableStateOf(false) }
-    val shape = MibotRadius.RowShape
+    val shape = RoundedCornerShape(12.dp)
     Column(modifier.fillMaxWidth()) {
         Text(label, fontSize = MibotType.Caption, fontWeight = MibotType.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
         Row(
@@ -277,7 +268,7 @@ fun GlassField(
                 .fillMaxWidth()
                 .clip(shape)
                 .background(MibotTokens.field())
-                .border(if (focused) 1.4.dp else 1.dp, if (focused) MibotTokens.accent() else MibotTokens.hairline(), shape)
+                // [omegabot 1.0.4] HQ field: soft fill only; focus shows as the accent caret, no outline.
                 .padding(horizontal = MibotSpace.M, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

@@ -119,6 +119,8 @@ object OmegaRoutes {
     const val MAGPIE = "omega_magpie"
     const val TASTE = "omega_taste"
     const val SETTINGS = "omega_settings"
+    const val VOICE = "omega_voice_settings"
+    const val SIDEBAR = "omega_sidebar"
     const val ONBOARDING = "omega_onboarding"
     const val APP_ACCESS = "omega_app_access"
     const val ACTIVITY = "omega_activity"
@@ -220,7 +222,7 @@ fun OmegaShell(nav: NavController) {
                         onNewChat = { nav.navigate(Routes.chat("__new__${java.util.UUID.randomUUID()}")) },
                         onNewPlan = { nav.navigate(OmegaRoutes.plan()) },
                         onOpenApp = { nav.navigate(OmegaRoutes.APP_PICKER) },
-                        onVoice = null, // built-in voice is not integrated yet: no entry rather than a dead one
+                        onVoice = { com.omegabot.voice.ui.OmegaVoiceUi.open() },
                         onDismiss = { quick = false },
                     )
                 }
@@ -237,7 +239,7 @@ fun OmegaShell(nav: NavController) {
                 extras = listOf(
                     OmegaBarItem("活动", Lx.Activity, Lx.Activity) to { nav.navigate(OmegaRoutes.ACTIVITY) },
                     OmegaBarItem("多屏", Lx.MonitorSmartphone, Lx.MonitorSmartphone) to { nav.navigate(OmegaRoutes.DISPLAYS) },
-                    OmegaBarItem("设置", Lx.Settings, Lx.Settings) to { nav.navigate(Routes.SETTINGS) },
+                    OmegaBarItem("设置", Lx.Settings, Lx.Settings) to { quick = false; tab = OmegaTab.ME },
                 ),
             )
         }
@@ -383,10 +385,12 @@ private fun HomeTab(nav: NavController) {
                 ) { Icon(Lx.ListTodo, "计划模式", tint = if (planMode) s.accent2 else s.ink2, modifier = Modifier.size(20.dp)) }
                 Spacer(Modifier.width(4.dp))
                 val can = input.isNotBlank()
-                Box(
-                    Modifier.size(40.dp).clip(CircleShape).background(if (can) s.accent else hqFill2(s)).pressable(enabled = can) { submit() },
+                // [omega-voice] Empty input: the mic (on-device voice); typed text: send.
+                if (!can) com.omegabot.voice.ui.OmegaVoiceMicButton()
+                else Box(
+                    Modifier.size(40.dp).clip(CircleShape).background(s.accent).pressable { submit() },
                     contentAlignment = Alignment.Center,
-                ) { Icon(Lx.ArrowUp, "发送", tint = if (can) s.onAccent else s.ink2, modifier = Modifier.size(20.dp)) }
+                ) { Icon(Lx.ArrowUp, "发送", tint = s.onAccent, modifier = Modifier.size(20.dp)) }
             }
             AnimatedVisibility(planMode, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                 Text("计划模式", style = HqType.Caption, color = s.accent2, modifier = Modifier.padding(start = 36.dp, top = 8.dp))
@@ -432,6 +436,9 @@ private fun rememberStatusRing(nav: NavController, tick: Int): List<RingItem> {
             }.getOrNull()
         }
     }
+    val costToday by produceState<com.omegabot.core.OmegaCost.Sum?>(null, tick / 20) {
+        value = runCatching { com.omegabot.core.OmegaCost.today(ctx) }.getOrNull()
+    }
     val model = remember(tick / 5) {
         runCatching {
             val r = app?.providerRepositoryOrNull
@@ -454,7 +461,7 @@ private fun rememberStatusRing(nav: NavController, tick: Int): List<RingItem> {
         }, if (shizukuOk) 1f else 0.15f, if (shizukuOk) s.ok else s.warn, Lx.KeyRound) { nav.navigate(OmegaRoutes.CONTROL) },
         RingItem("无障碍", if (a11y) "已开启" else "未开启", if (a11y) 1f else 0.15f, if (a11y) s.ok else s.warn, Lx.Accessibility) { nav.navigate(OmegaRoutes.CONTROL) },
         RingItem("主动", if (proactive) "运行中" else "已关闭", if (proactive) 1f else 0.15f, if (proactive) s.ok else s.ink2, Lx.Sparkles) { nav.navigate(OmegaRoutes.PROACTIVE) },
-        RingItem("今日", tokens?.let { fmtTokens(it) } ?: "—", if ((tokens ?: 0) > 0) 1f else 0f, s.accent2, Lx.ChartBar) { nav.navigate(OmegaRoutes.USAGE) },
+        RingItem("今日", (tokens?.let { fmtTokens(it) } ?: "—") + (costToday?.takeIf { it.pricedCalls > 0 }?.let { " · " + it.label() } ?: ""), if ((tokens ?: 0) > 0) 1f else 0f, s.accent2, Lx.ChartBar) { nav.navigate(OmegaRoutes.USAGE) },
     )
 }
 
@@ -808,17 +815,43 @@ private fun MeTab(nav: NavController) {
             HqGroup {
                 HqRow("服务商", "API Key、一键登录", icon = Lx.KeyRound, tint = HqTint.Rust, value = "$providers 个") { nav.navigate(Routes.PROVIDER_LIST) }
                 HqRow("magpie 网关", "本机或 VPS 模型网关", icon = Lx.Waypoints, tint = HqTint.Blue) { nav.navigate(OmegaRoutes.MAGPIE) }
-                HqRow("AI 网关", "账号池健康与修复", icon = Lx.Network, tint = HqTint.Teal, divider = false) { nav.navigate(com.openminis.app.mibot.gateway.GatewayRoutes.GATEWAY) }
+                HqRow("AI 网关", "账号池健康与修复", icon = Lx.Network, tint = HqTint.Teal) { nav.navigate(com.openminis.app.mibot.gateway.GatewayRoutes.GATEWAY) }
+                HqRow("模型组", "别名、出错时换哪个、轮流用", icon = Lx.Layers, tint = HqTint.Blue, divider = false) { nav.navigate(Routes.MODEL_GROUPS) }
             }
         }
         item { HqSection("能力") }
         item {
             HqGroup {
                 HqRow("记忆", "Omega 记住的事，按主题", icon = Lx.Brain, tint = HqTint.Plum) { nav.navigate(OmegaRoutes.MEMORY_TOPICS) }
-                HqRow("技能", null, icon = Lx.Zap, tint = HqTint.Amber) { nav.navigate(Routes.SKILLS) }
-                HqRow("工具服务器（MCP）", null, icon = Lx.Plug, tint = HqTint.Slate) { nav.navigate(Routes.MCP) }
+                HqRow("技能", "教 Omega 做特定的事", icon = Lx.Zap, tint = HqTint.Amber) { nav.navigate(Routes.SKILLS) }
+                HqRow("工具服务器（MCP）", "接入外部工具", icon = Lx.Plug, tint = HqTint.Slate) { nav.navigate(Routes.MCP) }
+                HqRow("工具开关", "浏览器、提问卡片等内置工具", icon = Lx.Wrench, tint = HqTint.Slate) { nav.navigate(Routes.AGENT_TOOLS) }
+                HqRow("伙伴", "子智能体，主 AI 可以把活分给它们", icon = Lx.Bot, tint = HqTint.Plum) { nav.navigate(com.openminis.app.ui.glass.GlassRoutes.BOTS) }
+                HqRow("插件", "给 Omega 加新能力", icon = Lx.Puzzle, tint = HqTint.Plum) { nav.navigate(com.openminis.app.mibot.plugins.PluginRoutes.MARKET) }
                 HqRow("应用接入", "哪些应用允许 Agent 操作", icon = Lx.Apps, tint = HqTint.Green) { nav.navigate(OmegaRoutes.APP_ACCESS) }
                 HqRow("多屏", "后台虚拟屏", icon = Lx.MonitorSmartphone, tint = HqTint.Teal, divider = false) { nav.navigate(OmegaRoutes.DISPLAYS) }
+            }
+        }
+        item { HqSection("语音") }
+        item {
+            HqGroup {
+                HqRow("语音", "本机离线识别和朗读，唤醒词「你好 Omega」", icon = Lx.Mic, tint = HqTint.Rose, divider = false) { nav.navigate(OmegaRoutes.VOICE) }
+            }
+        }
+        item { HqSection("账号") }
+        item {
+            HqGroup {
+                HqRow("账号台账", "AI 服务的登录与密钥", icon = Lx.Wallet, tint = HqTint.Rust) { nav.navigate(com.openminis.app.mibot.vault.VaultRoutes.LIST) }
+                HqRow("邮箱台账", "临时邮箱与验证码", icon = Lx.Mail, tint = HqTint.Blue) { com.openminis.app.mibot.mail.MailRoutes.pendingTab = "全部"; nav.navigate(com.openminis.app.mibot.mail.MailRoutes.LEDGER) }
+                HqRow("AI 邮箱", "能发信的邮箱与发信记录", icon = Lx.Mail, tint = HqTint.Teal, divider = false) { com.openminis.app.mibot.mail.MailRoutes.pendingTab = "AI 邮箱"; nav.navigate(com.openminis.app.mibot.mail.MailRoutes.LEDGER) }
+            }
+        }
+        item { HqSection("手机") }
+        item {
+            HqGroup {
+                HqRow("权限一览", "已授予什么、各自用来做什么", icon = Lx.ShieldCheck, tint = HqTint.Green) { nav.navigate(com.openminis.app.mibot.settings.CapRoutes.PAGE) }
+                HqRow("后台运行", "电池优化与自启动，防止任务被系统暂停", icon = Lx.BatteryFull, tint = HqTint.Amber) { nav.navigate(Routes.BACKGROUND) }
+                HqRow("侧边栏", "从屏幕边缘拉出快捷操作", icon = Lx.PanelBottom, tint = HqTint.Slate, divider = false) { nav.navigate(OmegaRoutes.SIDEBAR) }
             }
         }
         item { HqSection("外观") }
@@ -826,15 +859,34 @@ private fun MeTab(nav: NavController) {
             HqGroup {
                 HqRow("皮肤", null, icon = Lx.Palette, tint = HqTint.Rose, value = skin.name) { nav.navigate(OmegaRoutes.APPEARANCE) }
                 HqRow("底栏样式", null, icon = Lx.PanelBottom, tint = HqTint.Slate, value = bar.label) { nav.navigate(OmegaRoutes.BAR_STYLE) }
+                HqRow("字体、语言与显示", "字号、界面语言、显示密度", icon = Lx.TextFields, tint = HqTint.Slate) { nav.navigate(Routes.APPEARANCE) }
                 HqRow("审美与表达", "Omega 的品味准则", icon = Lx.Brush, tint = HqTint.Plum, divider = false) { nav.navigate(OmegaRoutes.TASTE) }
             }
         }
-        item { HqSection("其他") }
+        item { HqSection("诊断与关于") }
         item {
             HqGroup {
-                HqRow("全部设置", "终端、文件、沙盒、网络、备份…", icon = Lx.Settings, tint = HqTint.Gray) { nav.navigate(Routes.SETTINGS) }
+                HqRow("诊断", "日志、自检与上报", icon = Lx.Troubleshoot, tint = HqTint.Slate) { nav.navigate(com.openminis.app.mibot.settings.DiagnosticsRoutes.DIAGNOSTICS) }
+                HqRow("导出启动记录", "手机助手等的启动日志，发给开发者排查", icon = Lx.Feedback, tint = HqTint.Slate) {
+                    if (!com.omegabot.diag.OmegaDiagLog.export(ctx)) OmegaToast.show("导出失败", OmegaToastData.Tone.BAD)
+                }
+                HqRow("反馈问题", null, icon = Lx.Feedback, tint = HqTint.Gray) { com.openminis.app.ui.glass.ForkBugReport.open(ctx) }
                 HqRow("新手引导", "模型、Shizuku、权限一步步配好", icon = Lx.Footprints, tint = HqTint.Green) { nav.navigate(OmegaRoutes.ONBOARDING) }
-                HqRow("开源许可", "Lucide 图标等第三方组件", icon = Lx.Book, tint = HqTint.Gray, divider = false) { nav.navigate(OmegaRoutes.LICENSES) }
+                HqRow("关于 Omega", "版本与更新", icon = Lx.Info, tint = HqTint.Gray) { nav.navigate(Routes.ABOUT) }
+                HqRow("开源许可", "第三方组件与模型的许可和署名", icon = Lx.Book, tint = HqTint.Gray, divider = false) { nav.navigate(OmegaRoutes.LICENSES) }
+            }
+        }
+        item {
+            HqAdvanced("高级 · 运行环境与网络") {
+                HqGroup {
+                    HqRow("沙箱与运行环境", "Omega 自带的 Linux 环境：装软件、跑脚本、出问题时重置", icon = Lx.Box, tint = HqTint.Slate) { nav.navigate(com.openminis.app.mibot.sandbox.SandboxRoutes.SANDBOX) }
+                    HqRow("终端", "直接在 Linux 环境里输入命令", icon = Lx.SquareTerminal, tint = HqTint.Slate) { nav.navigate(Routes.terminal()) }
+                    HqRow("文件", "浏览 Linux 环境里的文件", icon = Lx.Folder, tint = HqTint.Slate) { com.openminis.app.ui.navigation.openRootfsFiles(ctx, nav) }
+                    HqRow("网络路由", "哪些请求走代理、哪些直连", icon = Lx.Globe, tint = HqTint.Blue) { nav.navigate(Routes.NETWORK) }
+                    HqRow("Tailscale", "把手机接入你自己的私有网络，远程访问电脑或服务器", icon = Lx.Globe, tint = HqTint.Blue) { nav.navigate(Routes.NETWORK_TAILSCALE) }
+                    HqRow("代理", "给模型请求和网页设置代理", icon = Lx.Globe, tint = HqTint.Blue) { nav.navigate(Routes.NETWORK_PROXIES) }
+                    HqRow("存储与备份", "导出、恢复对话和设置；清理空间", icon = Lx.HardDrive, tint = HqTint.Slate, divider = false) { nav.navigate(Routes.BACKUP) }
+                }
             }
         }
     }

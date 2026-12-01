@@ -312,6 +312,11 @@ class MinisApp : Application(), ImageLoaderFactory, WebOwner, MikaHost, com.mibo
     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
     override fun onCreate() {
         super.onCreate()
+        // [omegabot 1.0.4] Plan progress Live Update / ongoing notification.
+        runCatching { com.omegabot.core.OmegaPlanLive.start(this) }
+        // [omega-voice] on-device voice (sherpa-onnx); models download on first use.
+        runCatching { com.omegabot.voice.integration.OmegaVoiceBindings.install(this) }
+        runCatching { com.omegabot.core.OmegaEdgeSidebar.apply(this) }
         // [T-oauth-wait-fgs] Before anything can start an OAuth callback server:
         // gives it a context to keep the process out of the freezer with.
         com.openminis.app.service.OAuthWaitKeepAlive.install(this)

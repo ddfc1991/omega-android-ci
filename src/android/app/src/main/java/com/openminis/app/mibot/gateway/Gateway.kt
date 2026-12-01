@@ -474,7 +474,7 @@ fun GatewayScreen(onBack: () -> Unit, onProvider: (String) -> Unit, onModelGroup
 
         mirrorFor?.let { inst ->
             var text by remember(inst.id) { mutableStateOf(GatewayHealth.mirror(ctx, inst.id).orEmpty()) }
-            androidx.compose.material3.AlertDialog(
+            com.omegabot.ui.hqcompat.AlertDialog(
                 onDismissRequest = { mirrorFor = null },
                 title = { androidx.compose.material3.Text(t("备用地址（镜像 / 反代）", "Fallback URL (mirror / reverse proxy)")) },
                 text = {
@@ -489,12 +489,12 @@ fun GatewayScreen(onBack: () -> Unit, onProvider: (String) -> Unit, onModelGroup
                     }
                 },
                 confirmButton = {
-                    androidx.compose.material3.TextButton(onClick = { GatewayHealth.setMirror(ctx, inst.id, text); mirrorFor = null }) {
+                    com.omegabot.ui.hqcompat.TextButton(onClick = { GatewayHealth.setMirror(ctx, inst.id, text); mirrorFor = null }) {
                         androidx.compose.material3.Text(t("保存", "Save"))
                     }
                 },
                 dismissButton = {
-                    androidx.compose.material3.TextButton(onClick = { GatewayHealth.setMirror(ctx, inst.id, null); mirrorFor = null }) {
+                    com.omegabot.ui.hqcompat.TextButton(onClick = { GatewayHealth.setMirror(ctx, inst.id, null); mirrorFor = null }) {
                         androidx.compose.material3.Text(t("清除", "Clear"))
                     }
                 },

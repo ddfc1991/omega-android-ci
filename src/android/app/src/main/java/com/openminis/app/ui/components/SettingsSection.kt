@@ -14,6 +14,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.openminis.app.i18n.uppercaseForDisplay
 
@@ -33,27 +35,17 @@ fun SettingsSection(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val mibotUi = com.openminis.app.ui.theme.LocalMibotActive.current
-    Column(modifier = modifier.fillMaxWidth().padding(horizontal = if (mibotUi) 14.dp else 16.dp)) {
-        Text(
-            text = if (mibotUi) title else title.uppercaseForDisplay(),
-            style = if (mibotUi) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelSmall,
-            color = if (mibotUi) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = if (mibotUi) 12.dp else 4.dp, vertical = 8.dp),
-        )
-        Surface(
-            shape = if (mibotUi) com.openminis.app.mibot.design.MibotRadius.CardShape else RoundedCornerShape(16.dp),
-            // [fork/frost] Mibot: frosted glass instead of a 0.72 flat fill.
-            color = if (mibotUi) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surface,
-            border = null,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            tonalElevation = 0.dp,
-            modifier = Modifier.fillMaxWidth()
-                .then(if (mibotUi) Modifier.frosted(com.openminis.app.mibot.design.MibotRadius.CardShape) else Modifier),
+    // [omegabot 1.0.4] HqKit section + soft group (no frost, no border).
+    val skin = com.omegabot.ui.LocalOmegaSkin.current
+    Column(modifier = modifier.fillMaxWidth()) {
+        com.omegabot.ui.HqSection(title)
+        Column(
+            Modifier.padding(horizontal = com.omegabot.ui.Hq.Gutter).fillMaxWidth()
+                .clip(com.omegabot.ui.Hq.GroupShape).background(com.omegabot.ui.hqFill(skin)),
         ) {
-            Column(content = content)
+            androidx.compose.runtime.CompositionLocalProvider(com.omegabot.ui.hqcompat.LocalHqNested provides true) { content() }
         }
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(8.dp))
     }
 }
 
@@ -64,9 +56,5 @@ fun SettingsSection(
  */
 @Composable
 fun SettingsRowDivider(modifier: Modifier = Modifier) {
-    HorizontalDivider(
-        modifier = modifier.padding(horizontal = 16.dp),
-        thickness = 0.5.dp,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-    )
+    com.omegabot.ui.HqDivider()
 }

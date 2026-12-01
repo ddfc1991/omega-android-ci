@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# OmegaBot emulator smoke test (1.0.3).
+# OmegaBot emulator smoke test (1.0.4).
 # Usage: smoke-omega.sh <apk> <outdir>
 #
 # Checks (any failure exits non-zero):
@@ -41,6 +41,9 @@ finish() {
   if grep -rl "Free AI ▾" "$OUT/xml" > "$OUT/freeai-hits.txt" 2>/dev/null; then
     note "FAIL 'Free AI ▾' in window dump: $(tr '\n' ' ' < "$OUT/freeai-hits.txt")"; result=1
   fi
+  if ! python3 "$HERE/en_subtitles.py" "$OUT/xml" 4x-plugins 01-helper-poll > "$OUT/english-hits.txt" 2>&1; then
+    note "FAIL English-only subtitles/labels in window dumps:"; cat "$OUT/english-hits.txt" | tee -a "$RES"; result=1
+  else note "PASS no English-only subtitles in window dumps"; fi
   [ "$fail" -ne 0 ] && result=1
   if [ "$result" -ne 0 ]; then
     adb shell dumpsys activity activities > "$OUT/activities.txt" 2>&1 || true
@@ -92,6 +95,17 @@ no_tabbar() {
   done
   if [ "$hits" -ge 2 ]; then bad "$1: chat shows the bottom tab bar"; else note "PASS $1: no tab bar inside chat"; fi
 }
+
+# Scroll the current page to its end (several flings), one screenshot at the bottom.
+WM_H=0
+scroll_end() {
+  [ "$WM_H" -gt 0 ] || WM_H=$(adb shell wm size | sed -n 's/.*x\([0-9]*\).*/\1/p' | tail -1 | tr -d '\r')
+  [ -n "$WM_H" ] && [ "$WM_H" -gt 0 ] || WM_H=1920
+  for k in 1 2 3 4 5 6 7 8; do adb shell input swipe 540 $((WM_H*3/4)) 540 $((WM_H/5)) 220; sleep 0.4; done
+  shot "$1" 2
+}
+# Page: route, top screenshot, then (optional) scrolled-to-end screenshot.
+page() { route "$2"; shot "$1" "${4:-3}"; [ "${3:-}" = "long" ] && scroll_end "$1-end"; home; }
 
 adb shell getprop ro.product.cpu.abilist | tee "$OUT/abilist.txt"
 SDK=$(adb shell getprop ro.build.version.sdk | tr -d '\r'); note "emulator SDK $SDK"
@@ -162,6 +176,20 @@ if tap bottom "会话"; then
     has 07-sessions-internal "每小时检查快递" && note "PASS 内部运行 lists the scheduled job" || bad "内部运行: scheduled job missing"
     tap text "全部" >/dev/null
   fi
+  # 4c) open a plan card → its plan page → one step's own session (a chat, no tab bar).
+  sleep 1
+  if tap contains "整理本周的快递和账单"; then
+    shot 08-plan-card 3
+    if has 08-plan-card "查看淘宝待收货"; then note "PASS plan card opens the plan with its steps"; else bad "plan card: steps not shown"; fi
+    if tap contains "查看淘宝待收货"; then
+      sleep 1; has 08-plan-card "查看淘宝待收货" && dump 08b-plan-after-tap
+      if has 08b-plan-after-tap "打开对话" ; then tap contains "打开对话" >/dev/null; fi
+      shot 09-plan-step-session 4
+      if has 09-plan-step-session "3 个包裹在途" || has 09-plan-step-session "查看淘宝待收货"; then note "PASS step opens its session"; else bad "plan step: its session did not open"; fi
+      no_tabbar 09-plan-step-session
+    else bad "plan step row not found"; fi
+    adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
+  else bad "plan card not found in 会话"; fi
 else bad "bottom tab 会话 not found (seed)"; fi
 tap bottom "首页" >/dev/null; sleep 1
 
@@ -187,13 +215,18 @@ adb shell input keyevent KEYCODE_BACK; sleep 1; home
 route providers; shot 30-providers 4
 route control; shot 31-control 4
 has 31-control "Shizuku" && has 31-control "使用情况访问" && note "PASS 控制与授权 lists per-item permissions" || bad "控制与授权 rows missing"
+scroll_end 31-control-end
 route activity; shot 32-activity 3
 route router; shot 33-router 3
 route usage; shot 34-usage 4
+scroll_end 34-usage-cost-end
+has 34-usage-cost-end "价格" || has 34-usage "费用" || has 34-usage-end "费用" && note "PASS 用量 shows cost / price rows" || note "WARN cost rows not seen on 用量"
 route bars; shot 35-bar-style 3
 route appearance; shot 36-appearance 3
 route settings; shot 36b-settings-me 3
 has 36b-settings-me "控制与授权" && note "PASS 设置 (我 tab) opens" || bad "设置 (我 tab) not shown"
+scroll_end 36c-settings-me-end
+has 36c-settings-me-end "欢迎使用 Mibot" && bad "我 tab: 欢迎使用 Mibot"
 home
 route apps; shot 37-app-picker 6
 has 37-app-picker "选择应用" && note "PASS app picker opens with search" || bad "app picker not found"
@@ -201,6 +234,87 @@ adb shell input keyevent KEYCODE_BACK; sleep 1; home
 omega --ez omega_handoff true; shot 38-handoff 3
 has 38-handoff "继续" && note "PASS handoff sheet shows 继续" || bad "handoff sheet not shown"
 adb shell input keyevent KEYCODE_BACK; sleep 1
+
+# 7b) Every page reachable from 我 (unified in 1.0.4): top + end of each.
+page 40-voice omega_voice_settings long
+has 40-voice "MeloTTS" && note "PASS voice settings lists MeloTTS" || bad "voice settings: MeloTTS row missing"
+has 40-voice "云" && note "INFO voice page mentions 云 (check it is only the 'all local' note)"
+page 41-sidebar-settings omega_sidebar long
+page 42-providers-add add_provider
+page 43-model-groups model_groups
+page 44-agent-loop agent_loop_models
+page 45-skills skills long
+page 46-skills-browser minis_skills_browser
+page 47-memory memory long
+page 48-mcp mcp
+page 49-soul soul long
+page 50-sub-agents sub_agents
+page 51-agents agents long
+page 52-agent-tools agent_tools long
+page 53-bots glass_bots long
+has 53-bots "伙伴" && note "PASS 伙伴 page" || bad "伙伴 page title missing"
+page 4x-plugins mibot_plugins long 8
+page 54-gateway mibot_gateway long
+page 55-vault mibot_vault
+page 56-mail mibot_mail
+page 57-capabilities mibot_capabilities long
+page 58-background background long
+page 59-appearance-more appearance long
+page 60-diagnostics mibot_diagnostics long
+page 61-sandbox mibot_sandbox long
+page 62-network network long
+page 63-tailscale network_tailscale
+page 64-proxies network_proxies
+page 65-backup backup long
+page 66-storage storage long
+page 67-scheduled scheduled_tasks
+page 68-permissions permissions long
+page 69-shizuku shizuku long
+page 70-system-perms system_permissions long
+page 71-usage-stats usage_stats long
+page 72-about about long
+page 73-logs logs
+page 74-env env_vars
+page 75-dns container_dns
+page 76-rootfs rootfs_management long
+page 77-proactive omega_proactive long
+page 78-magpie omega_magpie long
+page 79-taste omega_taste long
+page 80-app-access omega_app_access long
+page 81-memory-topics omega_memory_topics
+page 82-licenses omega_licenses long
+page 83-accounts mikova_accounts
+page 84-selfhost mikova_selfhost long
+page 85-wechat mibot_wechat
+page 86-wallet mibot_wallet
+page 87-displays omega_displays
+page 88-plan-new "omega_plan?goal=&id=" long
+
+# 7c) Home mic entry + voice sheet.
+home; shot 90-home-mic 2
+if tap desc "语音" || tap desc "语音对话" || tap contains "语音"; then shot 91-voice-sheet 3; else note "WARN home mic button not found by desc 语音"; omega --ez omega_voice true; shot 91-voice-sheet 3; fi
+has 91-voice-sheet "下载" || has 91-voice-sheet "语音" && note "PASS voice sheet opens" || bad "voice sheet not shown"
+adb shell input keyevent KEYCODE_BACK; sleep 1; home
+
+# 7d) Edge sidebar (overlay; debug intent) with overlay permission granted.
+adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow || true
+omega --ez omega_sidebar true; shot 92-sidebar-open 3
+adb shell input keyevent KEYCODE_HOME; sleep 2
+omega --ez omega_sidebar true; sleep 1; adb exec-out screencap -p > "$OUT/93-sidebar-over-launcher.png"; note "SHOT 93-sidebar-over-launcher"
+dump 93-sidebar-over-launcher
+has 93-sidebar-over-launcher "新会话" || has 93-sidebar-over-launcher "Omega" && note "PASS edge sidebar panel shows" || bad "edge sidebar panel not found in window dump"
+omega --ez omega_sidebar_close true; sleep 1
+front || { launch; sleep 6; }
+
+# 7e) Live Update / ongoing plan notification.
+omega --ez omega_seed_running true; sleep 5
+adb shell cmd statusbar expand-notifications || true; sleep 3
+adb exec-out screencap -p > "$OUT/94-live-update-notification.png"; note "SHOT 94-live-update-notification"
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > "$OUT/xml/94-live-update-notification.xml" 2>/dev/null || true
+has 94-live-update-notification "比较三家外卖的满减" && note "PASS plan progress notification shows" || bad "plan progress notification not found"
+adb shell cmd statusbar collapse || true; sleep 1
+front || { launch; sleep 6; }
+route "omega_live?id="; shot 95-live-view 3; home
 
 # 8) Best effort: start the helper from "a computer" (adb shell, uid 2000) on API >= 31.
 if [ "${SDK:-0}" -ge 31 ]; then

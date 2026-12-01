@@ -51,7 +51,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.openminis.app.MinisApp
-import com.openminis.app.mibot.settings.MibotSettingsActions
 import com.openminis.app.offload.OffloadPermissionManager
 import com.openminis.app.offload.ShizukuManager
 import com.openminis.app.ui.navigation.Routes
@@ -374,83 +373,6 @@ fun OmegaOnboardingScreen(nav: NavController) {
             Box(Modifier.padding(horizontal = 16.dp, vertical = 20.dp)) {
                 GradientButton(if (doneCount == steps.size) "进入 Omega" else "先用着，稍后再配", Modifier.fillMaxWidth()) { finish() }
             }
-        }
-    }
-}
-
-// ───────────────────────── settings (Omega styled) ─────────────────────────
-
-/**
- * [omegabot 1.0.1] Replaces mibot's 4-column icon grid: big title is the page
- * header, then grouped borderless rows. Every real entry of the old page is here.
- */
-@Composable
-fun OmegaSettingsScreen(a: MibotSettingsActions, onBack: () -> Unit, onControl: () -> Unit, onMagpie: () -> Unit) {
-    val ctx = LocalContext.current
-    val app = ctx.applicationContext as? MinisApp
-    val providers = remember { runCatching { app?.providerRepositoryOrNull?.instances?.size ?: 0 }.getOrDefault(0) }
-    val autonomy by com.omegabot.core.OmegaControl.autonomyFlow.collectAsState()
-    val modules = remember { runCatching { com.openminis.app.mibot.module.ModuleRegistry.all().filter { it.showInGrid } }.getOrDefault(emptyList()) }
-    val groups: List<Pair<String, List<OmegaRowSpec>>> = listOf(
-        "模型" to listOf(
-            OmegaRowSpec("服务商", "API Key、一键登录、免费可用", trailing = "$providers 个", onClick = a.providers),
-            OmegaRowSpec("magpie 网关", "本机或 VPS 模型网关", onClick = onMagpie),
-            OmegaRowSpec("AI 网关", "账号池、故障切换、健康检查", onClick = a.gateway),
-            OmegaRowSpec("模型组", "别名、回退与负载均衡", onClick = a.modelGroups),
-        ),
-        "Omega" to listOf(
-            OmegaRowSpec("自治等级与确认", trailing = listOf("建议", "半自动", "全自动")[autonomy.coerceIn(0, 2)], onClick = onControl),
-        ),
-        "账号" to listOf(
-            OmegaRowSpec("账号台账", "AI 服务、登录与密钥", onClick = a.vault),
-            OmegaRowSpec("邮箱台账", "临时邮箱与验证码", onClick = a.mail),
-            OmegaRowSpec("AI 邮箱", "能发信的邮箱与发信记录", onClick = a.aiMail),
-        ),
-        "伙伴与能力" to (listOf(
-            OmegaRowSpec("伙伴与子代理", onClick = a.bots),
-            OmegaRowSpec("人格", onClick = a.soul),
-            OmegaRowSpec("技能", onClick = a.skills),
-            OmegaRowSpec("记忆", onClick = a.memory),
-            OmegaRowSpec("工具服务器（MCP）", onClick = a.mcp),
-            OmegaRowSpec("工具开关", "浏览器、提问卡片等", onClick = a.tools),
-            OmegaRowSpec("定时任务", onClick = a.scheduled),
-            OmegaRowSpec("插件市场", onClick = a.plugins),
-        ) + modules.map { m -> OmegaRowSpec(m.name, onClick = { a.module(m.id) }) }),
-        "手机" to listOf(
-            OmegaRowSpec("权限", "手机控制、隐私数据：每一项单独授予并显示结果", onClick = onControl),
-            OmegaRowSpec("权限与自动化", "已授予什么、各自用来做什么", onClick = a.capabilities),
-            OmegaRowSpec("后台操控与虚拟屏", "任务在后台虚拟屏里跑，不占你的主屏", onClick = a.virtualDisplay),
-            OmegaRowSpec("后台运行", "电池优化与自启动，防止任务被系统暂停", onClick = a.background),
-        ),
-        "外观" to listOf(
-            OmegaRowSpec("背景与主题", "皮肤、背景照片", onClick = a.backdrop),
-            OmegaRowSpec("字体、语言与显示", "字号、界面语言、显示密度", onClick = a.appearance),
-        ),
-        "诊断与关于" to listOf(
-            OmegaRowSpec("诊断", "日志、测试与上报", onClick = a.diagnostics),
-            OmegaRowSpec("诊断日志", "导出手机助手等启动记录", onClick = {
-                if (!com.omegabot.diag.OmegaDiagLog.export(ctx)) OmegaToast.show("导出失败", OmegaToastData.Tone.BAD)
-            }),
-            OmegaRowSpec("反馈问题", onClick = a.reportBug),
-            OmegaRowSpec("关于 Omega", "版本、更新与开源许可", onClick = a.about),
-        ),
-    )
-    val advanced = listOf(
-        OmegaRowSpec("沙箱与运行环境", "Omega 自带的 Linux 环境：装软件、跑脚本、出问题时重置", onClick = a.sandbox),
-        OmegaRowSpec("终端", "直接在 Linux 环境里输入命令", onClick = a.terminal),
-        OmegaRowSpec("文件", "浏览 Linux 环境里的文件", onClick = a.files),
-        OmegaRowSpec("网络路由", "哪些请求走代理、哪些直连", onClick = a.network),
-        OmegaRowSpec("Tailscale", "把手机接入你自己的私有网络，远程访问电脑或服务器", onClick = a.tailscale),
-        OmegaRowSpec("代理", "给模型请求和网页设置代理", onClick = a.proxies),
-        OmegaRowSpec("存储与备份", "导出、恢复对话和设置；清理空间", onClick = a.backup),
-    )
-    OmegaPage("设置", onBack) {
-        groups.forEach { (g, rows) ->
-            item(key = "h$g") { HqSection(g) }
-            item(key = "g$g") { OmegaRowGroup(rows) }
-        }
-        item(key = "adv") {
-            HqAdvanced("高级 · 运行环境与网络") { OmegaRowGroup(advanced) }
         }
     }
 }

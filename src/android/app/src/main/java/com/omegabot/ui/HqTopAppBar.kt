@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
@@ -20,6 +21,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -42,10 +44,23 @@ fun HqTopAppBar(
     scrollBehavior: TopAppBarScrollBehavior? = null,
 ) {
     val s = LocalOmegaSkin.current
+    // [omegabot 1.0.4] Same geometry as HqTopBar: 42dp back circle, centred glass pill title.
     CompositionLocalProvider(LocalContentColor provides s.ink) {
         Box(modifier.fillMaxWidth().background(s.bg).statusBarsPadding().padding(horizontal = Hq.Gutter, vertical = 6.dp).height(46.dp)) {
-            Box(Modifier.align(Alignment.CenterStart).clip(CircleShape).background(hqFill2(s))) { navigationIcon() }
-            Box(Modifier.align(Alignment.Center).padding(horizontal = 60.dp)) { ProvideTextStyle(HqType.Nav.copy(color = s.ink)) { title() } }
+            val circle = hqFill2(s).copy(alpha = if (s.dark) 0.92f else 1f)
+            // The back circle is drawn only when the caller actually put something in the slot.
+            androidx.compose.ui.layout.Layout(
+                content = { navigationIcon() },
+                modifier = Modifier.align(Alignment.CenterStart).drawBehind { if (size.width > 0f) drawCircle(circle) },
+            ) { ms, _ ->
+                val ps = ms.map { it.measure(androidx.compose.ui.unit.Constraints()) }
+                if (ps.isEmpty() || ps.all { it.width == 0 }) layout(0, 0) {}
+                else { val d = 42.dp.roundToPx(); layout(d, d) { ps.forEach { it.place((d - it.width) / 2, (d - it.height) / 2) } } }
+            }
+            Box(
+                Modifier.align(Alignment.Center).padding(horizontal = 56.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(23.dp))
+                    .background(hqFill2(s).copy(alpha = if (s.dark) 0.92f else 1f)).padding(horizontal = 16.dp, vertical = 6.dp),
+            ) { ProvideTextStyle(HqType.Nav.copy(color = s.ink)) { title() } }
             Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) { actions() }
         }
     }

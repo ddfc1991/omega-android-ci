@@ -198,7 +198,9 @@ fun HqSection(text: String, modifier: Modifier = Modifier, action: String? = nul
 @Composable
 fun HqGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val s = LocalOmegaSkin.current
-    Column(modifier.padding(horizontal = Hq.Gutter).fillMaxWidth().clip(Hq.GroupShape).background(hqFill(s)), content = content)
+    Column(modifier.padding(horizontal = Hq.Gutter).fillMaxWidth().clip(Hq.GroupShape).background(hqFill(s))) {
+        CompositionLocalProvider(com.omegabot.ui.hqcompat.LocalHqNested provides true) { content() }
+    }
 }
 
 /** Muted category tints for icon tiles (not rainbow). */

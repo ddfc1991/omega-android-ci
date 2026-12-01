@@ -239,6 +239,10 @@ fun OmegaLiveScreen(nav: NavController, planId: String?, onBack: () -> Unit) {
         }
     }
     val usage by produceState(0L to (null as String?), now / 5000, sessionsOfPlan) { value = withContext(Dispatchers.IO) { tokensFor(ctx, stepSessions + sessionsOfPlan, plan.createdAt - 60_000) } }
+    val pv by com.omegabot.core.OmegaCost.version.collectAsState()
+    val planCost by produceState<com.omegabot.core.OmegaCost.Sum?>(null, now / 5000, sessionsOfPlan, pv) {
+        value = com.omegabot.core.OmegaCost.forSession(ctx, stepSessions + sessionsOfPlan, plan.createdAt - 60_000)
+    }
     val screen = cur?.let { st -> screens.firstOrNull { it.ordinal == st.display } } ?: screens.firstOrNull()
     val frame = screen?.frames?.collectAsState()?.value
 
@@ -252,13 +256,21 @@ fun OmegaLiveScreen(nav: NavController, planId: String?, onBack: () -> Unit) {
                 Text(cur?.title ?: plan.goal, style = HqType.Title, color = s.ink)
                 if (!cur?.detail.isNullOrBlank()) Text(cur!!.detail, style = HqType.Sub, color = s.ink2, modifier = Modifier.padding(top = 2.dp))
                 Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     LiveStat("用时", elapsed(endedAt - startedAt))
                     LiveStat("进度", "$done/${plan.steps.size}")
                     LiveStat("用量", if (usage.first > 0) fmtTokens(usage.first) else "—")
+                    LiveStat("花费", planCost?.takeIf { it.pricedCalls > 0 }?.label() ?: "—")
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("模型：${usage.second ?: "尚未回复"} · 费用：服务商未提供价格，暂不计算", style = HqType.Caption, color = s.ink2)
+                val pc = planCost
+                val costNote = when {
+                    pc == null || (pc.pricedCalls == 0 && pc.unpricedCalls == 0) -> "还没有调用"
+                    pc.pricedCalls == 0 -> "这个模型没有价格（路由 › 高级 可填写）"
+                    pc.unpricedCalls > 0 -> "${pc.unpricedCalls} 次调用没有价格，未计入"
+                    else -> "按真实 token 数计算"
+                }
+                Text("模型：${usage.second ?: "尚未回复"} · 花费：$costNote", style = HqType.Caption, color = s.ink2)
             }
         }
         item { HqSection(if (screen != null) "虚拟屏 ${screen.ordinal} · 实时画面" else "虚拟屏") }
@@ -338,6 +350,8 @@ fun OmegaRouterScreen(nav: NavController, onBack: () -> Unit) {
     val members = remember(tick) { OmegaRouter.members(ctx) }
     val all = remember(tick) { OmegaRouter.allTextEntries(ctx) }
     var ruleFor by remember { mutableStateOf<OmegaRouter.TaskType?>(null) }
+    var priceFor by remember { mutableStateOf<Pair<String, String>?>(null) }
+    LaunchedEffect(Unit) { com.omegabot.core.OmegaCost.init(ctx) }
     val hm = remember { SimpleDateFormat("HH:mm", Locale.CHINA) }
     val latencyByModel = decisions.filter { it.latencyMs != null }.groupBy { it.fellBackTo ?: it.model }.mapValues { (_, v) -> v.mapNotNull { it.latencyMs }.average().toLong() }
     val failures = decisions.filter { it.fellBackTo != null }.take(6)
@@ -432,9 +446,28 @@ fun OmegaRouterScreen(nav: NavController, onBack: () -> Unit) {
                         OmegaRouter.setLongThreshold(ctx, if (cur >= 128_000) 32_000 else cur * 2); tick++
                     }
                 }
+                HqSection("模型价格")
+                Text("用来算真实花费：每条消息记下的 token 数 × 这里的单价。网关或服务商公开了价格就直接读；没有的，在这里按「每百万 token」填。没价格的模型不算钱，也不会当成免费。",
+                    style = HqType.Caption, color = s.ink2, modifier = Modifier.padding(start = Hq.Page + 4.dp, end = Hq.Page, bottom = 8.dp))
+                val pv by com.omegabot.core.OmegaCost.version.collectAsState()
+                var fetching by remember { mutableStateOf(false) }
+                val scope = rememberCoroutineScope()
+                HqGroup {
+                    HqRow("从网关读取价格", remember(pv) { com.omegabot.core.OmegaCost.lastFetchNote } ?: "读 magpie 等服务商 /v1/models 里的价格字段",
+                        icon = Lx.Waypoints, tint = HqTint.Blue, value = if (fetching) "读取中…" else null, divider = all.isNotEmpty()) {
+                        if (!fetching) { fetching = true; scope.launch { val n = com.omegabot.core.OmegaCost.refresh(ctx); fetching = false
+                            OmegaToast.show(if (n > 0) "读到 $n 个模型的价格" else "服务商没有返回价格，可以手动填写", if (n > 0) OmegaToastData.Tone.OK else OmegaToastData.Tone.NEUTRAL) } }
+                    }
+                    all.forEachIndexed { i, e ->
+                        val pr = remember(pv, e.id) { com.omegabot.core.OmegaCost.priceFor(ctx, e.model.id) }
+                        HqRow(e.model.displayName, pr?.let { "来源：${it.source}" }, value = pr?.let { "${it.cur.sign}${com.omegabot.core.OmegaCost.fmt(it.input)} / ${it.cur.sign}${com.omegabot.core.OmegaCost.fmt(it.output)}" } ?: "未设置",
+                            divider = i < all.lastIndex) { priceFor = e.model.id to e.model.displayName }
+                    }
+                }
             }
         }
     }
+    priceFor?.let { (id, name) -> OmegaPriceSheet(id, name) { priceFor = null } }
     ruleFor?.let { t ->
         HqSheet(onDismiss = { ruleFor = null }, title = t.label) {
             Text(t.hint, style = HqType.Sub, color = s.ink2, modifier = Modifier.padding(horizontal = Hq.Page, vertical = 4.dp))
@@ -528,6 +561,11 @@ fun OmegaUsageScreen(nav: NavController, onBack: () -> Unit) {
             }.getOrNull()
         }
     }
+    val pv by com.omegabot.core.OmegaCost.version.collectAsState()
+    val cost by produceState<com.omegabot.core.OmegaCost.Bucketed?>(null, range, pv) {
+        val since = com.openminis.app.usage.UsageReportLoader.sinceMs(com.openminis.app.usage.UsageQuery(range, java.time.ZoneId.systemDefault(), System.currentTimeMillis()))
+        value = com.omegabot.core.OmegaCost.compute(ctx, since, hourly = range == com.openminis.app.usage.UsageRange.TODAY)
+    }
     HqPage("用量", onBack, trailing = { HqCircle(Lx.Settings, "详细统计") { nav.navigate(Routes.USAGE_STATS) } }) {
         item {
             Row(Modifier.padding(horizontal = Hq.Gutter, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -540,13 +578,24 @@ fun OmegaUsageScreen(nav: NavController, onBack: () -> Unit) {
         if (r == null) { item { HqSkeletonList(4) }; return@HqPage }
         if (r.totals.tokens.total == 0L) { item { OmegaEmptyState("这段时间没有用量", "和 Omega 对话或执行任务后，每天、每个模型用了多少 token 会显示在这里。", null) }; return@HqPage }
         item {
-            Row(Modifier.padding(horizontal = Hq.Gutter, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Hq.Gutter, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 LiveStat("合计", fmtTokens(r.totals.tokens.total))
                 LiveStat("输入", fmtTokens(r.totals.tokens.inputInclCache))
                 LiveStat("输出", fmtTokens(r.totals.tokens.output))
+                LiveStat("花费", cost?.total?.takeIf { it.pricedCalls > 0 }?.label() ?: "—")
             }
         }
-        item { Text("费用：服务商没有提供价格，Omega 不估算金额，只统计 token。", style = HqType.Caption, color = s.ink2, modifier = Modifier.padding(horizontal = Hq.Page + 4.dp, vertical = 4.dp)) }
+        item {
+            val c = cost?.total
+            val note = when {
+                c == null -> "正在计算花费…"
+                c.pricedCalls == 0 -> "还没有模型价格，所以不显示花费。去 路由 › 高级 › 模型价格 读取网关价格或自己填写。"
+                c.unpricedCalls > 0 -> "花费按 token 数 × 单价计算；有 ${c.unpricedCalls} 次调用（${c.unpricedModels.take(3).joinToString("、")}${if (c.unpricedModels.size > 3) " 等" else ""}）没有价格，没算进去。"
+                else -> "花费按每次调用的真实 token 数 × 单价计算。"
+            }
+            Text(note, style = HqType.Caption, color = s.ink2, modifier = Modifier.padding(horizontal = Hq.Page + 4.dp, vertical = 4.dp)
+                .then(if (c != null && (c.pricedCalls == 0 || c.unpricedCalls > 0)) Modifier.pressable { nav.navigate(OmegaRoutes.ROUTER) } else Modifier))
+        }
         item { HqSection("按${if (range == com.openminis.app.usage.UsageRange.TODAY) "小时" else "天"}") }
         item {
             val series = r.series
@@ -571,6 +620,33 @@ fun OmegaUsageScreen(nav: NavController, onBack: () -> Unit) {
                 }
             }
         }
+        cost?.takeIf { it.total.pricedCalls > 0 }?.let { cb ->
+            val cur = cb.total.byCur.maxByOrNull { it.value }?.key ?: com.omegabot.core.OmegaCost.Cur.USD
+            item { HqSection("花费（${cur.label}）") }
+            item {
+                val pts = cb.perBucket.map { it.first to (it.second[cur] ?: 0.0) }
+                val max = (pts.maxOfOrNull { it.second } ?: 0.0).coerceAtLeast(1e-9)
+                val bar = s.ok
+                Column(Modifier.padding(horizontal = Hq.Gutter).fillMaxWidth().clip(Hq.CardShape).background(hqFill(s)).padding(14.dp)) {
+                    Canvas(Modifier.fillMaxWidth().height(110.dp)) {
+                        val n = pts.size.coerceAtLeast(1)
+                        val gap = 4.dp.toPx()
+                        val w = ((size.width - gap * (n - 1)) / n).coerceAtMost(28.dp.toPx())
+                        pts.forEachIndexed { i, (_, v) ->
+                            val h = size.height * (v / max).toFloat()
+                            drawRoundRect(bar, topLeft = Offset(i * (w + gap), size.height - h), size = androidx.compose.ui.geometry.Size(w, h.coerceAtLeast(if (v > 0) 2f else 0f)),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(w / 3, w / 3))
+                        }
+                    }
+                    val fmt = SimpleDateFormat(if (range == com.openminis.app.usage.UsageRange.TODAY) "HH:00" else "M/d", Locale.CHINA)
+                    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        pts.firstOrNull()?.let { Text(fmt.format(Date(it.first)), style = HqType.Caption, color = s.ink2) }
+                        Text("最高 ${cur.sign}${com.omegabot.core.OmegaCost.fmt(max)}", style = HqType.Caption, color = s.ink2)
+                        pts.lastOrNull()?.let { Text(fmt.format(Date(it.first)), style = HqType.Caption, color = s.ink2) }
+                    }
+                }
+            }
+        }
         item { HqSection("按模型") }
         item {
             val groups = r.groups.sortedByDescending { it.tokens.total }.take(10)
@@ -580,7 +656,10 @@ fun OmegaUsageScreen(nav: NavController, onBack: () -> Unit) {
                     Column(Modifier.padding(horizontal = Hq.Gutter, vertical = 10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(g.label ?: g.key.ifBlank { "未知模型" }, style = HqType.Row, color = s.ink, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(fmtTokens(g.tokens.total), style = HqType.Sub, color = s.ink2)
+                            val gc = cost?.perModel?.let { pm -> (g.rawIds.ifEmpty { listOf(g.key) }).mapNotNull { pm[it] } }
+                            val money = gc?.flatMap { it.byCur.entries }?.groupBy({ it.key }, { it.value })?.mapValues { it.value.sum() }
+                            val moneyLabel = money?.takeIf { it.isNotEmpty() }?.entries?.joinToString(" + ") { (c, v) -> c.sign + com.omegabot.core.OmegaCost.fmt(v) }
+                            Text(fmtTokens(g.tokens.total) + (moneyLabel?.let { " · $it" } ?: ""), style = HqType.Sub, color = s.ink2)
                         }
                         Spacer(Modifier.height(6.dp))
                         Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(s.ink2.copy(alpha = 0.15f))) {
@@ -662,6 +741,43 @@ fun OmegaLicensesScreen(onBack: () -> Unit) {
         item { Text("Omega 用到的第三方组件和它们的许可。", style = HqType.Sub, color = s.ink2, modifier = Modifier.padding(horizontal = Hq.Page + 4.dp, vertical = 6.dp)) }
         item {
             Text(text.ifBlank { "（许可文件缺失）" }, style = HqType.Mono.copy(color = s.ink), modifier = Modifier.padding(horizontal = Hq.Gutter).fillMaxWidth().clip(Hq.CardShape).background(hqFill(s)).padding(14.dp))
+        }
+    }
+}
+
+
+/** [omegabot 1.0.4] Per-model price, typed by the user (per million tokens). */
+@Composable
+fun OmegaPriceSheet(modelId: String, name: String, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val s = LocalOmegaSkin.current
+    val mine = remember { com.omegabot.core.OmegaCost.userPrices(ctx)[modelId] }
+    val fetched = remember { com.omegabot.core.OmegaCost.priceFor(ctx, modelId)?.takeIf { mine == null } }
+    var cur by remember { mutableStateOf(mine?.cur ?: com.omegabot.core.OmegaCost.Cur.CNY) }
+    fun d(v: Double?) = v?.let { com.omegabot.core.OmegaCost.fmt(it) }.orEmpty()
+    var inP by remember { mutableStateOf(d(mine?.input)) }
+    var outP by remember { mutableStateOf(d(mine?.output)) }
+    var crP by remember { mutableStateOf(d(mine?.cacheRead)) }
+    HqSheet(onDismiss = onDismiss, title = name) {
+        if (fetched != null) Text("现在用的是 ${fetched.source} 公开的价格（${fetched.cur.sign}${d(fetched.input)} 输入 / ${fetched.cur.sign}${d(fetched.output)} 输出，每百万 token）。在下面填写会覆盖它。",
+            style = HqType.Sub, color = s.ink2, modifier = Modifier.padding(horizontal = Hq.Page, vertical = 4.dp))
+        Row(Modifier.padding(horizontal = Hq.Page, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            com.omegabot.core.OmegaCost.Cur.entries.forEach { c -> HqChip(c.label, cur == c) { cur = c } }
+        }
+        HqField("输入，每百万 token", inP, { inP = it.filter { ch -> ch.isDigit() || ch == '.' } })
+        HqField("输出，每百万 token", outP, { outP = it.filter { ch -> ch.isDigit() || ch == '.' } })
+        HqField("缓存命中的输入（可不填，不填按输入价算）", crP, { crP = it.filter { ch -> ch.isDigit() || ch == '.' } })
+        val inV = inP.toDoubleOrNull(); val outV = outP.toDoubleOrNull()
+        Row(Modifier.fillMaxWidth().padding(horizontal = Hq.Page, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (mine != null) HqButton("清除", Modifier.weight(1f), kind = HqButtonKind.DANGER) {
+                com.omegabot.core.OmegaCost.setUserPrice(ctx, modelId, null)
+                OmegaToast.undo("已清除「$name」的价格", undo = { com.omegabot.core.OmegaCost.setUserPrice(ctx, modelId, mine) }, commit = {})
+                onDismiss()
+            }
+            HqButton("保存", Modifier.weight(1f), enabled = inV != null && outV != null) {
+                com.omegabot.core.OmegaCost.setUserPrice(ctx, modelId, com.omegabot.core.OmegaCost.Price(inV!!, outV!!, crP.toDoubleOrNull(), null, cur, "你设置的"))
+                OmegaToast.show("已保存", OmegaToastData.Tone.OK); onDismiss()
+            }
         }
     }
 }

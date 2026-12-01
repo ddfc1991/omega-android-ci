@@ -35,9 +35,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
+import com.omegabot.ui.hqcompat.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import com.omegabot.ui.hqcompat.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -167,12 +167,12 @@ fun ScheduledTasksScreen(
 
     val toDelete = pendingDelete
     if (toDelete != null) {
-        androidx.compose.material3.AlertDialog(
+        com.omegabot.ui.hqcompat.AlertDialog(
             onDismissRequest = { pendingDelete = null },
             title = { Text(stringResource(R.string.scheduled_task_delete_title)) },
             text = { Text(stringResource(R.string.scheduled_task_delete_body, toDelete.label)) },
             confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
+                com.omegabot.ui.hqcompat.TextButton(onClick = {
                     vm.delete(toDelete.id)
                     pendingDelete = null
                 }) {
@@ -180,7 +180,7 @@ fun ScheduledTasksScreen(
                 }
             },
             dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { pendingDelete = null }) {
+                com.omegabot.ui.hqcompat.TextButton(onClick = { pendingDelete = null }) {
                     Text(stringResource(R.string.cancel))
                 }
             },

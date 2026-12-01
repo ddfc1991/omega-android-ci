@@ -47,6 +47,21 @@ object OmegaDebug {
         if (intent == null) return
         // Not debug-only: the handoff notification's 去处理 opens the sheet.
         if (intent.getBooleanExtra(com.omegabot.core.OmegaHandoff.EXTRA_HANDOFF, false)) OmegaHandoffUi.open.value = true
+        // Not debug-only: tapping the plan progress notification opens that plan's live view.
+        intent.getStringExtra(com.omegabot.core.OmegaPlanLive.EXTRA_OPEN_LIVE)?.takeIf { it.isNotBlank() }?.let { pendingRoute.value = OmegaRoutes.live(it) }
+        runCatching { com.omegabot.voice.integration.OmegaVoiceBindings.handleIntent(intent) }
+        // Not debug-only: the edge sidebar's quick actions.
+        intent.getStringExtra(com.omegabot.core.OmegaEdgeSidebar.EXTRA_ACTION)?.let { a ->
+            intent.removeExtra(com.omegabot.core.OmegaEdgeSidebar.EXTRA_ACTION)
+            when {
+                a == "chat" -> pendingRoute.value = com.openminis.app.ui.navigation.Routes.chat("__new__${java.util.UUID.randomUUID()}")
+                a == "plan" -> pendingRoute.value = OmegaRoutes.plan()
+                a == "voice" -> com.omegabot.voice.ui.OmegaVoiceUi.open()
+                a == "displays" -> pendingRoute.value = OmegaRoutes.DISPLAYS
+                a.startsWith("live:") -> pendingRoute.value = OmegaRoutes.live(a.removePrefix("live:"))
+                else -> pendingRoute.value = OmegaRoutes.HOME
+            }
+        }
         if (!debug) return
         runCatching {
             if (intent.hasExtra("omega_bar")) OmegaBarPrefs.set(ctx, intent.getIntExtra("omega_bar", 0))
@@ -59,7 +74,28 @@ object OmegaDebug {
             if (intent.getBooleanExtra("omega_quick", false)) openQuickPanel.value = true
             if (intent.getBooleanExtra("omega_handoff", false)) com.omegabot.core.OmegaHandoff.demo(ctx)
             if (intent.getBooleanExtra("omega_seed_plans", false)) seedPlans(ctx)
+            if (intent.getBooleanExtra("omega_seed_running", false)) seedRunning(ctx)
+            if (intent.getBooleanExtra("omega_sidebar", false)) { com.omegabot.core.OmegaEdgeSidebar.setEnabled(ctx, true); com.omegabot.core.OmegaEdgeSidebar.openPanel(ctx) }
+            if (intent.getBooleanExtra("omega_sidebar_close", false)) com.omegabot.core.OmegaEdgeSidebar.closePanel()
+            if (intent.getBooleanExtra("omega_voice", false)) com.omegabot.voice.ui.OmegaVoiceUi.open()
         }
+    }
+
+    /**
+     * Debug-only: a RUNNING plan (state only, no executor job) so the plan progress notification
+     * (Live Update / ongoing) and the live view can be checked. Its step 2 is running.
+     */
+    private fun seedRunning(ctx: Context) {
+        val app = ctx.applicationContext
+        com.omegabot.core.OmegaPlanner.init(app)
+        if (com.omegabot.core.OmegaPlanner.plans.value.any { it.note == "ci-running" }) return
+        val id = java.util.UUID.randomUUID().toString()
+        com.omegabot.core.OmegaPlanner.upsert(app, com.omegabot.core.Plan(id = id, goal = "比较三家外卖的满减", state = com.omegabot.core.PlanState.RUNNING,
+            note = "ci-running", steps = listOf(
+                com.omegabot.core.PlanStep(title = "打开美团看满减", status = com.omegabot.core.StepStatus.DONE, approved = true, result = "满 40 减 12"),
+                com.omegabot.core.PlanStep(title = "打开饿了么看满减", status = com.omegabot.core.StepStatus.RUNNING, approved = true),
+                com.omegabot.core.PlanStep(title = "汇总成一张表"),
+            )))
     }
 
     /** Debug-only: real Plan objects through OmegaPlanner.upsert + real session rows in Room. */

@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.sp
 import com.openminis.app.ui.theme.ChatColors
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.omegabot.ui.hqcompat.TextButton
 import androidx.compose.ui.window.Dialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

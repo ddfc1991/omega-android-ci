@@ -84,7 +84,7 @@ fun AgentToolsSettingsScreen(onBack: () -> Unit) {
             }
         }
         if (showWaitPicker) {
-            androidx.compose.material3.AlertDialog(
+            com.omegabot.ui.hqcompat.AlertDialog(
                 onDismissRequest = { showWaitPicker = false },
                 title = { androidx.compose.material3.Text(stringResource(R.string.user_ask_setting_wait)) },
                 text = {
@@ -105,7 +105,7 @@ fun AgentToolsSettingsScreen(onBack: () -> Unit) {
                 },
                 confirmButton = {},
                 dismissButton = {
-                    androidx.compose.material3.TextButton(onClick = { showWaitPicker = false }) {
+                    com.omegabot.ui.hqcompat.TextButton(onClick = { showWaitPicker = false }) {
                         androidx.compose.material3.Text(stringResource(R.string.user_ask_cancel))
                     }
                 },

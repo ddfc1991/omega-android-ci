@@ -31,8 +31,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.openminis.app.data.repository.ChatRepository
 import com.openminis.app.data.repository.ProviderRepository
-import com.openminis.app.ui.chat.ChatScreen
-import com.openminis.app.ui.sessions.SessionListScreen
 import com.openminis.app.ui.settings.AboutScreen
 import com.openminis.app.ui.settings.AddAgentLoopGroupsScreen
 import com.openminis.app.ui.settings.AddAgentLoopModelsScreen
@@ -53,7 +51,6 @@ import com.openminis.app.ui.sandbox.FilePreviewScreen
 import com.openminis.app.ui.sandbox.RootfsManagementScreen
 import com.openminis.app.ui.settings.EnvironmentVariablesScreen
 import com.openminis.app.ui.settings.AppearanceScreen
-import com.openminis.app.ui.settings.SettingsScreen
 import com.openminis.app.ui.settings.SystemPermissionsScreen
 import com.openminis.app.ui.settings.SessionStorageDetailScreen
 import com.openminis.app.ui.settings.SkillDetailScreen
@@ -80,7 +77,6 @@ import com.openminis.app.sandbox.TerminalSession
 import com.openminis.app.ui.terminal.TerminalScreen
 import com.openminis.app.ui.onboarding.OnboardingModelSelectionScreen
 import kotlinx.coroutines.flow.first
-import com.openminis.app.ui.glass.navigateToGlassTab
 import com.omegabot.ui.omegaShared
 import com.omegabot.ui.navigateToOmegaTab
 
@@ -483,7 +479,7 @@ fun AppNavigation(
     // scheme makes Scaffold containers transparent so it shows through.
     val mibotOn = com.openminis.app.ui.theme.LocalMibotActive.current
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-    if (mibotOn) com.openminis.app.ui.glass.MibotBackdrop(Modifier.frostSource())
+    if (mibotOn) androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().frostSource().background(com.omegabot.ui.LocalOmegaSkin.current.bg))
     // [omegabot 1.0.1] Shared-element (container transform) scope for list card → detail.
     androidx.compose.animation.SharedTransitionLayout(Modifier.fillMaxSize()) {
     androidx.compose.runtime.CompositionLocalProvider(
@@ -664,65 +660,23 @@ fun AppNavigation(
             arguments = listOf(navArgument("id") { type = NavType.StringType; defaultValue = "" }),
         ) { e -> com.omegabot.ui.OmegaLiveScreen(navController, e.arguments?.getString("id"), onBack = { navController.safePopBackStack() }) }
 
-        // [fork/glass-ui] Top-level tab pages + backdrop settings.
-        composable(com.openminis.app.ui.glass.GlassRoutes.FEED) {
-            com.openminis.app.ui.glass.GlassTabShell(
-                current = com.openminis.app.ui.glass.GlassTab.FEED,
-                onSelect = { navController.navigateToGlassTab(it) },
-                scrollUnder = true,
-            ) {
-                // [destiny/v7] 动态 is three states: 在看 / 想到的 / 能领的.
-                // Ideas moved in from the removed bottom tab; free quotas live
-                // in 能领的. Every state is a real, persisted screen.
-                // [omegabot 1.0.1] Real feed (filesDir/feed) instead of the placeholder host.
-                com.openminis.app.mibot.feed.FeedPage(
-                    onDiscuss = { text -> com.openminis.app.mibot.feed.openChatWithDraft(navController, text) },
-                    onOpenSession = { id -> navController.safeNavigate(Routes.chat(id)) },
-                    onOpenGroup = { id -> navController.safeNavigate(com.openminis.app.mibot.groups.GroupRoutes.chat(id)) },
-                )
-            }
-        }
-        composable(com.openminis.app.ui.glass.GlassRoutes.IDEAS) {
-            com.openminis.app.ui.glass.GlassTabShell(
-                // [destiny/v7] IDEAS has no tab anymore — keep 动态 highlighted
-                // if a deep link still lands on this legacy route.
-                current = com.openminis.app.ui.glass.GlassTab.FEED,
-                onSelect = { navController.navigateToGlassTab(it) },
-                scrollUnder = true,
-            ) {
-                // [fork/mibot-ideas] Real 点子 (filesDir/ideas).
-                com.openminis.app.mibot.ideas.IdeasPage(
-                    onChat = { text -> com.openminis.app.mibot.feed.openChatWithDraft(navController, text) },
-                )
-            }
-        }
-        // [fork/mibot-ui-tabs] Bottom tab 群聊 (was Bots).
-        composable(com.openminis.app.ui.glass.GlassRoutes.GROUPS) {
-            com.openminis.app.ui.glass.GlassTabShell(
-                current = com.openminis.app.ui.glass.GlassTab.GROUPS,
-                onSelect = { navController.navigateToGlassTab(it) },
-                scrollUnder = true,
-            ) {
-                com.openminis.app.mibot.groups.GroupChatsPage(onOpen = { id ->
-                    navController.safeNavigate(com.openminis.app.mibot.groups.GroupRoutes.chat(id))
-                })
-            }
-        }
-        // [fork/mibot-groups] One bot group chat (from the 群聊 tab or the drawer).
+        // [omegabot 1.0.4] mibot's 动态 / 点子 / 群聊 tabs (and group chats) are not part of Omega:
+        // they had no entry from the Omega shell and only old deep links reached them. Those
+        // links now land on the matching Omega tab instead of the legacy glass tab shell.
+        composable(com.openminis.app.ui.glass.GlassRoutes.FEED) { LaunchedEffect(Unit) { navController.navigateToOmegaTab(com.omegabot.ui.OmegaTab.HOME) } }
+        composable(com.openminis.app.ui.glass.GlassRoutes.IDEAS) { LaunchedEffect(Unit) { navController.navigateToOmegaTab(com.omegabot.ui.OmegaTab.HOME) } }
+        composable(com.openminis.app.ui.glass.GlassRoutes.GROUPS) { LaunchedEffect(Unit) { navController.navigateToOmegaTab(com.omegabot.ui.OmegaTab.SESSIONS) } }
         composable(
             route = com.openminis.app.mibot.groups.GroupRoutes.CHAT,
             arguments = listOf(navArgument("groupId") { type = NavType.StringType }),
-        ) { entry ->
-            val gid = entry.arguments?.getString("groupId") ?: return@composable
-            com.openminis.app.mibot.groups.GroupChatScreen(gid, onBack = { navController.safePopBackStack() })
-        }
+        ) { LaunchedEffect(Unit) { navController.navigateToOmegaTab(com.omegabot.ui.OmegaTab.SESSIONS) } }
         // [fork/mibot-ui-tabs] Settings › Bots: a plain pushed page, Back
         // returns to Settings.
         composable(com.openminis.app.ui.glass.GlassRoutes.BOTS) {
             androidx.compose.foundation.layout.Column(
                 Modifier.fillMaxSize().navigationBarsPadding(),
             ) {
-                com.openminis.app.mibot.design.MibotTopBar("Bots", onBack = { navController.safePopBackStack() })
+                com.openminis.app.mibot.design.MibotTopBar("伙伴", onBack = { navController.safePopBackStack() })
                 androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
                     com.openminis.app.mibot.bots.BotsPage(
                         onPlugins = { navController.safeNavigate(com.openminis.app.mibot.plugins.PluginRoutes.MARKET) },
@@ -741,83 +695,11 @@ fun AppNavigation(
             )
         }
 
+        // [omegabot 1.0.4] One settings page: the 我 tab. Every old entry point (渐变展开 ⋯ › 设置,
+        // minis://settings, notifications) lands there instead of a second legacy settings list.
         composable(Routes.SETTINGS) {
-          val glassOn = com.openminis.app.ui.glass.glassEnabled()
-          val glassContext = LocalContext.current
-          run {
-            if (glassOn) {
-                val go: (String) -> () -> Unit = { r -> { navController.safeNavigate(r) } }
-                // [omegabot 1.0.1] Omega-styled settings (big title, grouped rows) replaces mibot's icon grid.
-                com.omegabot.ui.OmegaSettingsScreen(
-                    onBack = { if (!navController.popBackStack()) navController.navigateToOmegaTab(com.omegabot.ui.OmegaTab.ME) },
-                    onControl = { navController.safeNavigate(com.omegabot.ui.OmegaRoutes.CONTROL) },
-                    onMagpie = { navController.safeNavigate(com.omegabot.ui.OmegaRoutes.MAGPIE) },
-                    a = com.openminis.app.mibot.settings.MibotSettingsActions(
-                        vault = go(com.openminis.app.mibot.vault.VaultRoutes.LIST),
-                        providers = go(Routes.PROVIDER_LIST),
-                        gateway = go(com.openminis.app.mibot.gateway.GatewayRoutes.GATEWAY),
-                        modelGroups = go(Routes.MODEL_GROUPS),
-                        backdrop = go(com.openminis.app.ui.glass.GlassRoutes.BACKDROP),
-                        appearance = go(Routes.APPEARANCE),
-                        bots = go(com.openminis.app.ui.glass.GlassRoutes.BOTS),
-                        soul = go(Routes.SOUL),
-                        skills = go(Routes.SKILLS),
-                        memory = go(Routes.MEMORY),
-                        mcp = go(Routes.MCP),
-                        tools = go(Routes.AGENT_TOOLS),
-                        scheduled = go(Routes.SCHEDULED_TASKS),
-                        sandbox = go(com.openminis.app.mibot.sandbox.SandboxRoutes.SANDBOX),
-                        terminal = go(Routes.terminal()),
-                        files = { mibotOpenRootfsFiles(glassContext, navController) },
-                        network = go(Routes.NETWORK),
-                        tailscale = go(Routes.NETWORK_TAILSCALE),
-                        // [destiny/v7] 服务器管理 sits in the Tailscale group.
-                        proxies = go(Routes.NETWORK_PROXIES),
-                        permissions = go(Routes.PERMISSIONS),
-                        background = go(Routes.BACKGROUND),
-                        backup = go(Routes.BACKUP),
-                        diagnostics = go(com.openminis.app.mibot.settings.DiagnosticsRoutes.DIAGNOSTICS),
-                        reportBug = { com.openminis.app.ui.glass.ForkBugReport.open(glassContext) },
-                        about = go(Routes.ABOUT),
-                        virtualDisplay = { navController.safeNavigate(com.omegabot.ui.OmegaRoutes.DISPLAYS) },
-                        plugins = go(com.openminis.app.mibot.plugins.PluginRoutes.MARKET),
-                        mail = { com.openminis.app.mibot.mail.MailRoutes.pendingTab = "全部"; navController.safeNavigate(com.openminis.app.mibot.mail.MailRoutes.LEDGER) },
-                        aiMail = { com.openminis.app.mibot.mail.MailRoutes.pendingTab = "AI 邮箱"; navController.safeNavigate(com.openminis.app.mibot.mail.MailRoutes.LEDGER) },
-                        capabilities = go(com.openminis.app.mibot.settings.CapRoutes.PAGE),
-                    ),
-                )
-            } else
-            SettingsScreen(
-                showBack = !glassOn,
-                onBackdropClick = { navController.safeNavigate(com.openminis.app.ui.glass.GlassRoutes.BACKDROP) },
-                onReportBugClick = { com.openminis.app.ui.glass.ForkBugReport.open(glassContext) },
-                onBack = { navController.safePopBackStack() },
-                onProvidersClick = { navController.safeNavigate(Routes.PROVIDER_LIST) },
-                onModelGroupsClick = { navController.safeNavigate(Routes.MODEL_GROUPS) },
-                onRootfsClick = { navController.safeNavigate(Routes.STORAGE) },
-                onBackupClick = { navController.safeNavigate(Routes.BACKUP) },
-                onEnvVarsClick = { navController.safeNavigate(Routes.ENV_VARS) },
-                onNetworkClick = { navController.safeNavigate(Routes.NETWORK) },
-                onTailscaleClick = { navController.safeNavigate(Routes.NETWORK_TAILSCALE) },
-                onProxiesClick = { navController.safeNavigate(Routes.NETWORK_PROXIES) },
-                onContainerDnsClick = { navController.safeNavigate(Routes.CONTAINER_DNS) },
-                onSkillsClick = { navController.safeNavigate(Routes.SKILLS) },
-                onTerminalClick = { navController.safeNavigate(Routes.terminal()) },
-                onMemoryClick = { navController.safeNavigate(Routes.MEMORY) },
-                onAgentsClick = { navController.safeNavigate(Routes.AGENTS) },
-                onAgentToolsClick = { navController.safeNavigate(Routes.AGENT_TOOLS) },
-                onMcpClick = { navController.safeNavigate(Routes.MCP) },
-                onSoulClick = { navController.safeNavigate(Routes.SOUL) },
-                onPermissionsClick = { navController.safeNavigate(Routes.PERMISSIONS) },
-                onUsageClick = { navController.safeNavigate(Routes.USAGE_STATS) },
-                onAppearanceClick = { navController.safeNavigate(Routes.APPEARANCE) },
-                onBackgroundClick = { navController.safeNavigate(Routes.BACKGROUND) },
-                onLogsClick = { navController.safeNavigate(Routes.LOGS) },
-                onAboutClick = { navController.safeNavigate(Routes.ABOUT) },
-                onMountedFoldersClick = { navController.safeNavigate(Routes.MOUNTED_FOLDERS) },
-                onSharedFoldersClick = { navController.safeNavigate(Routes.SHARED_FOLDERS) },
-            )
-          }
+            LaunchedEffect(Unit) { navController.navigateToOmegaTab(com.omegabot.ui.OmegaTab.ME) }
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize())
         }
 
         // [omegabot 1.0.1] Mockup / design-spec routes removed from every user path.
@@ -833,10 +715,8 @@ fun AppNavigation(
             }
         }
         composable("destiny_voice") {
-            com.openminis.app.mikova.voice.VoiceScreen(
-                onBack = { navController.safePopBackStack() },
-                onSend = { text -> com.openminis.app.mibot.feed.openChatWithDraft(navController, text) },
-            )
+            // [omegabot 1.0.4] Old voice routes → the on-device Omega voice settings page.
+            LaunchedEffect(Unit) { navController.navigate(com.omegabot.ui.OmegaRoutes.VOICE) { popUpTo("destiny_voice") { inclusive = true } } }
         }
         composable(
             route = "destiny_not_wired/{which}",
@@ -1950,7 +1830,7 @@ fun AppNavigation(
             com.openminis.app.mibot.sandbox.SandboxScreen(
                 onBack = { navController.safePopBackStack() },
                 onTerminal = { navController.safeNavigate(Routes.terminal()) },
-                onFiles = { mibotOpenRootfsFiles(sbContext, navController) },
+                onFiles = { openRootfsFiles(sbContext, navController) },
                 onDns = { navController.safeNavigate(Routes.CONTAINER_DNS) },
                 onNetwork = { navController.safeNavigate(Routes.NETWORK) },
                 onEnvVars = { navController.safeNavigate(Routes.ENV_VARS) },
@@ -2022,31 +1902,35 @@ fun AppNavigation(
             )
         }
         composable("mikova/voice") {
-            com.openminis.app.mikova.voice.VoiceScreen(
-                onBack = { navController.safePopBackStack() },
-                onSend = { text -> com.openminis.app.mibot.feed.openChatWithDraft(navController, text) },
-            )
+            // [omegabot 1.0.4] Old voice routes → the on-device Omega voice settings page.
+            LaunchedEffect(Unit) { navController.navigate(com.omegabot.ui.OmegaRoutes.VOICE) { popUpTo("mikova/voice") { inclusive = true } } }
         }
         // [omegabot 1.0.1] The old nested "虚拟屏多开" page is now the native 多屏 tab.
         composable("mikova/vd") { LaunchedEffect(Unit) { navController.navigate(com.omegabot.ui.OmegaRoutes.DISPLAYS) { popUpTo("mikova/vd") { inclusive = true } } } }
         composable(Routes.MIBOT_VOICE) {
-            // [omegabot 1.0.1] Real voice screen (sherpa / system ASR), not the placeholder.
-            com.openminis.app.mikova.voice.VoiceScreen(
+            // [omegabot 1.0.4] Old voice routes → the on-device Omega voice settings page.
+            LaunchedEffect(Unit) { navController.navigate(com.omegabot.ui.OmegaRoutes.VOICE) { popUpTo(Routes.MIBOT_VOICE) { inclusive = true } } }
+        }
+        composable(com.omegabot.ui.OmegaRoutes.VOICE) {
+            com.omegabot.voice.ui.OmegaVoiceSettingsScreen(
                 onBack = { navController.safePopBackStack() },
-                onSend = { text -> com.openminis.app.mibot.feed.openChatWithDraft(navController, text) },
+                onOpenVoice = { com.omegabot.voice.ui.OmegaVoiceUi.open() },
             )
         }
+        composable(com.omegabot.ui.OmegaRoutes.SIDEBAR) { com.omegabot.ui.OmegaSidebarScreen(onBack = { navController.safePopBackStack() }) }
         composable(Routes.MIBOT_TASK_QUEUE) { LaunchedEffect(Unit) { navController.navigateToOmegaTab(com.omegabot.ui.OmegaTab.TASKS) } }
     }
     }
     }
     // [omegabot 1.0.1] Omega toasts / undo snackbars over every screen.
     com.omegabot.ui.OmegaToastHost()
+    // [omega-voice] full-screen on-device voice conversation, above every screen.
+    com.omegabot.voice.ui.OmegaVoiceHost(onOpenSettings = { navController.safeNavigate(com.omegabot.ui.OmegaRoutes.VOICE) })
     }
 }
 
 /** [fork/mibot-v2] Open the file browser at the sandbox's Linux root. */
-private fun mibotOpenRootfsFiles(context: android.content.Context, navController: NavHostController) {
+fun openRootfsFiles(context: android.content.Context, navController: androidx.navigation.NavController) {
     val rootfs = RootfsManager.getInstance(context.applicationContext)
     FilePreviewHolder.fileBrowserViewModel = FileBrowserViewModel(
         rootPath = rootfs.rootfsDir,
@@ -2056,17 +1940,3 @@ private fun mibotOpenRootfsFiles(context: android.content.Context, navController
     navController.safeNavigate(Routes.FILE_BROWSER)
 }
 
-/** [fork/glass-ui] Settings is the last tab when the glass UI is on. */
-@Composable
-private fun GlassSettingsFrame(glass: Boolean, navController: NavHostController, content: @Composable () -> Unit) {
-    if (!glass) {
-        content()
-        return
-    }
-    com.openminis.app.ui.glass.GlassTabShell(
-        current = com.openminis.app.ui.glass.GlassTab.SETTINGS,
-        onSelect = { navController.navigateToGlassTab(it) },
-        scrollUnder = true,
-        showBackdrop = false,
-    ) { content() }
-}

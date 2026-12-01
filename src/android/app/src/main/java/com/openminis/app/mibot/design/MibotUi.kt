@@ -277,8 +277,7 @@ fun MibotCard(
             .background(com.omegabot.ui.hqFill(skin))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(padding),
-        content = content,
-    )
+    ) { androidx.compose.runtime.CompositionLocalProvider(com.omegabot.ui.hqcompat.LocalHqNested provides true) { content() } }
 }
 
 /** Section label above a card (HQ section style), with an optional trailing action. */
@@ -461,20 +460,7 @@ fun MibotFilterChips(options: List<String>, selected: String, onSelect: (String)
             .padding(horizontal = MibotSpace.Screen, vertical = MibotSpace.XS),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        options.forEach { opt ->
-            val sel = opt == selected
-            Text(
-                opt,
-                modifier = Modifier
-                    .frosted(RoundedCornerShape(50), tint = if (sel) MibotTokens.selected() else Color.Transparent)
-                    .then(if (sel) Modifier.border(1.dp, MibotTokens.accent().copy(alpha = 0.35f), RoundedCornerShape(50)) else Modifier)
-                    .clickable { onSelect(opt) }
-                    .padding(horizontal = MibotSpace.M, vertical = 5.dp),
-                color = if (sel) MibotTokens.accent() else MaterialTheme.colorScheme.onSurface,
-                fontWeight = if (sel) MibotType.Semi else MibotType.Regular,
-                fontSize = MibotType.Section,
-            )
-        }
+        options.forEach { opt -> com.omegabot.ui.HqChip(opt, opt == selected) { onSelect(opt) } }
     }
 }
 

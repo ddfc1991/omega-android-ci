@@ -56,3 +56,49 @@ SOFTWARE.
 Hermes HQ shell pieces (pebble face shape) — adapted from ddfc1991/miga ui/hq, Apache-2.0
 Haze (frosted-glass blur) — dev.chrisbanes.haze 1.6.10, Apache-2.0
 ================================================================
+
+================================================================
+On-device voice (语音) — all models run locally; none are bundled in the APK.
+Models are downloaded on demand from k2-fsa/sherpa-onnx GitHub releases when the user
+turns voice on. No audio or text is sent to any cloud service.
+================================================================
+
+sherpa-onnx 2.0.3 (k2-fsa) — https://github.com/k2-fsa/sherpa-onnx
+  Bundled as a library (with ONNX Runtime statically linked).
+  License: Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0
+  Copyright (c) 2022-2026 Xiaomi Corporation and k2-fsa contributors.
+  ONNX Runtime: MIT License, Copyright (c) Microsoft Corporation.
+
+SenseVoice Small (FunAudioLLM / Alibaba DAMO, int8 export by k2-fsa) — speech recognition (default)
+  https://github.com/FunAudioLLM/SenseVoice
+  License: FunASR Model Open Source License 1.1 — https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE
+  Attribution required: this product uses the SenseVoice model; the model name is retained.
+
+Streaming Zipformer CTC zh small (k2-fsa/icefall) — optional speech recognition
+  License: Apache License 2.0 — https://github.com/k2-fsa/icefall/blob/master/LICENSE
+
+Silero VAD (Silero Team) — voice activity detection
+  https://github.com/snakers4/silero-vad
+  License: MIT License, Copyright (c) 2020-present Silero Team.
+
+MeloTTS zh_en (MyShell.ai), sherpa-onnx VITS export — text-to-speech (default)
+  https://github.com/myshell-ai/MeloTTS
+  License: MIT License, Copyright (c) 2024 MyShell.ai.
+  Includes cppjieba dictionaries (MIT).
+
+Kokoro-82M v1.1-zh (hexgrad) — optional text-to-speech
+  https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh
+  License: Apache License 2.0
+
+Matcha-TTS icefall zh-baker — optional text-to-speech, NON-COMMERCIAL USE ONLY
+  Model code: MIT (Matcha-TTS) / Apache-2.0 (icefall).
+  Training data: Databaker (标贝) Chinese Standard Mandarin Speech Corpus, licensed for
+  non-commercial use only — https://en.data-baker.com/datasets/freeDatasets/
+  Do not use this voice in commercial products; MeloTTS is the default for that reason.
+
+Vocos 22 kHz universal vocoder (gemelo-ai) — needed only by Matcha
+  https://github.com/gemelo-ai/vocos — License: MIT License.
+
+Keyword spotting (wake word): sherpa-onnx KWS Zipformer zh-en 3M (2025-12-20, k2-fsa)
+  https://github.com/k2-fsa/sherpa-onnx/releases/tag/kws-models
+  License: Apache License 2.0 (k2-fsa project licence; the archive ships no separate licence file).

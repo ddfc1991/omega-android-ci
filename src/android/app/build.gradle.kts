@@ -41,8 +41,8 @@ android {
         applicationId = "com.omegabot.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.0.3"
+        versionCode = 5
+        versionName = "1.0.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -383,6 +383,8 @@ androidComponents {
 }
 
 dependencies {
+    // [omega-voice] sherpa-onnx 2.0.3, onnxruntime statically linked (no clash with RealTimeCutVAD's libonnxruntime.so 1.20.0)
+    implementation(files("libs/sherpa-onnx-static-link-onnxruntime-2.0.3.aar"))
     implementation("org.apache.commons:commons-compress:1.28.0")
     // Compose BOM
     val composeBom = platform("androidx.compose:compose-bom:2025.09.00")

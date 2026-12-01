@@ -116,44 +116,33 @@ fun BotsPage(onOpen: (String) -> Unit, onNew: () -> Unit, onAgentSettings: () ->
         }
     }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottom + 24.dp)) {
-        // [fork/mibot-ui-tabs] Under Settings the top bar carries the title.
-        if (showTitle) item { MibotPageTitle("Bots", t("保存的 AI 角色，主 AI 可以把任务交给它们", "Saved AI profiles the main AI can hand tasks to")) }
+    // [omegabot 1.0.4] HQ grouped lists (HqKit): one section per group, no nested cards,
+    // no English subtitles; persona-card import details folded under 高级.
+    val omegaSkin = com.omegabot.ui.LocalOmegaSkin.current
+    LazyColumn(Modifier.fillMaxSize().background(com.omegabot.ui.hqCanvas(omegaSkin)), contentPadding = PaddingValues(top = 6.dp, bottom = bottom + 24.dp)) {
+        if (showTitle) item { com.omegabot.ui.HqLargeHeader("伙伴") }
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MibotButton(t("新建 Bot", "New Bot"), enabled = true, modifier = Modifier.weight(1f), onClick = onNew)
-                MibotButton(t("导入人设卡", "Import card"), tonal = true, enabled = true, modifier = Modifier.weight(1f), onClick = {
+                com.omegabot.ui.HqButton("新建伙伴", modifier = Modifier.weight(1f), onClick = onNew)
+                com.omegabot.ui.HqButton("导入人设卡", modifier = Modifier.weight(1f), kind = com.omegabot.ui.HqButtonKind.SECONDARY, onClick = {
                     importer.launch(arrayOf("application/json", "image/png", "text/plain", "application/octet-stream"))
                 })
             }
         }
         item {
-            // [fork/mibot-v5] Entry to the plugin market (SkillHub DSH plugins).
-            MibotCard(Modifier.padding(top = 4.dp)) {
-                MibotRow(
-                    title = t("插件市场", "Plugin market"),
-                    subtitle = t("SkillHub 开源插件 · 手机能用的优先 · 试装 / 转换（实验）", "SkillHub open-source plugins · phone-ready first · try / convert (beta)"),
-                    icon = com.omegabot.ui.icons.Lx.Extension,
-                    onClick = onPlugins,
-                )
-            }
-        }
-        item {
-            val builtInLabel = t("内置", "Built-in")
-            val builtInChip: @Composable () -> Unit = { StatusChip(builtInLabel, ChipKind.NEUTRAL) }
-            MibotSectionHeader(t("我的 Bots", "My Bots") + " · ${roster.size}")
-            MibotCard {
+            com.omegabot.ui.HqSection("我的伙伴 · ${roster.size}")
+            com.omegabot.ui.HqGroup {
                 roster.forEachIndexed { i, def ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Spacer(Modifier.size(16.dp))
                         BotAvatar(ctx, def, i)
                         Box(Modifier.weight(1f)) {
-                            MibotRow(
+                            com.omegabot.ui.HqRow(
                                 title = def.displayName(ctx),
-                                subtitle = def.displayDescription(ctx),
+                                sub = def.displayDescription(ctx),
+                                value = if (def.isBuiltIn) "内置" else null,
+                                divider = i < roster.size - 1,
                                 onClick = { onOpen(def.id) },
-                                showDivider = false,
-                                trailing = if (def.isBuiltIn) builtInChip else null,
                             )
                         }
                     }
@@ -161,18 +150,20 @@ fun BotsPage(onOpen: (String) -> Unit, onNew: () -> Unit, onAgentSettings: () ->
             }
         }
         item {
-            MibotSectionHeader(t("子代理", "Sub-agents"))
-            MibotCard {
-                MibotRow(
-                    t("委派设置", "Delegation settings"),
-                    t("允许主 AI 委派、排序与并发", "Allow delegation, order and concurrency"),
-                    com.omegabot.ui.icons.Lx.Tune, MibotTokens.Steel, onClick = onAgentSettings,
+            com.omegabot.ui.HqSection("分工")
+            com.omegabot.ui.HqGroup {
+                com.omegabot.ui.HqRow("委派设置", "主 AI 能不能把活分给伙伴、按什么顺序、同时几个", icon = com.omegabot.ui.icons.Lx.Tune, tint = com.omegabot.ui.HqTint.Slate, onClick = onAgentSettings)
+                com.omegabot.ui.HqRow("插件", "给伙伴和 Omega 加新能力", icon = com.omegabot.ui.icons.Lx.Extension, tint = com.omegabot.ui.HqTint.Plum, divider = false, onClick = onPlugins)
+            }
+        }
+        item {
+            com.omegabot.ui.HqAdvanced {
+                Text(
+                    "主 AI 可以临时开一个帮手，也可以直接叫这里保存的伙伴；临时帮手的过程显示在对应对话里。人设卡支持 Character Card V2/V3（JSON 或藏在 PNG 里），请只导入你有权使用的角色和头像。",
+                    style = com.omegabot.ui.HqType.Sub, color = omegaSkin.ink2,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                 )
             }
-            MibotFootnote(t(
-                "主 AI 可以临时开一个子代理，也可以直接调用这里保存的 Bot；临时子代理的运行过程显示在对应对话里。人设卡支持 Character Card V2/V3（JSON 或 PNG 内嵌），请只导入你有权使用的角色与头像。",
-                "The main AI can spawn a temporary sub-agent or call a saved Bot; temporary runs show inside their chat. Persona cards: Character Card V2/V3 (JSON or PNG-embedded) — import only characters and art you have the rights to.",
-            ))
             Spacer(Modifier.height(8.dp))
         }
     }

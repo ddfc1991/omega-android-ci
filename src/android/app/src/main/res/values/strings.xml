@@ -120,11 +120,11 @@
     <string name="bg_overlay_nudge_title">Enable background overlay</string>
     <string name="bg_overlay_nudge_body">Grant "Display over other apps" to let Omega show the current tool while you switch to another app. Tap to open the permission screen.</string>
     <!-- T-android-overlay-reply-status-34599 — manual-dismiss button on the floating overlay -->
-    <string name="overlay_dismiss">Dismiss</string>
+    <string name="overlay_dismiss">关闭</string>
     <!-- Floating capsule task indicator: %1$d is the 1-based task number, %2$d the total.
          Non-Latin-script locales render this as "%1$d/%2$d" — the English "of" reads as a
          foreign word there and CJK has no short equivalent that fits the chip. -->
-    <string name="overlay_task_index">%1$d of %2$d</string>
+    <string name="overlay_task_index">%1$d/%2$d</string>
     <string name="restore_stop_title">Stop restoring</string>
     <string name="restore_stop_message">Stop the restore now? What has already been restored is kept; the rest is skipped.</string>
     <string name="restore_stop_confirm">Stop restoring</string>
@@ -134,13 +134,13 @@
     <string name="restore_eta_almost_done">Almost done…</string>
     <string name="restore_eta_seconds">about %1$d seconds left</string>
     <string name="restore_eta_minutes">about %1$d min %2$d s left</string>
-    <string name="overlay_streaming">Generating…</string>
-    <string name="overlay_thinking">Thinking…</string>
+    <string name="overlay_streaming">正在输出…</string>
+    <string name="overlay_thinking">思考中…</string>
     <!-- T-android-overlay-finalize item 3 — completion fallback labels -->
-    <string name="overlay_completion_completed">Completed</string>
-    <string name="overlay_completion_failed">Failed</string>
-    <string name="overlay_completion_cancelled">Cancelled</string>
-    <string name="overlay_completion_timeout">Timed out</string>
+    <string name="overlay_completion_completed">执行完成</string>
+    <string name="overlay_completion_failed">执行失败</string>
+    <string name="overlay_completion_cancelled">已取消</string>
+    <string name="overlay_completion_timeout">已超时</string>
     <!-- [T-android-a11y-force-stop-recovery] Accessibility grant repair. Shown
          when a force-stop has stripped the service out of Settings.Secure. -->
     <string name="a11y_repair_dialog_title">Accessibility turned off</string>

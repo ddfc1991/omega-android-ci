@@ -181,8 +181,8 @@ fun Modifier.frosted(
         m = m.shadow(elevation, shape, clip = false, ambientColor = c, spotColor = c)
     }
     m = m.clip(shape)
-    // [omegabot 1.0.3] Legacy frosted surfaces render as HQ soft fills (no rim, no frost).
-    if (com.openminis.app.ui.theme.LocalMibotActive.current) {
+    // [omegabot 1.0.4] Legacy frosted surfaces always render as HQ soft fills (no rim, no frost).
+    run {
         val skin = com.omegabot.ui.LocalOmegaSkin.current
         m = m.background(if (level == FrostLevel.Card) com.omegabot.ui.hqFill(skin) else com.omegabot.ui.hqFill2(skin))
         if (tint.alpha > 0f) m = m.background(tint)

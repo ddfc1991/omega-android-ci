@@ -46,7 +46,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Switch
+import com.omegabot.ui.hqcompat.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -1637,11 +1637,11 @@ private fun ResponseIdleTimeoutSection(instanceId: String) {
         var text by remember { mutableStateOf(seconds.toString()) }
         val parsed = text.trim().toIntOrNull()
         val valid = parsed != null && parsed in setting.MIN_SECONDS..setting.MAX_SECONDS
-        androidx.compose.material3.AlertDialog(
+        com.omegabot.ui.hqcompat.AlertDialog(
             onDismissRequest = { customOpen = false },
             title = { Text(stringResource(R.string.provider_detail_response_idle_timeout)) },
             text = {
-                androidx.compose.material3.OutlinedTextField(
+                com.omegabot.ui.hqcompat.OutlinedTextField(
                     value = text,
                     onValueChange = { v -> text = v.filter { it.isDigit() }.take(4) },
                     singleLine = true,
@@ -1653,13 +1653,13 @@ private fun ResponseIdleTimeoutSection(instanceId: String) {
                 )
             },
             confirmButton = {
-                androidx.compose.material3.TextButton(
+                com.omegabot.ui.hqcompat.TextButton(
                     enabled = valid,
                     onClick = { customOpen = false; parsed?.let { apply(it) } },
                 ) { Text(stringResource(R.string.save)) }
             },
             dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { customOpen = false }) {
+                com.omegabot.ui.hqcompat.TextButton(onClick = { customOpen = false }) {
                     Text(stringResource(R.string.cancel))
                 }
             },

@@ -119,12 +119,10 @@ fun SectionHeader(
     text: String,
     modifier: Modifier = Modifier,
 ) {
-    val mibotUi = com.openminis.app.ui.theme.LocalMibotActive.current
     Text(
         text = text,
-        style = if (mibotUi) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = if (mibotUi) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+        style = com.omegabot.ui.HqType.Section,
+        color = com.omegabot.ui.LocalOmegaSkin.current.ink2,
         modifier = modifier.padding(
             start = SectionDesign.ScreenHorizontalPadding,
             end = SectionDesign.ScreenHorizontalPadding,
@@ -143,8 +141,8 @@ fun SectionFooter(
 ) {
     Text(
         text = text,
-        style = MaterialTheme.typography.bodySmall,
-        color = SectionDesign.footerColor(),
+        style = com.omegabot.ui.HqType.Caption,
+        color = com.omegabot.ui.LocalOmegaSkin.current.ink2,
         modifier = modifier.padding(
             start = SectionDesign.ScreenHorizontalPadding,
             end = SectionDesign.ScreenHorizontalPadding,
@@ -165,20 +163,25 @@ fun SectionCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val mibotUi = com.openminis.app.ui.theme.LocalMibotActive.current
+    // [omegabot 1.0.4] HqKit group: soft fill, 18dp corners, no border; nested cards inside drop their fill.
+    val nested = com.omegabot.ui.hqcompat.LocalHqNested.current
+    val skin = com.omegabot.ui.LocalOmegaSkin.current
+    if (nested) { Column(modifier.fillMaxWidth(), content = content); return }
     Surface(
-        color = SectionDesign.cardColor(),
-        shape = if (mibotUi) com.openminis.app.mibot.design.MibotRadius.CardShape else SectionDesign.CardShape,
-        border = if (mibotUi) androidx.compose.foundation.BorderStroke(1.dp, com.openminis.app.mibot.design.MibotTokens.hairline()) else null,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        color = com.omegabot.ui.hqFill(skin),
+        shape = com.omegabot.ui.Hq.GroupShape,
+        border = null,
+        contentColor = skin.ink,
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = SectionDesign.ScreenHorizontalPadding),
     ) {
-        Column(
-            modifier = Modifier.padding(vertical = SectionDesign.CardInnerVerticalPadding),
-            content = content,
-        )
+        androidx.compose.runtime.CompositionLocalProvider(com.omegabot.ui.hqcompat.LocalHqNested provides true) {
+            Column(
+                modifier = Modifier.padding(vertical = SectionDesign.CardInnerVerticalPadding),
+                content = content,
+            )
+        }
     }
 }
 
