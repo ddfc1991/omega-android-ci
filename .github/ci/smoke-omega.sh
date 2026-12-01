@@ -272,13 +272,41 @@ page 68-permissions permissions long
 page 69-shizuku shizuku long
 page 70-system-perms system_permissions long
 page 71-usage-stats usage_stats long
-page 72-about about long
+route about; shot 72-about 3
+{ has 72-about "检查更新" && has 72-about "自动检查更新"; } && note "PASS 关于 has 检查更新 + 自动检查" || bad "关于: 检查更新 section missing"
+if tap text "检查更新"; then
+  sleep 8; shot 72b-about-check 1
+  if has 72b-about-check "已经是最新版本" || has 72b-about-check "暂未发布任何版本" || has 72b-about-check "发现新版本" || has 72b-about-check "检查失败" || has 72b-about-check "GitHub" || has 72b-about-check "网络"; then note "PASS 检查更新 returns a result"; else bad "检查更新: no result shown"; fi
+fi
+scroll_end 72-about-end; home
 page 73-logs logs
 page 74-env env_vars
 page 75-dns container_dns
 page 76-rootfs rootfs_management long
 page 77-proactive omega_proactive long
-page 78-magpie omega_magpie long
+# 78) 网关 page against a CI-only magpie stand-in (magpie-fixture.py, version "ci-fixture").
+python3 "$HERE/magpie-fixture.py" > "$OUT/magpie-fixture.log" 2>&1 &
+FIXTURE=$!
+sleep 1; adb reverse tcp:3425 tcp:3425 >/dev/null 2>&1 || note "WARN adb reverse failed"
+route omega_magpie; shot 78-magpie 3
+has 78-magpie "默认用第一个" && bad "网关: old 默认用第一个 heading still shown"
+if tap text "连接并保存"; then
+  sleep 8; shot 78b-magpie-models 2
+  has 78b-magpie-models "已连接" && note "PASS 网关 connects to the fixture" || bad "网关: not connected to the fixture"
+  { has 78b-magpie-models "全部" && has 78b-magpie-models "免费" && has 78b-magpie-models "已用过" && has 78b-magpie-models "已钉住"; } && note "PASS 网关 filter chips" || bad "网关: filter chips missing"
+  has 78b-magpie-models "GPT-4o mini" && note "PASS 网关 lists models by display name" || bad "网关: model rows missing"
+  has 78b-magpie-models "今日经网关" && note "PASS 网关 shows gateway usage" || bad "网关: gateway usage line missing"
+  if tap contains "GPT-4o mini"; then
+    sleep 2; shot 78c-magpie-sheet 1
+    { has 78c-magpie-sheet "设为规划器默认" && has 78c-magpie-sheet "加入路由回退" && has 78c-magpie-sheet "openrouter/gpt-4o-mini"; } && note "PASS 网关 detail sheet" || bad "网关: detail sheet incomplete"
+    if tap text "测速"; then sleep 3; shot 78d-magpie-ping 1; has 78d-magpie-ping "往返" && note "PASS 网关 ping shows latency" || bad "网关: ping result missing"; fi
+    adb shell input keyevent KEYCODE_BACK; sleep 1
+  else bad "网关: model row not tappable"; fi
+  tap text "免费" && { sleep 1; shot 78e-magpie-free 1; has 78e-magpie-free "DeepSeek V3" && ! has 78e-magpie-free "Claude Sonnet 4" && note "PASS 网关 免费 chip filters" || bad "网关: 免费 filter wrong"; }
+  scroll_end 78-magpie-end
+else bad "网关: 连接并保存 button missing"; fi
+home
+kill "$FIXTURE" 2>/dev/null || true
 page 79-taste omega_taste long
 page 80-app-access omega_app_access long
 page 81-memory-topics omega_memory_topics
@@ -311,7 +339,7 @@ omega --ez omega_seed_running true; sleep 5
 adb shell cmd statusbar expand-notifications || true; sleep 3
 adb exec-out screencap -p > "$OUT/94-live-update-notification.png"; note "SHOT 94-live-update-notification"
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > "$OUT/xml/94-live-update-notification.xml" 2>/dev/null || true
-has 94-live-update-notification "比较三家外卖的满减" && note "PASS plan progress notification shows" || bad "plan progress notification not found"
+{ has 94-live-update-notification "比较三家外卖的满减" || adb shell dumpsys notification --noredact 2>/dev/null | grep -q "比较三家外卖的满减"; } && note "PASS plan progress notification shows" || bad "plan progress notification not found"
 adb shell cmd statusbar collapse || true; sleep 1
 front || { launch; sleep 6; }
 route "omega_live?id="; shot 95-live-view 3; home

@@ -41,9 +41,21 @@ object OmegaLlm {
         }
     }
 
-    fun endpoint(ctx: Context): Endpoint? {
+    fun endpoint(ctx: Context, prefer: String? = null): Endpoint? {
         val app = ctx.applicationContext as? MinisApp ?: return null
         val repo = app.providerRepositoryOrNull ?: return null
+        // [omega 1.0.4] An explicit model (the planner's own default) wins when some enabled
+        // OpenAI-compatible instance still lists it; otherwise fall through to the usual choice.
+        if (prefer != null) runCatching {
+            val inst = repo.config.value.instances.filter { it.isEnabled && it.providerType in compatTypes }
+                .sortedBy { if (Magpie.isMagpie(it)) 0 else 1 }
+                .firstOrNull { i -> repo.entriesFor(i.id).any { it.baseModel.id == prefer } }
+            if (inst != null) {
+                val base = baseV1(inst)
+                val key = runCatching { repo.loadApiKey(inst.id) }.getOrNull().orEmpty()
+                if (base != null && (key.isNotEmpty() || Magpie.isMagpie(inst))) return Endpoint(base, key.ifEmpty { "magpie" }, prefer, inst.label)
+            }
+        }
         // [omegabot 1.0.3] Router: the proactive engine uses the cheap / fast model of the auto group
         // (unless the user pinned a proactive model in 主动引擎).
         if (OmegaControl.proactiveModel(ctx) == null) runCatching {
@@ -69,8 +81,8 @@ object OmegaLlm {
     }
 
     /** One chat completion; returns the assistant text. */
-    suspend fun complete(ctx: Context, system: String, user: String, json: Boolean = true, maxTokens: Int = 1200): String = withContext(Dispatchers.IO) {
-        val ep = endpoint(ctx) ?: throw IllegalStateException("没有可用的模型：请在 AI 网关添加 magpie 或一个 OpenAI 兼容服务")
+    suspend fun complete(ctx: Context, system: String, user: String, json: Boolean = true, maxTokens: Int = 1200, model: String? = null): String = withContext(Dispatchers.IO) {
+        val ep = endpoint(ctx, model) ?: throw IllegalStateException("没有可用的模型：请在 AI 网关添加 magpie 或一个 OpenAI 兼容服务")
         val body = JSONObject()
             .put("model", ep.model)
             .put("temperature", 0.3)

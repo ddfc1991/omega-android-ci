@@ -25,7 +25,9 @@ object SherpaRuntime {
         synchronized(this) {
             loaded?.let { return it }
             val ok = try {
-                if (!Build.SUPPORTED_ABIS.contains("arm64-v8a")) {
+                // Primary ABI must be arm64: on x86_64 emulators arm64 libs run under native-bridge
+                // translation, and sherpa-onnx crashes (SIGSEGV) there instead of throwing.
+                if (Build.SUPPORTED_ABIS.firstOrNull() != "arm64-v8a") {
                     loadError = "这台设备不是 arm64，离线语音不可用"
                     false
                 } else {

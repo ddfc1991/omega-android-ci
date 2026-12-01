@@ -70,7 +70,7 @@ android {
         // install starts on; the user can switch to beta in About.
         // Fork: point in-app update at this fork, not upstream (an upstream APK
         // has a different applicationId and would install as a separate app).
-        buildConfigField("String", "RELEASE_REPO", "\"omegabot/omegabot\"")
+        buildConfigField("String", "RELEASE_REPO", "\"ddfc1991/omega-android-ci\"")
         buildConfigField("String", "UPDATE_CHANNEL", "\"stable\"")
 
         ndk {

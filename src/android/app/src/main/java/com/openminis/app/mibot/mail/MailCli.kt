@@ -27,7 +27,7 @@ class MailOffloadHandler(private val context: Context) : NativeOffloadHandler {
 }
 
 object MailCli {
-    const val HELP = """mibot-mail — 临时邮箱 / AI 邮箱（输出 JSON）
+    const val HELP = """omega-mail — 临时邮箱 / AI 邮箱（输出 JSON）
   providers                         平台列表 + 实时探测
   providers add <file.json>         添加自定义平台模板
   providers enable|disable <id>
@@ -144,7 +144,7 @@ object MailCli {
                         val pass = opt(a, "--passphrase") ?: return@runBlocking err("--passphrase required")
                         ok(JSONObject().put("imported", MailCore.import(ctx, file(p.getOrElse(0) { "" }).readText(), pass)))
                     }
-                    else -> 2 to "mibot-mail: unknown command '${argv[0]}'\n$HELP"
+                    else -> 2 to "omega-mail: unknown command '${argv[0]}'\n$HELP"
                 }
             }
         } catch (e: Throwable) {

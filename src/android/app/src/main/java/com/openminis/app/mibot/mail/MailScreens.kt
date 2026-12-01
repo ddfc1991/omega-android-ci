@@ -113,10 +113,10 @@ fun MailLedgerScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
     fun runCli(cmd: String) {
         cliIn = cmd
         scope.launch {
-            cliOut = "$ mibot-mail $cmd\n…"
+            cliOut = "$ omega-mail $cmd\n…"
             val argv = Regex("\"([^\"]*)\"|(\\S+)").findAll(cmd).map { it.groupValues[1].ifEmpty { it.groupValues[2] } }.toList()
             val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { MailCli.run(ctx, argv) }
-            cliOut = "$ mibot-mail $cmd\n" + r.second.take(6000) + if (r.first != 0) "\n(exit ${r.first})" else ""
+            cliOut = "$ omega-mail $cmd\n" + r.second.take(6000) + if (r.first != 0) "\n(exit ${r.first})" else ""
         }
     }
     LaunchedEffect(Unit) {
@@ -198,10 +198,10 @@ fun MailLedgerScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
         }
         ProviderConfig()
 
-        MibotSectionHeader("命令行（与沙箱里的 mibot-mail 同一实现）")
+        MibotSectionHeader("命令行（与沙箱里的 omega-mail 同一实现）")
         MibotCard(padding = PaddingValues(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("$ mibot-mail ", fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("$ omega-mail ", fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 BasicTextField(cliIn, { cliIn = it }, singleLine = true, modifier = Modifier.weight(1f),
                     textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface), cursorBrush = SolidColor(MibotTokens.accent()))
                 SmallLink("运行") { runCli(cliIn) }

@@ -4,7 +4,7 @@ A hit is a text/content-desc of >= 3 Latin words with no CJK, no digits and no p
 Brand / technical names that are legitimately English are allowed."""
 import os, re, sys, xml.etree.ElementTree as ET
 d = sys.argv[1]; skip = sys.argv[2:]
-ALLOW = re.compile(r"(?i)^(sense ?voice|silero|melo ?tts|kokoro|matcha|character card|android|google|github|skill ?hub|open ?ai|claude|gemini|deep ?seek|tailscale|shizuku|omega)\b")
+ALLOW = re.compile(r"(?i)^(sense ?voice|silero|melo ?tts|kokoro|matcha|character card|android|google|github|skill ?hub|open ?ai|claude|gemini|deep ?seek|tailscale|shizuku|omega|cloudflare|azure|amazon|aws|mistral|groq|together|fireworks|perplexity|hugging ?face|ollama|lm ?studio|open ?router)\b")
 WORD = re.compile(r"^[A-Za-z][A-Za-z'’-]*$")
 hits = []
 for f in sorted(os.listdir(d)):

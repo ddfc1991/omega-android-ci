@@ -130,7 +130,7 @@ ${OmegaTaste.voiceAndProactive(ctx).take(1500)}
 
     suspend fun draft(ctx: Context, goal: String, source: String = "chat"): Plan {
         val steps = runCatching {
-            val reply = OmegaLlm.complete(ctx, systemPrompt(ctx), "目标：$goal\n当前时间：${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm EEE", java.util.Locale.CHINA).format(java.util.Date())}")
+            val reply = OmegaLlm.complete(ctx, systemPrompt(ctx), model = OmegaControl.plannerModel(ctx), user = "目标：$goal\n当前时间：${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm EEE", java.util.Locale.CHINA).format(java.util.Date())}")
             parseSteps(OmegaLlm.parseJson(reply))
         }.getOrElse { emptyList() }
         val final = if (steps.isEmpty()) listOf(PlanStep(id = "s1", title = goal.take(60), detail = goal, display = 1)) else steps
@@ -244,7 +244,7 @@ ${OmegaTaste.voiceAndProactive(ctx).take(1500)}
         val plan = get(planId) ?: return
         val state = JSONArray().apply { plan.steps.forEach { put(JSONObject().put("id", it.id).put("title", it.title).put("status", it.status.name).put("result", it.result ?: "")) } }
         val reply = runCatching {
-            OmegaLlm.complete(ctx, systemPrompt(ctx) + "\n这是重新规划：保留已完成步骤(原样输出其 id/title)，只调整未完成部分。", "目标：${plan.goal}\n原因：$reason\n当前步骤：$state")
+            OmegaLlm.complete(ctx, systemPrompt(ctx) + "\n这是重新规划：保留已完成步骤(原样输出其 id/title)，只调整未完成部分。", model = OmegaControl.plannerModel(ctx), user = "目标：${plan.goal}\n原因：$reason\n当前步骤：$state")
         }.getOrNull() ?: return
         val newSteps = parseSteps(OmegaLlm.parseJson(reply)).takeIf { it.isNotEmpty() } ?: return
         val doneById = plan.steps.filter { it.status == StepStatus.DONE }.associateBy { it.id }

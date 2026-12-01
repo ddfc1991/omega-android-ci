@@ -94,6 +94,9 @@ object UpdatePolicy {
     data class ApkName(val version: String, val build: Int, val abi: String)
 
     /** The release protocol: `^MinisApp-(?<ver>.+)-build(?<build>\d+)-(?<abi>[\w-]+)\.apk$`. */
+    /** [omega 1.0.4] OmegaBot-<ver>.apk (versionCode comes from the notes). */
+    private val OMEGA_APK = Regex("^OmegaBot-(.+)\\.apk$")
+
     private val APK_NAME = Regex("^MinisApp-(.+)-build(\\d+)-([\\w-]+)\\.apk$")
 
     /**
@@ -118,6 +121,15 @@ object UpdatePolicy {
      * -> `<hex>`. Null when missing or in another form - verification is then
      * skipped, not failed.
      */
+    private val SHA_HEX = Regex("(?i)\\b([0-9a-f]{64})\\b")
+    private val NOTES_CODE = Regex("(?i)versionCode\\s*[:=：]\\s*(\\d+)")
+
+    /** [omega 1.0.4] First 64-hex SHA-256 in release notes or a .sha256 file. */
+    fun shaFromNotes(text: String?): String? = text?.let { SHA_HEX.find(it)?.groupValues?.get(1)?.lowercase() }
+
+    /** [omega 1.0.4] "versionCode: 5" written in the release notes. */
+    fun versionCodeFromNotes(text: String?): Int? = text?.let { NOTES_CODE.find(it)?.groupValues?.get(1)?.toIntOrNull() }
+
     fun parseDigest(digest: String?): String? {
         val d = digest?.trim() ?: return null
         if (!d.startsWith("sha256:", ignoreCase = true)) return null
@@ -214,8 +226,8 @@ object UpdatePolicy {
         return Candidate(
             tag = release.tag,
             prerelease = release.prerelease,
-            versionName = parsed?.version ?: release.tag.trim().removePrefix("v"),
-            versionCode = parsed?.build,
+            versionName = parsed?.version ?: OMEGA_APK.matchEntire(apk.name.trim())?.groupValues?.get(1) ?: release.tag.trim().removePrefix("v"),
+            versionCode = parsed?.build ?: versionCodeFromNotes(release.body),
             apk = apk,
             changelog = release.body,
             releaseName = release.name.ifBlank { release.tag },

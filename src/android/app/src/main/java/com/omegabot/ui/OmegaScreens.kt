@@ -239,59 +239,6 @@ private fun StepperRow(title: String, value: String, onMinus: () -> Unit, onPlus
 // ───────────────────────── magpie ─────────────────────────
 
 @Composable
-fun OmegaMagpieScreen(onBack: () -> Unit) {
-    val ctx = LocalContext.current
-    val s = LocalOmegaSkin.current
-    val scope = rememberCoroutineScope()
-    var url by remember { mutableStateOf(Magpie.savedUrl(ctx)) }
-    var key by remember { mutableStateOf("") }
-    var hello by remember { mutableStateOf<Magpie.Hello?>(null) }
-    var models by remember { mutableStateOf<List<String>>(emptyList()) }
-    var busy by remember { mutableStateOf(false) }
-    var saved by remember { mutableStateOf<String?>(null) }
-    OmegaPage("magpie 网关", onBack) {
-        item {
-            Text("magpie（github.com/yetone/magpie）是本地/VPS 模型网关，兼容 OpenAI / Anthropic / Gemini 协议。手机上用 Termux 运行时保持默认地址；也可以填 VPS 地址。",
-                style = OmegaType.Caption, color = s.ink2, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
-        }
-        card {
-            Field("网关地址", url) { url = it }
-            Field("API Key（可选）", key) { key = it }
-            Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(if (busy) "检测中…" else "检测连接", style = OmegaType.Caption.copy(fontWeight = FontWeight.Bold), color = s.ink,
-                    modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(s.glass).pressable(enabled = !busy) {
-                        busy = true
-                        scope.launch { hello = Magpie.hello(url, key); models = if (hello?.ok == true) Magpie.models(url, key) else emptyList(); busy = false }
-                    }.padding(horizontal = 14.dp, vertical = 8.dp))
-                Text("保存为模型服务", style = OmegaType.Caption.copy(fontWeight = FontWeight.Bold), color = s.onAccent,
-                    modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(s.accentBrush).pressable(enabled = !busy) {
-                        busy = true
-                        scope.launch { saved = Magpie.save(ctx, url, key).fold({ "已保存：${it.label}（OpenAI 兼容）" }, { "保存失败：${it.message}" }); busy = false }
-                    }.padding(horizontal = 14.dp, vertical = 8.dp))
-            }
-            hello?.let { h ->
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    LiveDot(if (h.ok) s.ok else s.bad, pulse = false, size = 9.dp)
-                    Spacer(Modifier.width(8.dp))
-                    Text(if (h.ok) "magpie ${h.version.orEmpty()} 已连接 · ${models.size} 个模型" else (h.error ?: "连接失败"), style = OmegaType.Body, color = s.ink)
-                }
-            }
-            saved?.let { Text(it, style = OmegaType.Caption, color = s.accent2, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
-        }
-        if (models.isNotEmpty()) {
-            item { SectionLabel("模型（主动引擎/规划器默认用第一个）", Modifier.padding(horizontal = 16.dp)) }
-            itemsIndexed(models, key = { _, m -> m }) { i, m ->
-                val sel = OmegaControl.proactiveModel(ctx) == m
-                Row(Modifier.fillMaxWidth().staggerIn(i).pressable { OmegaControl.p(ctx).edit().putString("proactive_model", m).apply(); models = models.toList() }.padding(horizontal = 20.dp, vertical = 9.dp)) {
-                    Text(m, style = OmegaType.Mono, color = if (sel) s.accent else s.ink3, modifier = Modifier.weight(1f))
-                    if (sel) Text("主动引擎", style = OmegaType.Mono, color = s.accent)
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun Field(label: String, value: String, onChange: (String) -> Unit) {
     val s = LocalOmegaSkin.current
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {

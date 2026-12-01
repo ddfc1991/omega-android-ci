@@ -126,7 +126,7 @@ fun SelfHostScreen(onBack: () -> Unit) {
             GlassField(
                 serverUrl, { serverUrl = it },
                 t("服务器地址", "Server URL"),
-                placeholder = "https://mibot.example.com",
+                placeholder = "https://omega.example.com",
             )
             Spacer(Modifier.height(10.dp))
             GlassField(

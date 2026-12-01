@@ -47,6 +47,18 @@ object OmegaControl {
     fun setCap(ctx: Context, key: String, v: Int) = p(ctx).edit().putInt("cap_$key", v.coerceAtLeast(0)).apply()
 
     fun proactiveModel(ctx: Context): String? = p(ctx).getString("proactive_model", null)
+    fun setProactiveModel(ctx: Context, id: String?) = p(ctx).edit().putString("proactive_model", id).apply()
+
+    /** [omega 1.0.4] The planner's own model (计划 drafting / replanning); null = same as the proactive engine. */
+    fun plannerModel(ctx: Context): String? = p(ctx).getString("planner_model", null)
+    fun setPlannerModel(ctx: Context, id: String?) = p(ctx).edit().putString("planner_model", id).apply()
+
+    /** [omega 1.0.4] Models pinned on the 网关 page. */
+    fun pinnedModels(ctx: Context): Set<String> = p(ctx).getStringSet("pinned_models", emptySet()).orEmpty()
+    fun setPinned(ctx: Context, id: String, pinned: Boolean) {
+        val cur = pinnedModels(ctx).toMutableSet(); if (pinned) cur += id else cur -= id
+        p(ctx).edit().putStringSet("pinned_models", cur).apply()
+    }
 
     // ── global emergency stop ──
     private val _stopped = MutableStateFlow(false)

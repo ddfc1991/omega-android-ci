@@ -822,6 +822,8 @@ class MinisApp : Application(), ImageLoaderFactory, WebOwner, MikaHost, com.mibo
         NativeOffloadServer.register("vault", com.openminis.app.mibot.vault.VaultOffloadHandler(this))
         // [fork/mibot-v5b2] `mibot-mail`: 临时邮箱 / AI 邮箱 from the sandbox.
         NativeOffloadServer.register("mibot-mail", com.openminis.app.mibot.mail.MailOffloadHandler(this))
+        // [omega] user-facing name; mibot-mail stays as a compat alias for existing skills.
+        NativeOffloadServer.register("omega-mail", com.openminis.app.mibot.mail.MailOffloadHandler(this))
         // Debug/CI builds: loopback mail platform + local demo console (labelled 演示 everywhere).
         if (BuildConfig.DEBUG) {
             com.openminis.app.mibot.mail.MailDemo.enabled = true

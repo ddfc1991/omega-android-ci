@@ -36,7 +36,7 @@ import java.util.concurrent.TimeUnit
 object UpdateChecker {
 
     private const val TAG = "UpdateChecker"
-    private const val DOWNLOAD_FILENAME = "minis-update.apk"
+    private const val DOWNLOAD_FILENAME = "omega-update.apk"
     /**
      * Sub-directory of `filesDir` where we stage downloaded update APKs. We
      * moved off `cacheDir/shared/` (the original location) so the OS can't
@@ -187,7 +187,11 @@ object UpdateChecker {
      * for a 304. A 404 is an empty list.
      */
     private fun fetchPage(page: Int, etag: String?): Pair<String?, List<UpdatePolicy.Release>>? {
-        val url = "https://api.github.com/repos/${BuildConfig.RELEASE_REPO}/releases?per_page=$PER_PAGE&page=$page"
+        // [omega 1.0.4] Stable reads releases/latest (one object); beta still walks the list.
+        val latestOnly = UpdateStateStore.channel.value == UpdatePolicy.Channel.STABLE
+        if (latestOnly && page > 1) return null to emptyList()
+        val url = if (latestOnly) "https://api.github.com/repos/${BuildConfig.RELEASE_REPO}/releases/latest"
+            else "https://api.github.com/repos/${BuildConfig.RELEASE_REPO}/releases?per_page=$PER_PAGE&page=$page"
         val b = Request.Builder()
             .url(url)
             .header("Accept", "application/vnd.github+json")
@@ -208,7 +212,8 @@ object UpdateChecker {
                 throw HttpFailure(CheckResult.Error("GitHub API ${resp.code}"))
             }
             val body = resp.body?.string() ?: throw HttpFailure(CheckResult.Error("empty body"))
-            val arr = runCatching { JSONArray(body) }.getOrNull() ?: throw HttpFailure(CheckResult.Error("bad JSON"))
+            val arr = (if (latestOnly) runCatching { JSONArray().put(org.json.JSONObject(body)) }.getOrNull() else runCatching { JSONArray(body) }.getOrNull())
+                ?: throw HttpFailure(CheckResult.Error("bad JSON"))
             return resp.header("ETag") to parseReleases(arr)
         }
     }
@@ -227,6 +232,22 @@ object UpdateChecker {
                 // GitHub reports "digest": "sha256:<hex>" for every asset; absent -> no check.
                 val sha = UpdatePolicy.parseDigest(a.optString("digest", "").ifEmpty { null })
                 assets += UpdatePolicy.Asset(a.optString("name"), url, a.optLong("size", 0), sha)
+            }
+            // [omega 1.0.4] No GitHub digest: take the SHA-256 from the release notes, else from a
+            // "<apk>.sha256" asset. Never guessed: with neither, the download is size-checked only.
+            val body = r.optString("body", "")
+            for (k in assets.indices) {
+                val a = assets[k]
+                if (a.sha256 != null || !a.name.endsWith(".apk", true)) continue
+                val fromBody = UpdatePolicy.shaFromNotes(body)
+                val fromSide = if (fromBody != null) null else assets.firstOrNull { it.name.equals(a.name + ".sha256", true) }?.let { side ->
+                    runCatching {
+                        client.newCall(Request.Builder().url(side.url).build()).execute().use { rr ->
+                            if (rr.isSuccessful) UpdatePolicy.shaFromNotes(rr.body?.string().orEmpty()) else null
+                        }
+                    }.getOrNull()
+                }
+                (fromBody ?: fromSide)?.let { assets[k] = a.copy(sha256 = it) }
             }
             out += UpdatePolicy.Release(
                 tag = tag,
@@ -288,7 +309,7 @@ object UpdateChecker {
     }
 
     /** Public so UI can deep-link users to manual download when GitHub is blocked. */
-    const val RELEASES_URL: String = "https://github.com/OpenMinis/OpenMinis/releases"
+    const val RELEASES_URL: String = "https://github.com/ddfc1991/omega-android-ci/releases"
 
     /**
      * Stream the APK from [url] into `${cacheDir}/shared/minis-update.apk`,
@@ -318,7 +339,7 @@ object UpdateChecker {
             val safeName = versionName
                 ?.replace(Regex("[^A-Za-z0-9._-]"), "_")
                 ?.takeIf { it.isNotEmpty() }
-                ?.let { "minis-$it.apk" }
+                ?.let { "omega-$it.apk" }
                 ?: DOWNLOAD_FILENAME
             val outFile = File(outDir, safeName)
             // A previous, possibly-aborted download could leave a stale APK
