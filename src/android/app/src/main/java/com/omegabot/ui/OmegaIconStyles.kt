@@ -91,7 +91,7 @@ internal fun OmegaStyledGlyph(pair: OPair, style: OmegaIconStyle, selected: Bool
     // [omegabot 1.0.4b] 双色: Phosphor duotone layer in the theme accent (the nav gradient when the skin accent is grey).
     val acc = LocalOmegaSkin.current.accent
     val accGrey = run { val mx = maxOf(acc.red, acc.green, acc.blue); val mn = minOf(acc.red, acc.green, acc.blue); mx - mn < 0.18f }
-    val duoAlpha = if (selected) 0.45f else 0.28f
+    val duoAlpha = if (selected) 0.55f else 0.38f
     Canvas(modifier.size(size)) {
         val k = this.size.minDimension / g.box
         val paths = g.paths
