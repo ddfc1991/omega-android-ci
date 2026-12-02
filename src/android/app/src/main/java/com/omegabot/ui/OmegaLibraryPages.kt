@@ -694,7 +694,7 @@ fun OmegaMcpScreen(repo: MCPRepository, onBack: () -> Unit, onEditor: () -> Unit
                 }
             }
             Text(
-                "通过 minis-mcp-cli 调用。配置保存在 /var/minis/mcp-servers/servers.json，与 Claude Desktop 格式兼容。命令型服务器在沙箱里运行，需要沙箱里有 npx / uvx。",
+                "通过 omega-mcp-cli 调用。配置保存在 /var/minis/mcp-servers/servers.json，与 Claude Desktop 格式兼容。命令型服务器在沙箱里运行，需要沙箱里有 npx / uvx。",
                 style = OmegaType.Caption.copy(fontSize = 13.sp, lineHeight = 19.sp), color = s.ink2, modifier = Modifier.padding(horizontal = 6.dp, vertical = 12.dp),
             )
         }

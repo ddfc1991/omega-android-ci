@@ -162,7 +162,7 @@ object DshMobileCatalog {
     private fun get(u: String): String {
         val c = (URL(u).openConnection() as HttpURLConnection).apply {
             connectTimeout = 8_000; readTimeout = 15_000; instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "Mibot-Android")
+            setRequestProperty("User-Agent", "OmegaBot-Android")
         }
         try {
             if (c.responseCode !in 200..299) throw java.io.IOException("HTTP ${c.responseCode}")

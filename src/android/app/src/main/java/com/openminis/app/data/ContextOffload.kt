@@ -39,7 +39,9 @@ object ContextOffload {
      * which is exactly why a model re-issuing its own earlier `file_write`
      * pasted the placeholder back in. Mirrors iOS `offloadedStubNoticeTag`.
      */
-    const val SYSTEM_NOTICE_TAG = "[Minis System Notice]"
+    const val SYSTEM_NOTICE_TAG = "[Omega System Notice]"
+    /** [omegabot 1.0.7] Tag written by builds before the rebrand; still recognised in stored history. */
+    const val LEGACY_SYSTEM_NOTICE_TAG = "[Minis System Notice]"
 
     /**
      * Envelope opener for the current stub format. Kept separate from
@@ -184,7 +186,7 @@ object ContextOffload {
     fun isOffloadPlaceholder(value: String): Boolean {
         val trimmed = value.trimStart()
         // Current format: the <system-reminder> envelope AND the notice tag.
-        if (trimmed.startsWith(SYSTEM_REMINDER_OPEN) && trimmed.contains(SYSTEM_NOTICE_TAG)) {
+        if (trimmed.startsWith(SYSTEM_REMINDER_OPEN) && (trimmed.contains(SYSTEM_NOTICE_TAG) || trimmed.contains(LEGACY_SYSTEM_NOTICE_TAG))) {
             return true
         }
         // Legacy format. NOT transitional: it is still present in every session

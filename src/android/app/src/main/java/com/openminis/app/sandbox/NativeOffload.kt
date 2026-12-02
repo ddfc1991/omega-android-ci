@@ -178,6 +178,9 @@ object NativeOffloadServer {
 
     val registeredHandlers: Set<String> get() = handlers.keys.toSet()
 
+    /** [omegabot 1.0.7] Registered handler for [name] (used to add omega-* aliases). */
+    fun handlerFor(name: String): NativeOffloadHandler? = handlers[name]
+
     fun register(name: String, handler: NativeOffloadHandler) {
         require(name.isNotEmpty())
         handlers[name] = handler

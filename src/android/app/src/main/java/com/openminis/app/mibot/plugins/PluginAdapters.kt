@@ -103,7 +103,7 @@ object PluginAdapters {
     suspend fun enable(ctx: Context, inst: InstalledPlugin): EnableResult = withContext(Dispatchers.IO) {
         val rep = audit(inst)
         val base = rep.base ?: return@withContext EnableResult(false, 0, rep.note, null)
-        val listing = GatewayNet.request(null, "$base/models", headers = mapOf("User-Agent" to "Mibot"))
+        val listing = GatewayNet.request(null, "$base/models", headers = mapOf("User-Agent" to "OmegaBot"))
         if (listing.kind != GatewayNet.Kind.OK) return@withContext EnableResult(false, 0, "模型清单拉取失败：${listing.detail}", null)
         val arr = runCatching { JSONObject(listing.body).optJSONArray("data") }.getOrNull() ?: runCatching { JSONArray(listing.body) }.getOrNull() ?: JSONArray()
         val free = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.filter { it.optBoolean("isFree") }

@@ -62,10 +62,10 @@ object ConfigBridge {
     fun disabledErrorEnvelope(): JSONObject = JSONObject().apply {
         put("ok", false)
         put("error", "permission_denied")
-        put("reason", "minis-config is disabled in Settings → Permissions.")
+        put("reason", "omega-config is disabled in Settings → Permissions.")
         put(
             "user_message",
-            "I tried to change a setting but minis-config is currently disabled. " +
+            "I tried to change a setting but omega-config is currently disabled. " +
                 "You can enable it at [Settings → Permissions](minis://settings/permissions), " +
                 "then ask me again. Or change the setting yourself directly through the relevant Settings screen."
         )
@@ -81,7 +81,7 @@ object ConfigBridge {
      */
     fun pathNoteForTopic(topic: String): String? {
         if (ConfigRegistry.get().collection(topic) == null) return null
-        return "Child paths are $topic.<entry_id>.<field>. Use entry_id exactly as `minis-config get $topic` prints it — dots and slashes need no escaping."
+        return "Child paths are $topic.<entry_id>.<field>. Use entry_id exactly as `omega-config get $topic` prints it — dots and slashes need no escaping."
     }
 
     fun allTopics(): JSONArray =
@@ -214,7 +214,7 @@ object ConfigBridge {
         if (field.access == ConfigAccess.HIDDEN) return JSONObject().apply {
             put("ok", false)
             put("error", "permission_denied")
-            put("reason", "'$path' is intentionally not exposed to minis-config.")
+            put("reason", "'$path' is intentionally not exposed to omega-config.")
         }
         // [T-android-config-feature-unavailable] The device/OS lacks the
         // feature entirely — answer precisely instead of reporting a value the
@@ -268,7 +268,7 @@ object ConfigBridge {
         if (page > totalPages) {
             val pgWord = if (totalPages == 1) "page" else "pages"
             return "Page $page is out of range (only $totalPages $pgWord available). " +
-                "Try: minis-config get $path$filterFragment --page $totalPages"
+                "Try: omega-config get $path$filterFragment --page $totalPages"
         }
         if (totalPages <= 1) {
             val itemWord = if (total == 1) "item" else "items"
@@ -276,7 +276,7 @@ object ConfigBridge {
         }
         if (page < totalPages) {
             return "Showing page $page of $totalPages ($pageCount of $total items). " +
-                "To get more, use: minis-config get $path$filterFragment --page ${page + 1} --page-size $pageSize"
+                "To get more, use: omega-config get $path$filterFragment --page ${page + 1} --page-size $pageSize"
         }
         return "Showing page $page of $totalPages ($pageCount of $total items). This is the last page."
     }
@@ -433,7 +433,7 @@ object ConfigBridge {
 
             if (field.access != ConfigAccess.READWRITE) {
                 val reason = if (field.access == ConfigAccess.HIDDEN) {
-                    "'$rawPath' is intentionally not exposed to minis-config."
+                    "'$rawPath' is intentionally not exposed to omega-config."
                 } else {
                     "'$rawPath' is read-only."
                 }
@@ -1013,7 +1013,7 @@ object ConfigBridge {
         val res = runBlocking {
             performWriteBatch(
                 items = items,
-                caption = "minis-config audit revert ${entry.id.take(8)}",
+                caption = "omega-config audit revert ${entry.id.take(8)}",
                 actorRaw = actorRaw,
                 sessionId = sessionId,
                 skipConfirmation = skipConfirmation,

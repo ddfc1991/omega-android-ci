@@ -6,7 +6,7 @@
 <resources>
     <string name="cfgr_api_key">Kunci API</string>
     <string name="cfgr_all_models">Semua model</string>
-    <string name="cfgr_allow_minis_config">Benarkan minis-config</string>
+    <string name="cfgr_allow_minis_config">Benarkan omega-config</string>
     <string name="cfgr_applies_to">Terpakai untuk</string>
     <string name="cfgr_audio_input">Input audio</string>
     <string name="cfgr_audio_output">Output audio</string>

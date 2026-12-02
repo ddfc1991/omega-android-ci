@@ -164,7 +164,7 @@
     <string name="mcp_add">Dodaj serwer MCP</string>
     <string name="mcp_edit">Edytuj serwer MCP</string>
     <string name="mcp_section_servers">Serwery</string>
-    <string name="mcp_section_footer">Serwery MCP pozwalają Agentowi wywoływać zewnętrzne narzędzia przez minis-mcp-cli. Konfiguracje są przechowywane w /var/minis/mcp-servers/servers.json (zgodne z Claude Desktop).</string>
+    <string name="mcp_section_footer">Serwery MCP pozwalają Agentowi wywoływać zewnętrzne narzędzia przez omega-mcp-cli. Konfiguracje są przechowywane w /var/minis/mcp-servers/servers.json (zgodne z Claude Desktop).</string>
     <string name="mcp_empty_title">Brak serwerów MCP</string>
     <string name="mcp_empty_action">Dodaj serwer przyciskiem +.</string>
     <string name="mcp_transport_http">HTTP</string>
@@ -749,8 +749,8 @@
     <string name="perm_agent_policy">Uprawnienie Agenta</string>
     <string name="perm_a11y_system_ready">Usługa włączona</string>
     <string name="perm_a11y_system_disabled">Usługa niewłączona</string>
-    <string name="perm_allow_minis_config">Zezwól na minis-config</string>
-    <string name="perm_minis_config_desc">Po wyłączeniu Agent nie może odczytywać ani zmieniać żadnych ustawień przez minis-config. Historia zmian w Dzienniki → Zmiany konfiguracji pozostaje dostępna. Agent otrzyma błąd permission_denied i zamiast tego może pokierować Cię za pomocą odnośników.</string>
+    <string name="perm_allow_minis_config">Zezwól na omega-config</string>
+    <string name="perm_minis_config_desc">Po wyłączeniu Agent nie może odczytywać ani zmieniać żadnych ustawień przez omega-config. Historia zmian w Dzienniki → Zmiany konfiguracji pozostaje dostępna. Agent otrzyma błąd permission_denied i zamiast tego może pokierować Cię za pomocą odnośników.</string>
     <string name="perm_section_privacy">Prywatność</string>
     <string name="perm_section_media">Multimedia</string>
     <string name="perm_section_system">System</string>
@@ -1200,7 +1200,7 @@
     <string name="settings_dynamic_island_footer">Pokazuje stan Agenta na żywo na pasku stanu Androida 16. Gdy włączone, zastępuje pływającą nakładkę, więc nie zobaczysz dwóch wskaźników naraz.</string>
     <string name="settings_dynamic_island_unsupported">Twoja wersja systemu nie obsługuje jeszcze Live Updates (wymagany Android 16+ z włączoną funkcją).</string>
     <string name="agent_loop_section_title">Modele, które Omega może wywołać w trakcie pracy</string>
-    <string name="agent_loop_section_footer">Podczas zadania Omega wywołuje te modele do podzadań, takich jak generowanie obrazu czy streszczanie tekstu — czyli tego, czego jego własny model nie potrafi. Można je też wywołać z terminala przez minis-model-use. Agent widzi wyłącznie te modele.</string>
+    <string name="agent_loop_section_footer">Podczas zadania Omega wywołuje te modele do podzadań, takich jak generowanie obrazu czy streszczanie tekstu — czyli tego, czego jego własny model nie potrafi. Można je też wywołać z terminala przez omega-model-use. Agent widzi wyłącznie te modele.</string>
     <string name="agent_loop_section_empty_hint">Nie dodano modeli ani grup</string>
     <string name="agent_loop_section_add_models">Dodaj modele</string>
     <string name="agent_loop_section_add_groups">Dodaj grupy</string>

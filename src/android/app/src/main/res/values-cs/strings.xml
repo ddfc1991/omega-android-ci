@@ -177,7 +177,7 @@
     <string name="mcp_add">Přidat server MCP</string>
     <string name="mcp_edit">Upravit server MCP</string>
     <string name="mcp_section_servers">Servery</string>
-    <string name="mcp_section_footer">Servery MCP umožňují agentovi volat externí nástroje přes minis-mcp-cli. Konfigurace jsou uloženy v /var/minis/mcp-servers/servers.json (kompatibilní s Claude Desktop).</string>
+    <string name="mcp_section_footer">Servery MCP umožňují agentovi volat externí nástroje přes omega-mcp-cli. Konfigurace jsou uloženy v /var/minis/mcp-servers/servers.json (kompatibilní s Claude Desktop).</string>
     <string name="mcp_empty_title">Žádné servery MCP</string>
     <string name="mcp_empty_action">Přidej server tlačítkem +.</string>
     <string name="mcp_transport_http">HTTP</string>
@@ -774,8 +774,8 @@
     <string name="perm_agent_policy">Oprávnění agenta</string>
     <string name="perm_a11y_system_ready">Služba zapnuta</string>
     <string name="perm_a11y_system_disabled">Služba není zapnuta</string>
-    <string name="perm_allow_minis_config">Povolit minis-config</string>
-    <string name="perm_minis_config_desc">Je-li vypnuto, agent nemůže přes minis-config číst ani měnit žádná nastavení. Historie změn v části Protokoly → Změny konfigurace zůstává dostupná. Agent dostane chybu permission_denied a místo toho tě může navést pomocí přímých odkazů.</string>
+    <string name="perm_allow_minis_config">Povolit omega-config</string>
+    <string name="perm_minis_config_desc">Je-li vypnuto, agent nemůže přes omega-config číst ani měnit žádná nastavení. Historie změn v části Protokoly → Změny konfigurace zůstává dostupná. Agent dostane chybu permission_denied a místo toho tě může navést pomocí přímých odkazů.</string>
     <string name="perm_section_privacy">Soukromí</string>
     <string name="perm_section_media">Média</string>
     <string name="perm_section_system">Systém</string>
@@ -1273,7 +1273,7 @@
     <string name="settings_dynamic_island_footer">Zobrazovat živý stav agenta na stavovém čipu Androidu 16. Je-li zapnuto, nahrazuje plovoucí překrytí, abys neviděl(a) dva ukazatele stavu najednou.</string>
     <string name="settings_dynamic_island_unsupported">Tvoje aktuální verze systému zatím nepodporuje živé aktualizace (vyžaduje Android 16+ se zapnutou funkcí).</string>
     <string name="agent_loop_section_title">Modely, které může Omega volat za běhu</string>
-    <string name="agent_loop_section_footer">Během úlohy Omega volá agent tyto modely pro dílčí úkoly, jako je generování obrázku nebo shrnutí textu – práci, kterou jeho vlastní model nezvládne. Lze je volat i z terminálu přes minis-model-use. Agent vidí jen tyto modely.</string>
+    <string name="agent_loop_section_footer">Během úlohy Omega volá agent tyto modely pro dílčí úkoly, jako je generování obrázku nebo shrnutí textu – práci, kterou jeho vlastní model nezvládne. Lze je volat i z terminálu přes omega-model-use. Agent vidí jen tyto modely.</string>
     <string name="agent_loop_section_empty_hint">Nebyly přidány žádné modely ani skupiny</string>
     <string name="agent_loop_section_add_models">Přidat modely</string>
     <string name="agent_loop_section_add_groups">Přidat skupiny</string>
@@ -1895,7 +1895,7 @@
     <string name="scheduled_task_model_default">Výchozí v aplikaci</string>
     <string name="scheduled_task_field_active_window">Aktivní okno (volitelné)</string>
     <string name="scheduled_task_field_trigger">Spouštěč</string>
-    <string name="scheduled_task_trigger_readonly_note">Nastaveno asistentem pomocí minis-scheduled; čas zde nelze změnit. Požádej asistenta o změnu, nebo úlohu smaž a vytvoř novou.</string>
+    <string name="scheduled_task_trigger_readonly_note">Nastaveno asistentem pomocí omega-scheduled; čas zde nelze změnit. Požádej asistenta o změnu, nebo úlohu smaž a vytvoř novou.</string>
     <string name="scheduled_task_field_start_date">Spustit</string>
     <string name="scheduled_task_field_end_date">Konec</string>
     <string name="scheduled_task_date_any">Libovolné</string>

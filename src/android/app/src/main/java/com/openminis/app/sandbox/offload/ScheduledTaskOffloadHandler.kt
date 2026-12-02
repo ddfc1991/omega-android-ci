@@ -91,13 +91,13 @@ class ScheduledTaskOffloadHandler(private val context: Context) : NativeOffloadH
                 "enable" -> handleSetEnabled(args, true)
                 "disable" -> handleSetEnabled(args, false)
                 "run" -> handleRun(args)
-                else -> NativeOffloadResult(2, "minis-scheduled: unknown subcommand '$sub'\n$HELP")
+                else -> NativeOffloadResult(2, "omega-scheduled: unknown subcommand '$sub'\n$HELP")
             }
         } catch (e: IllegalArgumentException) {
-            NativeOffloadResult(2, "minis-scheduled: ${e.message}")
+            NativeOffloadResult(2, "omega-scheduled: ${e.message}")
         } catch (e: Throwable) {
             AppLogger.warning(TAG, "handle failed: ${e.message}")
-            NativeOffloadResult(1, "minis-scheduled: ${e.message}")
+            NativeOffloadResult(1, "omega-scheduled: ${e.message}")
         }
     }
 
@@ -207,26 +207,26 @@ class ScheduledTaskOffloadHandler(private val context: Context) : NativeOffloadH
             if (byLabel.size > 1) throw IllegalArgumentException("--of '$raw' matches ${byLabel.size} tasks by label; use its id")
         }
         if (com.openminis.app.agent.jobs.AgentJobRegistry.job(raw) != null) return raw
-        throw IllegalArgumentException("--of: no scheduled task or agent job with id or label '$raw' (see `minis-scheduled list`)")
+        throw IllegalArgumentException("--of: no scheduled task or agent job with id or label '$raw' (see `omega-scheduled list`)")
     }
 
     private fun handleDelete(args: OffloadArgs): NativeOffloadResult {
         val id = args.get("id") ?: throw IllegalArgumentException("--id required")
-        if (manager.get(id) == null) return NativeOffloadResult(1, "minis-scheduled: no task with id=$id")
+        if (manager.get(id) == null) return NativeOffloadResult(1, "omega-scheduled: no task with id=$id")
         manager.delete(id)
         return NativeOffloadResult(0, JSONObject().put("deleted", id).toString())
     }
 
     private fun handleSetEnabled(args: OffloadArgs, enabled: Boolean): NativeOffloadResult {
         val id = args.get("id") ?: throw IllegalArgumentException("--id required")
-        if (manager.get(id) == null) return NativeOffloadResult(1, "minis-scheduled: no task with id=$id")
+        if (manager.get(id) == null) return NativeOffloadResult(1, "omega-scheduled: no task with id=$id")
         manager.setEnabled(id, enabled)
         return NativeOffloadResult(0, JSONObject().put("id", id).put("enabled", enabled).toString())
     }
 
     private fun handleRun(args: OffloadArgs): NativeOffloadResult {
         val id = args.get("id") ?: throw IllegalArgumentException("--id required")
-        val task = manager.get(id) ?: return NativeOffloadResult(1, "minis-scheduled: no task with id=$id")
+        val task = manager.get(id) ?: return NativeOffloadResult(1, "omega-scheduled: no task with id=$id")
         // Fire immediately, off-schedule. Blocks until the agent loop finishes
         // (ScheduledAgentRunner waits internally). Mirrors the editor "Run now".
         val sessionId = runBlocking {
@@ -558,7 +558,7 @@ class ScheduledTaskOffloadHandler(private val context: Context) : NativeOffloadH
         }
 
         private val HELP = """
-            minis-scheduled — manage timed AI tasks (the same tasks as Settings › Scheduled Tasks).
+            omega-scheduled — manage timed AI tasks (the same tasks as Settings › Scheduled Tasks).
 
             (no subcommand)  Same as `list`
             list
@@ -594,8 +594,8 @@ class ScheduledTaskOffloadHandler(private val context: Context) : NativeOffloadH
                          prompt ignored)
 
             MODEL (--model, --target new only): entry:<id> or a bare entry id pins that exact
-              entry, group:<id> a model group (the forms `minis-config get session.primaryModel`
-              prints; ids from `minis-config get models`). A bare model id is accepted only
+              entry, group:<id> a model group (the forms `omega-config get session.primaryModel`
+              prints; ids from `omega-config get models`). A bare model id is accepted only
               when one visible entry serves it; otherwise create fails and lists the entry ids.
 
             OUTPUT: `create` answers with a `delivery` line saying where every fire will
@@ -618,12 +618,12 @@ class ScheduledTaskOffloadHandler(private val context: Context) : NativeOffloadH
             app is next opened).
 
             EXAMPLES:
-              minis-scheduled create --prompt "Remind me to drink water" --after 30m
-              minis-scheduled create --prompt "Check the build status" --interval 10m --count 6 --label build-watch
-              minis-scheduled create --time 08:00 --repeat daily --label Weather \
+              omega-scheduled create --prompt "Remind me to drink water" --after 30m
+              omega-scheduled create --prompt "Check the build status" --interval 10m --count 6 --label build-watch
+              omega-scheduled create --time 08:00 --repeat daily --label Weather \
                 --command "curl -s 'wttr.in/Shanghai?format=3'" \
                 --prompt "Summarise today's weather and say whether I need an umbrella."
-              minis-scheduled create --trigger on-completion --of build-watch \
+              omega-scheduled create --trigger on-completion --of build-watch \
                 --prompt "The build watch ended with: {{result}}. Tell me if anything failed."
         """.trimIndent()
     }

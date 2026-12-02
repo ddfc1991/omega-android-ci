@@ -180,7 +180,7 @@ object SkillHubApi {
             connectTimeout = timeoutMs; readTimeout = timeoutMs
             instanceFollowRedirects = true
             setRequestProperty("Accept", "application/json, text/markdown, */*")
-            setRequestProperty("User-Agent", "Mibot-Android")
+            setRequestProperty("User-Agent", "OmegaBot-Android")
         }
         try {
             val code = c.responseCode
@@ -462,7 +462,7 @@ object PluginInstaller {
     private fun download(u: String, out: File, onBytes: (Long, Long) -> Unit = { _, _ -> }) {
         val c = (URL(u).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000; readTimeout = 60_000; instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "Mibot-Android")
+            setRequestProperty("User-Agent", "OmegaBot-Android")
         }
         try {
             val code = c.responseCode

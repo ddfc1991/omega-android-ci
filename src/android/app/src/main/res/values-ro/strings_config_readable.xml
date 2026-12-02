@@ -6,7 +6,7 @@
 <resources>
     <string name="cfgr_api_key">Cheie API</string>
     <string name="cfgr_all_models">Toate modelele</string>
-    <string name="cfgr_allow_minis_config">Permite minis-config</string>
+    <string name="cfgr_allow_minis_config">Permite omega-config</string>
     <string name="cfgr_applies_to">Se aplică pentru</string>
     <string name="cfgr_audio_input">Intrare audio</string>
     <string name="cfgr_audio_output">Ieșire audio</string>

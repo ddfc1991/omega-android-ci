@@ -46,10 +46,10 @@ class ConfigOffloadHandler : NativeOffloadHandler {
         const val EXIT_PERMISSION_DENIED = 126
 
         const val HELP_TEXT =
-            "minis-config - read or change Minis app settings (logged + revertable)\n" +
+            "omega-config - read or change Omega app settings (logged + revertable)\n" +
                 "\n" +
                 "USAGE:\n" +
-                "  minis-config <subcommand> [args]\n" +
+                "  omega-config <subcommand> [args]\n" +
                 "\n" +
                 "DISCOVERY:\n" +
                 "  list-topics                  Show all configurable topics.\n" +

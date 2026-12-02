@@ -6,7 +6,7 @@
 <resources>
     <string name="cfgr_api_key">Ключ API</string>
     <string name="cfgr_all_models">Все модели</string>
-    <string name="cfgr_allow_minis_config">Разрешить minis-config</string>
+    <string name="cfgr_allow_minis_config">Разрешить omega-config</string>
     <string name="cfgr_applies_to">Применяется к</string>
     <string name="cfgr_audio_input">Аудиовход</string>
     <string name="cfgr_audio_output">Аудиовыход</string>

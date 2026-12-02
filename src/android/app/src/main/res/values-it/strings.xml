@@ -176,7 +176,7 @@
     <string name="mcp_add">Aggiungi server MCP</string>
     <string name="mcp_edit">Modifica server MCP</string>
     <string name="mcp_section_servers">Server</string>
-    <string name="mcp_section_footer">I server MCP permettono all\'agente di chiamare strumenti esterni tramite minis-mcp-cli. Le configurazioni sono salvate in /var/minis/mcp-servers/servers.json (compatibile con Claude Desktop).</string>
+    <string name="mcp_section_footer">I server MCP permettono all\'agente di chiamare strumenti esterni tramite omega-mcp-cli. Le configurazioni sono salvate in /var/minis/mcp-servers/servers.json (compatibile con Claude Desktop).</string>
     <string name="mcp_empty_title">Nessun server MCP</string>
     <string name="mcp_empty_action">Aggiungi un server con il pulsante +.</string>
     <string name="mcp_transport_http">HTTP</string>
@@ -773,8 +773,8 @@
     <string name="perm_agent_policy">Autorizzazione dell\'agente</string>
     <string name="perm_a11y_system_ready">Servizio attivato</string>
     <string name="perm_a11y_system_disabled">Servizio non attivato</string>
-    <string name="perm_allow_minis_config">Consenti minis-config</string>
-    <string name="perm_minis_config_desc">Se disattivato, l\'agente non può leggere né modificare alcuna impostazione tramite minis-config. La cronologia delle modifiche in Log → Modifiche alla configurazione resta accessibile. L\'agente riceverà un errore permission_denied e potrà invece guidarti tramite deep link.</string>
+    <string name="perm_allow_minis_config">Consenti omega-config</string>
+    <string name="perm_minis_config_desc">Se disattivato, l\'agente non può leggere né modificare alcuna impostazione tramite omega-config. La cronologia delle modifiche in Log → Modifiche alla configurazione resta accessibile. L\'agente riceverà un errore permission_denied e potrà invece guidarti tramite deep link.</string>
     <string name="perm_section_privacy">Privacy</string>
     <string name="perm_section_media">Contenuti multimediali</string>
     <string name="perm_section_system">Sistema</string>
@@ -1269,7 +1269,7 @@
     <string name="settings_dynamic_island_footer">Mostra lo stato dell\'agente in tempo reale nel chip di stato di Android 16. Se attivato, sostituisce l\'overlay mobile, così non vedi due indicatori di stato insieme.</string>
     <string name="settings_dynamic_island_unsupported">La versione attuale del sistema non supporta ancora gli Aggiornamenti in tempo reale (serve Android 16 o successivo con la funzione attivata).</string>
     <string name="agent_loop_section_title">Modelli che Omega può chiamare durante l\'esecuzione</string>
-    <string name="agent_loop_section_footer">Durante un\'attività di Omega, l\'agente chiama questi modelli per sotto-attività come generare un\'immagine o riassumere un testo: lavori che il suo modello non sa fare. Si possono chiamare anche dal terminale con minis-model-use. L\'agente vede solo questi.</string>
+    <string name="agent_loop_section_footer">Durante un\'attività di Omega, l\'agente chiama questi modelli per sotto-attività come generare un\'immagine o riassumere un testo: lavori che il suo modello non sa fare. Si possono chiamare anche dal terminale con omega-model-use. L\'agente vede solo questi.</string>
     <string name="agent_loop_section_empty_hint">Nessun modello o gruppo aggiunto</string>
     <string name="agent_loop_section_add_models">Aggiungi modelli</string>
     <string name="agent_loop_section_add_groups">Aggiungi gruppi</string>
@@ -1888,7 +1888,7 @@
     <string name="scheduled_task_model_default">Predefinito dell\'app</string>
     <string name="scheduled_task_field_active_window">Fascia oraria attiva (facoltativa)</string>
     <string name="scheduled_task_field_trigger">Attivazione</string>
-    <string name="scheduled_task_trigger_readonly_note">Impostata dall\'assistente con minis-scheduled; l\'ora non può essere cambiata qui. Chiedi all\'assistente di cambiarla, oppure elimina l\'attività e creane una nuova.</string>
+    <string name="scheduled_task_trigger_readonly_note">Impostata dall\'assistente con omega-scheduled; l\'ora non può essere cambiata qui. Chiedi all\'assistente di cambiarla, oppure elimina l\'attività e creane una nuova.</string>
     <string name="scheduled_task_field_start_date">Avvia</string>
     <string name="scheduled_task_field_end_date">Fine</string>
     <string name="scheduled_task_date_any">Qualsiasi</string>

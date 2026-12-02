@@ -34,7 +34,7 @@
     <string name="cfgr_agent_loop_groups">可供子任务调用的分组</string>
     <string name="cfgr_agent_loop_model_entries">可供子任务调用的模型</string>
     <string name="cfgr_all_models">全部模型</string>
-    <string name="cfgr_allow_minis_config">允许 minis-config</string>
+    <string name="cfgr_allow_minis_config">允许 omega-config</string>
     <string name="cfgr_also_on_transient_errors">临时错误时也回退</string>
     <string name="cfgr_app_language">应用语言</string>
     <string name="cfgr_append_v1_suffix">追加 /v1 后缀</string>

@@ -72,7 +72,7 @@ class MikaBrowserAdapter(
                     building.set(false)
                 }
             }
-            screen ?: error("Mika browser stack not built")
+            screen ?: error("Omega browser stack not built")
         }
     }
 
@@ -98,7 +98,7 @@ class MikaBrowserAdapter(
         val port = try {
             ensureScreen()
         } catch (e: Throwable) {
-            return BrowserActionResult.error("Mika browser unavailable: ${e.message ?: e.javaClass.simpleName}")
+            return BrowserActionResult.error("Omega browser unavailable: ${e.message ?: e.javaClass.simpleName}")
         }
         return dispatch(port, input)
     }
@@ -121,7 +121,7 @@ class MikaBrowserAdapter(
             BrowserAction.FIND_ELEMENTS -> findElements(port, input)
             BrowserAction.GET_BACKBONE -> getBackbone(port, input)
             else -> BrowserActionResult.error(
-                "Mika browser: action '${input.action.value}' is not wired in this bridge yet " +
+                "Omega browser: action '${input.action.value}' is not wired in this bridge yet " +
                     "(pending = set_user_agent, set_viewport, get_cookies, set_cookies, fetch, scroll_and_collect, wait_for_dom_stable)"
             )
         }

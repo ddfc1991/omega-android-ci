@@ -167,7 +167,7 @@
     <string name="mcp_add">Tambah Server MCP</string>
     <string name="mcp_edit">Edit Server MCP</string>
     <string name="mcp_section_servers">Server</string>
-    <string name="mcp_section_footer">Server MCP memungkinkan Agen memanggil alat eksternal melalui minis-mcp-cli. Konfigurasi disimpan di /var/minis/mcp-servers/servers.json (kompatibel dengan Claude Desktop).</string>
+    <string name="mcp_section_footer">Server MCP memungkinkan Agen memanggil alat eksternal melalui omega-mcp-cli. Konfigurasi disimpan di /var/minis/mcp-servers/servers.json (kompatibel dengan Claude Desktop).</string>
     <string name="mcp_empty_title">Belum ada server MCP</string>
     <string name="mcp_empty_action">Tambahkan server dengan tombol +.</string>
     <string name="mcp_transport_http">HTTP</string>
@@ -752,8 +752,8 @@
     <string name="perm_agent_policy">Izin Agen</string>
     <string name="perm_a11y_system_ready">Layanan aktif</string>
     <string name="perm_a11y_system_disabled">Layanan belum aktif</string>
-    <string name="perm_allow_minis_config">Izinkan minis-config</string>
-    <string name="perm_minis_config_desc">Jika dinonaktifkan, Agen tidak dapat membaca atau mengubah pengaturan apa pun melalui minis-config. Riwayat perubahan di Log → Perubahan Konfigurasi tetap dapat diakses. Agen akan menerima galat permission_denied dan sebagai gantinya dapat memandu Anda lewat deep link.</string>
+    <string name="perm_allow_minis_config">Izinkan omega-config</string>
+    <string name="perm_minis_config_desc">Jika dinonaktifkan, Agen tidak dapat membaca atau mengubah pengaturan apa pun melalui omega-config. Riwayat perubahan di Log → Perubahan Konfigurasi tetap dapat diakses. Agen akan menerima galat permission_denied dan sebagai gantinya dapat memandu Anda lewat deep link.</string>
     <string name="perm_section_privacy">Privasi</string>
     <string name="perm_section_media">Media</string>
     <string name="perm_section_system">Sistem</string>
@@ -1203,7 +1203,7 @@
     <string name="settings_dynamic_island_footer">Tampilkan status Agen secara langsung pada chip status Android 16. Jika aktif, ini menggantikan overlay mengambang sehingga Anda tidak melihat dua indikator status sekaligus.</string>
     <string name="settings_dynamic_island_unsupported">Versi sistem Anda saat ini belum mendukung Live Updates (memerlukan Android 16+ dengan fitur tersebut diaktifkan).</string>
     <string name="agent_loop_section_title">Model yang Dapat Dipanggil Omega Saat Berjalan</string>
-    <string name="agent_loop_section_footer">Selama menjalankan tugas, Omega memanggil model-model ini untuk sub-tugas seperti membuat gambar atau meringkas teks — pekerjaan yang tidak dapat dilakukan modelnya sendiri. Dapat juga dipanggil dari terminal melalui minis-model-use. Hanya model inilah yang terlihat oleh Agen.</string>
+    <string name="agent_loop_section_footer">Selama menjalankan tugas, Omega memanggil model-model ini untuk sub-tugas seperti membuat gambar atau meringkas teks — pekerjaan yang tidak dapat dilakukan modelnya sendiri. Dapat juga dipanggil dari terminal melalui omega-model-use. Hanya model inilah yang terlihat oleh Agen.</string>
     <string name="agent_loop_section_empty_hint">Belum ada model atau grup yang ditambahkan</string>
     <string name="agent_loop_section_add_models">Tambah Model</string>
     <string name="agent_loop_section_add_groups">Tambah Grup</string>

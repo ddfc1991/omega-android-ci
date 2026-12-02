@@ -6,7 +6,7 @@
 <resources>
     <string name="cfgr_api_key">API Key</string>
     <string name="cfgr_all_models">すべてのモデル</string>
-    <string name="cfgr_allow_minis_config">minis-config を許可</string>
+    <string name="cfgr_allow_minis_config">omega-config を許可</string>
     <string name="cfgr_applies_to">適用対象</string>
     <string name="cfgr_audio_input">音声入力</string>
     <string name="cfgr_audio_output">音声出力</string>

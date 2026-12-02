@@ -146,7 +146,7 @@ object MailHttp {
                 val qs = q.keys().asSequence().joinToString("&") { k -> k + "=" + URLEncoder.encode(sub(q.optString(k), vars), "UTF-8") }
                 url += (if ('?' in url) "&" else "?") + qs
             }
-            val rb = Request.Builder().url(url).header("Accept", "application/json, text/plain, */*").header("User-Agent", "Mibot-Mail/1.0")
+            val rb = Request.Builder().url(url).header("Accept", "application/json, text/plain, */*").header("User-Agent", "OmegaBot-Mail/1.0")
             spec.optJSONObject("headers")?.let { h -> h.keys().forEach { k -> rb.header(k, sub(h.optString(k), vars)) } }
             val method = spec.optString("method", "GET").uppercase()
             val bodyJson = spec.opt("json")?.let { subJson(it, vars) }?.toString()

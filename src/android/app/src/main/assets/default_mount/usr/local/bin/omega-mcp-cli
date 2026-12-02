@@ -1,0 +1,3 @@
+#!/bin/sh
+# OmegaBot 1.0.7: omega-* name for minis-mcp-cli (kept for existing scripts).
+exec /usr/local/bin/minis-mcp-cli "$@"

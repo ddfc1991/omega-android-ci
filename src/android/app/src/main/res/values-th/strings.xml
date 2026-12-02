@@ -163,7 +163,7 @@
     <string name="mcp_add">เพิ่มเซิร์ฟเวอร์ MCP</string>
     <string name="mcp_edit">แก้ไขเซิร์ฟเวอร์ MCP</string>
     <string name="mcp_section_servers">เซิร์ฟเวอร์</string>
-    <string name="mcp_section_footer">เซิร์ฟเวอร์ MCP ช่วยให้ Agent เรียกใช้เครื่องมือภายนอกผ่าน minis-mcp-cli ได้ การตั้งค่าถูกเก็บไว้ที่ /var/minis/mcp-servers/servers.json (ใช้ร่วมกับ Claude Desktop ได้)</string>
+    <string name="mcp_section_footer">เซิร์ฟเวอร์ MCP ช่วยให้ Agent เรียกใช้เครื่องมือภายนอกผ่าน omega-mcp-cli ได้ การตั้งค่าถูกเก็บไว้ที่ /var/minis/mcp-servers/servers.json (ใช้ร่วมกับ Claude Desktop ได้)</string>
     <string name="mcp_empty_title">ไม่มีเซิร์ฟเวอร์ MCP</string>
     <string name="mcp_empty_action">เพิ่มเซิร์ฟเวอร์ด้วยปุ่ม +</string>
     <string name="mcp_transport_http">HTTP</string>
@@ -748,8 +748,8 @@
     <string name="perm_agent_policy">สิทธิ์ของ Agent</string>
     <string name="perm_a11y_system_ready">เปิดใช้บริการแล้ว</string>
     <string name="perm_a11y_system_disabled">ยังไม่ได้เปิดใช้บริการ</string>
-    <string name="perm_allow_minis_config">อนุญาต minis-config</string>
-    <string name="perm_minis_config_desc">เมื่อปิดใช้ Agent จะไม่สามารถอ่านหรือแก้ไขการตั้งค่าใดๆ ผ่าน minis-config ได้ ประวัติการเปลี่ยนแปลงที่ บันทึก → การเปลี่ยนแปลงการตั้งค่า ยังเข้าถึงได้อยู่ Agent จะได้รับข้อผิดพลาด permission_denied และสามารถแนะนำคุณผ่าน deep link แทนได้</string>
+    <string name="perm_allow_minis_config">อนุญาต omega-config</string>
+    <string name="perm_minis_config_desc">เมื่อปิดใช้ Agent จะไม่สามารถอ่านหรือแก้ไขการตั้งค่าใดๆ ผ่าน omega-config ได้ ประวัติการเปลี่ยนแปลงที่ บันทึก → การเปลี่ยนแปลงการตั้งค่า ยังเข้าถึงได้อยู่ Agent จะได้รับข้อผิดพลาด permission_denied และสามารถแนะนำคุณผ่าน deep link แทนได้</string>
     <string name="perm_section_privacy">ความเป็นส่วนตัว</string>
     <string name="perm_section_media">สื่อ</string>
     <string name="perm_section_system">ระบบ</string>
@@ -1199,7 +1199,7 @@
     <string name="settings_dynamic_island_footer">แสดงสถานะของ Agent แบบสดบนชิปสถานะของ Android 16 เมื่อเปิดใช้ ระบบจะใช้แทนแคปซูลลอย เพื่อไม่ให้เห็นตัวบอกสถานะสองอันพร้อมกัน</string>
     <string name="settings_dynamic_island_unsupported">ระบบเวอร์ชันปัจจุบันของคุณยังไม่รองรับ Live Updates (ต้องใช้ Android 16 ขึ้นไปและเปิดฟีเจอร์นี้ไว้)</string>
     <string name="agent_loop_section_title">โมเดลที่ Omega เรียกใช้ได้ขณะทำงาน</string>
-    <string name="agent_loop_section_footer">ระหว่างทำงาน Omega จะเรียกโมเดลเหล่านี้สำหรับงานย่อย เช่น การสร้างรูปภาพหรือการสรุปข้อความ ซึ่งเป็นงานที่โมเดลของตัวเองทำไม่ได้ นอกจากนี้ยังเรียกจากเทอร์มินัลผ่าน minis-model-use ได้ด้วย Agent จะมองเห็นเฉพาะโมเดลเหล่านี้เท่านั้น</string>
+    <string name="agent_loop_section_footer">ระหว่างทำงาน Omega จะเรียกโมเดลเหล่านี้สำหรับงานย่อย เช่น การสร้างรูปภาพหรือการสรุปข้อความ ซึ่งเป็นงานที่โมเดลของตัวเองทำไม่ได้ นอกจากนี้ยังเรียกจากเทอร์มินัลผ่าน omega-model-use ได้ด้วย Agent จะมองเห็นเฉพาะโมเดลเหล่านี้เท่านั้น</string>
     <string name="agent_loop_section_empty_hint">ยังไม่ได้เพิ่มโมเดลหรือกลุ่ม</string>
     <string name="agent_loop_section_add_models">เพิ่มโมเดล</string>
     <string name="agent_loop_section_add_groups">เพิ่มกลุ่ม</string>

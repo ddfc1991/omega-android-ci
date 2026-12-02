@@ -175,7 +175,7 @@
     <string name="mcp_add">MCP-szerver hozzáadása</string>
     <string name="mcp_edit">MCP-szerver szerkesztése</string>
     <string name="mcp_section_servers">Szerverek</string>
-    <string name="mcp_section_footer">Az MCP-szerverekkel az ügynök külső eszközöket hívhat meg a minis-mcp-cli segítségével. A konfigurációk a /var/minis/mcp-servers/servers.json fájlban tárolódnak (Claude Desktop-kompatibilis).</string>
+    <string name="mcp_section_footer">Az MCP-szerverekkel az ügynök külső eszközöket hívhat meg a omega-mcp-cli segítségével. A konfigurációk a /var/minis/mcp-servers/servers.json fájlban tárolódnak (Claude Desktop-kompatibilis).</string>
     <string name="mcp_empty_title">Nincsenek MCP-szerverek</string>
     <string name="mcp_empty_action">Adj hozzá egy szervert a + gombbal.</string>
     <string name="mcp_transport_http">HTTP</string>
@@ -772,8 +772,8 @@
     <string name="perm_agent_policy">Ügynökengedély</string>
     <string name="perm_a11y_system_ready">A szolgáltatás be van kapcsolva</string>
     <string name="perm_a11y_system_disabled">A szolgáltatás nincs bekapcsolva</string>
-    <string name="perm_allow_minis_config">minis-config engedélyezése</string>
-    <string name="perm_minis_config_desc">Kikapcsolva az ügynök nem tud beállításokat olvasni vagy módosítani a minis-config segítségével. A módosítási előzmények a Naplók → Konfigurációs módosítások alatt továbbra is elérhetők. Az ügynök permission_denied hibát kap, és helyette mélylinkekkel tud irányítani.</string>
+    <string name="perm_allow_minis_config">omega-config engedélyezése</string>
+    <string name="perm_minis_config_desc">Kikapcsolva az ügynök nem tud beállításokat olvasni vagy módosítani a omega-config segítségével. A módosítási előzmények a Naplók → Konfigurációs módosítások alatt továbbra is elérhetők. Az ügynök permission_denied hibát kap, és helyette mélylinkekkel tud irányítani.</string>
     <string name="perm_section_privacy">Adatvédelem</string>
     <string name="perm_section_media">Média</string>
     <string name="perm_section_system">Rendszer</string>
@@ -1265,7 +1265,7 @@
     <string name="settings_dynamic_island_footer">Élő ügynökállapot megjelenítése az Android 16 állapotchipjén. Bekapcsolva ez helyettesíti a lebegő fedvényt, így nem látsz egyszerre két állapotjelzőt.</string>
     <string name="settings_dynamic_island_unsupported">A jelenlegi rendszerverziód még nem támogatja az élő frissítéseket (Android 16 vagy újabb szükséges, bekapcsolt funkcióval).</string>
     <string name="agent_loop_section_title">Futás közben a Omega által hívható modellek</string>
-    <string name="agent_loop_section_footer">Egy Omega-feladat során az ügynök ezeket a modelleket hívja meg olyan részfeladatokhoz, mint egy kép generálása vagy egy szöveg összefoglalása – olyan munkához, amelyet a saját modellje nem tud elvégezni. A terminálból is hívhatók a minis-model-use segítségével. Csak ezeket látja az ügynök.</string>
+    <string name="agent_loop_section_footer">Egy Omega-feladat során az ügynök ezeket a modelleket hívja meg olyan részfeladatokhoz, mint egy kép generálása vagy egy szöveg összefoglalása – olyan munkához, amelyet a saját modellje nem tud elvégezni. A terminálból is hívhatók a omega-model-use segítségével. Csak ezeket látja az ügynök.</string>
     <string name="agent_loop_section_empty_hint">Nincsenek hozzáadott modellek vagy csoportok</string>
     <string name="agent_loop_section_add_models">Modellek hozzáadása</string>
     <string name="agent_loop_section_add_groups">Csoportok hozzáadása</string>
@@ -1881,7 +1881,7 @@
     <string name="scheduled_task_model_default">App alapértelmezése</string>
     <string name="scheduled_task_field_active_window">Aktív időablak (nem kötelező)</string>
     <string name="scheduled_task_field_trigger">Eseményindító</string>
-    <string name="scheduled_task_trigger_readonly_note">Az asszisztens állította be a minis-scheduled segítségével; az idő itt nem módosítható. Kérd meg az asszisztenst a módosítására, vagy töröld a feladatot, és hozz létre egy újat.</string>
+    <string name="scheduled_task_trigger_readonly_note">Az asszisztens állította be a omega-scheduled segítségével; az idő itt nem módosítható. Kérd meg az asszisztenst a módosítására, vagy töröld a feladatot, és hozz létre egy újat.</string>
     <string name="scheduled_task_field_start_date">Indítás</string>
     <string name="scheduled_task_field_end_date">Vége</string>
     <string name="scheduled_task_date_any">Bármikor</string>

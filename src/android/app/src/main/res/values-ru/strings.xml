@@ -164,7 +164,7 @@
     <string name="mcp_add">Добавить сервер MCP</string>
     <string name="mcp_edit">Изменить сервер MCP</string>
     <string name="mcp_section_servers">Серверы</string>
-    <string name="mcp_section_footer">Серверы MCP позволяют Omega Agent вызывать внешние инструменты через minis-mcp-cli. Конфигурация хранится в /var/minis/mcp-servers/servers.json (совместимо с Claude Desktop).</string>
+    <string name="mcp_section_footer">Серверы MCP позволяют Omega Agent вызывать внешние инструменты через omega-mcp-cli. Конфигурация хранится в /var/minis/mcp-servers/servers.json (совместимо с Claude Desktop).</string>
     <string name="mcp_empty_title">Нет серверов MCP</string>
     <string name="mcp_empty_action">Добавьте сервер кнопкой +.</string>
     <string name="mcp_transport_http">HTTP</string>
@@ -749,8 +749,8 @@
     <string name="perm_agent_policy">Разрешение Omega Agent</string>
     <string name="perm_a11y_system_ready">Служба включена</string>
     <string name="perm_a11y_system_disabled">Служба не включена</string>
-    <string name="perm_allow_minis_config">Разрешить minis-config</string>
-    <string name="perm_minis_config_desc">Когда отключено, Agent не может считывать или изменять какие-либо настройки через minis-config. История изменений в Журналы → Изменения настроек остаётся доступной. Agent получит ошибку permission_denied и сможет вместо этого направить вас через глубокие ссылки.</string>
+    <string name="perm_allow_minis_config">Разрешить omega-config</string>
+    <string name="perm_minis_config_desc">Когда отключено, Agent не может считывать или изменять какие-либо настройки через omega-config. История изменений в Журналы → Изменения настроек остаётся доступной. Agent получит ошибку permission_denied и сможет вместо этого направить вас через глубокие ссылки.</string>
     <string name="perm_section_privacy">Конфиденциальность</string>
     <string name="perm_section_media">Медиа</string>
     <string name="perm_section_system">Система</string>
@@ -1200,7 +1200,7 @@
     <string name="settings_dynamic_island_footer">Показывать статус Omega Agent на чипе состояния Android 16. Когда включено, заменяет плавающий оверлей, чтобы не было двух индикаторов сразу.</string>
     <string name="settings_dynamic_island_unsupported">Ваша версия системы пока не поддерживает Live Updates (нужен Android 16+ с включённой функцией).</string>
     <string name="agent_loop_section_title">Модели, которые Omega может вызывать во время выполнения</string>
-    <string name="agent_loop_section_footer">Во время задачи Omega агент вызывает эти модели для подзадач, таких как генерация изображения или создание сводки — работы, которую не может выполнить его собственная модель. Также вызываются из терминала через minis-model-use. Только они видны Omega Agent.</string>
+    <string name="agent_loop_section_footer">Во время задачи Omega агент вызывает эти модели для подзадач, таких как генерация изображения или создание сводки — работы, которую не может выполнить его собственная модель. Также вызываются из терминала через omega-model-use. Только они видны Omega Agent.</string>
     <string name="agent_loop_section_empty_hint">Модели и группы не добавлены</string>
     <string name="agent_loop_section_add_models">Добавить модели</string>
     <string name="agent_loop_section_add_groups">Добавить группы</string>

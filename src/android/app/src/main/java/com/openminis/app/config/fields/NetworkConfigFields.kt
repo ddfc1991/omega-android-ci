@@ -62,7 +62,7 @@ internal object NetworkConfigFields {
             path = "network.defaultRoute",
             displayName = "Default Route",
             description = "Route for every part of the app set to follow the default: direct, tailscale, or proxy:<id> " +
-                "(a proxy's name is accepted too, see `minis-config get proxies`). Addresses in the tailnet always go " +
+                "(a proxy's name is accepted too, see `omega-config get proxies`). Addresses in the tailnet always go " +
                 "through Tailscale while it is on.",
             valueSchema = ConfigSchema.Str(maxLength = 128),
             risk = ConfigRisk.SENSITIVE,
@@ -108,7 +108,7 @@ internal object NetworkConfigFields {
         ClosureField(
             path = "network.tailscale.enabled",
             displayName = "Use Tailscale",
-            description = "Run the built-in Tailscale node (inside Minis, no VPN). Needs network.routingEnabled. After " +
+            description = "Run the built-in Tailscale node (inside Omega, no VPN). Needs network.routingEnabled. After " +
                 "turning it on, log in with network.tailscale.authKey or open the login link in network.tailscale.status.",
             valueSchema = ConfigSchema.Bool,
             risk = ConfigRisk.SENSITIVE,

@@ -6,7 +6,7 @@
 <resources>
     <string name="cfgr_api_key">Chave de API</string>
     <string name="cfgr_all_models">Todos os modelos</string>
-    <string name="cfgr_allow_minis_config">Permitir o minis-config</string>
+    <string name="cfgr_allow_minis_config">Permitir o omega-config</string>
     <string name="cfgr_applies_to">Aplica-se a</string>
     <string name="cfgr_audio_input">Entrada de áudio</string>
     <string name="cfgr_audio_output">Saída de áudio</string>

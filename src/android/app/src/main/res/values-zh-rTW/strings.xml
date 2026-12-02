@@ -173,7 +173,7 @@
     <string name="mcp_add">新增 MCP 伺服器</string>
     <string name="mcp_edit">編輯 MCP 伺服器</string>
     <string name="mcp_section_servers">伺服器</string>
-    <string name="mcp_section_footer">MCP 伺服器讓 AI 透過 minis-mcp-cli 呼叫外部工具。設定儲存在 /var/minis/mcp-servers/servers.json（與 Claude Desktop 相容）。</string>
+    <string name="mcp_section_footer">MCP 伺服器讓 AI 透過 omega-mcp-cli 呼叫外部工具。設定儲存在 /var/minis/mcp-servers/servers.json（與 Claude Desktop 相容）。</string>
     <string name="mcp_empty_title">尚無 MCP 伺服器</string>
     <string name="mcp_empty_action">點擊 + 按鈕新增伺服器。</string>
     <string name="mcp_transport_http">HTTP</string>
@@ -770,8 +770,8 @@
     <string name="perm_agent_policy">Agent 權限</string>
     <string name="perm_a11y_system_ready">已啟用</string>
     <string name="perm_a11y_system_disabled">未啟用</string>
-    <string name="perm_allow_minis_config">允許 minis-config</string>
-    <string name="perm_minis_config_desc">停用後，Agent 將無法透過 minis-config 讀取或修改任何設定。「記錄」→「設定變更」中的變更歷史仍可查閱。Agent 會收到 permission_denied 錯誤，改以深層連結引導您操作。</string>
+    <string name="perm_allow_minis_config">允許 omega-config</string>
+    <string name="perm_minis_config_desc">停用後，Agent 將無法透過 omega-config 讀取或修改任何設定。「記錄」→「設定變更」中的變更歷史仍可查閱。Agent 會收到 permission_denied 錯誤，改以深層連結引導您操作。</string>
     <string name="perm_section_privacy">隱私</string>
     <string name="perm_section_media">媒體</string>
     <string name="perm_section_system">系統</string>
@@ -1271,7 +1271,7 @@
     </plurals>
     <string name="settings_dynamic_island_unsupported">目前系統版本尚不支援即時更新（需 Android 16 以上並已開啟該功能）。</string>
     <string name="agent_loop_section_title">Omega 執行時可調用的模型</string>
-    <string name="agent_loop_section_footer">在 Omega 任務中，Agent 會調用這些模型來完成生圖、總結等子任務 —— 也就是它自身模型做不到的工作。也可在終端機透過 minis-model-use 呼叫。只有這些對 Agent 可見。</string>
+    <string name="agent_loop_section_footer">在 Omega 任務中，Agent 會調用這些模型來完成生圖、總結等子任務 —— 也就是它自身模型做不到的工作。也可在終端機透過 omega-model-use 呼叫。只有這些對 Agent 可見。</string>
     <string name="agent_loop_section_empty_hint">尚未新增模型或群組</string>
     <string name="agent_loop_section_add_models">新增模型</string>
     <string name="agent_loop_section_add_groups">新增群組</string>
@@ -1905,7 +1905,7 @@
     <string name="scheduled_task_field_active_window">有效時段（選填）</string>
     <!-- [T-android-scheduled-triggers] -->
     <string name="scheduled_task_field_trigger">觸發方式</string>
-    <string name="scheduled_task_trigger_readonly_note">由助理透過 minis-scheduled 設定，此處不能修改時間。可以請助理修改，或刪除後重新建立。</string>
+    <string name="scheduled_task_trigger_readonly_note">由助理透過 omega-scheduled 設定，此處不能修改時間。可以請助理修改，或刪除後重新建立。</string>
     <string name="scheduled_task_field_start_date">開始</string>
     <string name="scheduled_task_field_end_date">結束</string>
     <string name="scheduled_task_date_any">不限</string>

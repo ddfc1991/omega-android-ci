@@ -1,0 +1,3 @@
+#!/bin/sh
+# OmegaBot 1.0.7: omega-* name for minis-open (kept for existing scripts).
+exec /usr/local/bin/minis-open "$@"

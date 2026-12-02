@@ -165,7 +165,7 @@ internal object ConfigBuiltins {
             PrefsBoolField(
                 path = "agentTools.userAsk.notifyInBackground",
                 displayName = "Notify about questions in the background",
-                description = "Post a notification when the assistant asks while Minis is in the background. The question can be answered from the notification.",
+                description = "Post a notification when the assistant asks while Omega is in the background. The question can be answered from the notification.",
                 prefs = prefs,
                 key = spec.NOTIFY_IN_BACKGROUND_KEY,
                 defaultValue = spec.DEFAULT_NOTIFY_IN_BACKGROUND,
@@ -216,7 +216,7 @@ internal object ConfigBuiltins {
             ClosureField(
                 path = "scheduled.showHomeBadge",
                 displayName = "Show scheduled task count on Home",
-                description = "Whether the clock icon on the home screen shows the number of enabled scheduled tasks. Default true. It only hides the count; tasks keep running. Tasks themselves are managed with the minis-scheduled command, not here.",
+                description = "Whether the clock icon on the home screen shows the number of enabled scheduled tasks. Default true. It only hides the count; tasks keep running. Tasks themselves are managed with the omega-scheduled command, not here.",
                 valueSchema = ConfigSchema.Bool,
                 risk = ConfigRisk.NORMAL,
                 revertable = true,
@@ -267,7 +267,7 @@ internal object ConfigBuiltins {
         val autoCheck = ClosureField(
             path = "updates.autoCheck",
             displayName = "Check for updates automatically",
-            description = "Whether Minis looks for a new version by itself when it comes to the foreground (at most once a day on stable, every 6 hours on beta). false stops those requests and hides the update badges; Check for Updates in Settings still works.",
+            description = "Whether Omega looks for a new version by itself when it comes to the foreground (at most once a day on stable, every 6 hours on beta). false stops those requests and hides the update badges; Check for Updates in Settings still works.",
             valueSchema = ConfigSchema.Bool,
             risk = ConfigRisk.NORMAL,
             revertable = true,
@@ -287,7 +287,7 @@ internal object ConfigBuiltins {
             if (com.openminis.app.BuildConfig.AUTO_UPDATE_CHECK) {
                 autoCheck
             } else {
-                UnavailableField(autoCheck, "This build of Minis does not check for updates by itself.")
+                UnavailableField(autoCheck, "This build of Omega does not check for updates by itself.")
             }
         )
     }
@@ -1000,7 +1000,7 @@ internal object ConfigBuiltins {
             ReadOnlyField(
                 path = "providers",
                 displayName = "LLM provider instances (summary)",
-                description = "Read-only list of configured providers (id, label, type, credential type, enabled, base URL). Credentials are not included. Use `minis-config add providers <json>` to create a new provider (payload mirrors a provider-export `config` block, with optional `apiKey` as literal or `\$\$ENV_VAR`).",
+                description = "Read-only list of configured providers (id, label, type, credential type, enabled, base URL). Credentials are not included. Use `omega-config add providers <json>` to create a new provider (payload mirrors a provider-export `config` block, with optional `apiKey` as literal or `\$\$ENV_VAR`).",
                 valueSchema = ConfigSchema.Json,
                 reader = {
                     val instances = providerRepo.config.value.instances
@@ -1217,7 +1217,7 @@ internal object ConfigBuiltins {
             ClosureField(
                 path = "defaults.agentLoopEntries",
                 displayName = "Agent loop model entries",
-                description = "Model entries available via minis-model-use. Replace with full list to set; use .append/.remove for single-element ops.",
+                description = "Model entries available via omega-model-use. Replace with full list to set; use .append/.remove for single-element ops.",
                 valueSchema = ConfigSchema.Array(ConfigSchema.Str()),
                 risk = ConfigRisk.SENSITIVE,
                 revertable = true,
@@ -1259,7 +1259,7 @@ internal object ConfigBuiltins {
             ClosureField(
                 path = "defaults.agentLoopGroups",
                 displayName = "Agent loop groups",
-                description = "Whole groups exposed via minis-model-use.",
+                description = "Whole groups exposed via omega-model-use.",
                 valueSchema = ConfigSchema.Array(ConfigSchema.Str()),
                 risk = ConfigRisk.SENSITIVE,
                 revertable = true,
@@ -1401,7 +1401,7 @@ internal object ConfigBuiltins {
             ClosureField(
                 path = "soul.name",
                 displayName = "Soul name",
-                description = "The agent's name as shown in chat bubble headers and as the system-prompt identity. Trimmed; empty falls back to \"Minis\".",
+                description = "The agent's name as shown in chat bubble headers and as the system-prompt identity. Trimmed; empty falls back to \"Omega\".",
                 valueSchema = ConfigSchema.Str(maxLength = 64),
                 risk = ConfigRisk.SENSITIVE,
                 revertable = true,
@@ -1473,9 +1473,9 @@ internal object ConfigBuiltins {
                     "READING — `get soul.icon` returns \"<image>\" for an image, never the base64.\n" +
                     "\n" +
                     "EXAMPLES (the value is JSON, so the string needs its own quotes)\n" +
-                    "  minis-config set soul.icon '\"⚡\"'\n" +
-                    "  minis-config set soul.icon '\"minis://attachments/icon.png\"'\n" +
-                    "  minis-config set soul.icon '\"\"'   # back to the default sparkle",
+                    "  omega-config set soul.icon '\"⚡\"'\n" +
+                    "  omega-config set soul.icon '\"minis://attachments/icon.png\"'\n" +
+                    "  omega-config set soul.icon '\"\"'   # back to the default sparkle",
                 // No maxLength: an inline data URI is far longer than any cap
                 // that would make sense stated in characters. The real bound
                 // is SoulIcon.MAX_DATA_URI_CHARS, enforced by the encoder.

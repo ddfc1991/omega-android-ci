@@ -34,7 +34,7 @@
     <string name="cfgr_agent_loop_groups">Gruppi del ciclo dell\'agente</string>
     <string name="cfgr_agent_loop_model_entries">Voci dei modelli del ciclo dell\'agente</string>
     <string name="cfgr_all_models">Tutti i modelli</string>
-    <string name="cfgr_allow_minis_config">Consenti minis-config</string>
+    <string name="cfgr_allow_minis_config">Consenti omega-config</string>
     <string name="cfgr_also_on_transient_errors">Anche in caso di errori temporanei</string>
     <string name="cfgr_app_language">Lingua dell\'app</string>
     <string name="cfgr_append_v1_suffix">Aggiungi il suffisso /v1</string>

@@ -78,7 +78,7 @@ class ProxiesCollection(private val envVars: EnvVarRepository) : ConfigCollectio
                 risk = ConfigRisk.SENSITIVE,
                 revertable = false,
                 readable = ConfigReadable(ConfigValueFormatter.Secret),
-                reader = { throw ConfigError.PermissionDenied("Proxy passwords are kept encrypted and never exposed to minis-config") },
+                reader = { throw ConfigError.PermissionDenied("Proxy passwords are kept encrypted and never exposed to omega-config") },
                 writer = { v ->
                     val raw = (v as ConfigValue.Str).value
                     val p = proxy(id) ?: throw ConfigError.UnknownPath("proxies.$id")

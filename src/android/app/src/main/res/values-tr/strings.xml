@@ -162,7 +162,7 @@
     <string name="mcp_add">MCP Sunucusu Ekle</string>
     <string name="mcp_edit">MCP Sunucusunu Düzenle</string>
     <string name="mcp_section_servers">Sunucular</string>
-    <string name="mcp_section_footer">MCP sunucuları, Agent\'ın minis-mcp-cli aracılığıyla dış araçları çağırmasını sağlar. Yapılandırmalar /var/minis/mcp-servers/servers.json içinde saklanır (Claude Desktop ile uyumlu).</string>
+    <string name="mcp_section_footer">MCP sunucuları, Agent\'ın omega-mcp-cli aracılığıyla dış araçları çağırmasını sağlar. Yapılandırmalar /var/minis/mcp-servers/servers.json içinde saklanır (Claude Desktop ile uyumlu).</string>
     <string name="mcp_empty_title">MCP sunucusu yok</string>
     <string name="mcp_empty_action">+ düğmesiyle bir sunucu ekleyin.</string>
     <string name="mcp_transport_http">HTTP</string>
@@ -747,8 +747,8 @@
     <string name="perm_agent_policy">Agent izni</string>
     <string name="perm_a11y_system_ready">Hizmet etkin</string>
     <string name="perm_a11y_system_disabled">Hizmet etkin değil</string>
-    <string name="perm_allow_minis_config">minis-config\'e izin ver</string>
-    <string name="perm_minis_config_desc">Devre dışı bırakıldığında Agent, minis-config aracılığıyla hiçbir ayarı okuyamaz ya da değiştiremez. Günlükler → Yapılandırma Değişiklikleri bölümündeki değişiklik geçmişine erişim sürer. Agent bir permission_denied hatası alır ve bunun yerine sizi derin bağlantılarla yönlendirebilir.</string>
+    <string name="perm_allow_minis_config">omega-config\'e izin ver</string>
+    <string name="perm_minis_config_desc">Devre dışı bırakıldığında Agent, omega-config aracılığıyla hiçbir ayarı okuyamaz ya da değiştiremez. Günlükler → Yapılandırma Değişiklikleri bölümündeki değişiklik geçmişine erişim sürer. Agent bir permission_denied hatası alır ve bunun yerine sizi derin bağlantılarla yönlendirebilir.</string>
     <string name="perm_section_privacy">Gizlilik</string>
     <string name="perm_section_media">Medya</string>
     <string name="perm_section_system">Sistem</string>
@@ -1198,7 +1198,7 @@
     <string name="settings_dynamic_island_footer">Agent durumunu Android 16 durum çipinde canlı gösterir. Açıkken yüzen yer paylaşımının yerini alır, böylece aynı anda iki durum göstergesi görmezsiniz.</string>
     <string name="settings_dynamic_island_unsupported">Geçerli sistem sürümünüz Live Updates özelliğini henüz desteklemiyor (Android 16+ ve özelliğin etkin olması gerekir).</string>
     <string name="agent_loop_section_title">Omega\'in Çalışırken Çağırabileceği Modeller</string>
-    <string name="agent_loop_section_footer">Bir görev sırasında Omega, kendi modelinin yapamadığı görsel üretme ya da metin özetleme gibi alt görevler için bu modelleri çağırır. Ayrıca terminalden minis-model-use ile de çağrılabilirler. Agent yalnızca bunları görür.</string>
+    <string name="agent_loop_section_footer">Bir görev sırasında Omega, kendi modelinin yapamadığı görsel üretme ya da metin özetleme gibi alt görevler için bu modelleri çağırır. Ayrıca terminalden omega-model-use ile de çağrılabilirler. Agent yalnızca bunları görür.</string>
     <string name="agent_loop_section_empty_hint">Eklenmiş model ya da grup yok</string>
     <string name="agent_loop_section_add_models">Model Ekle</string>
     <string name="agent_loop_section_add_groups">Grup Ekle</string>

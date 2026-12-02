@@ -748,7 +748,7 @@
     <string name="perm_agent_policy">Agent 권한</string>
     <string name="perm_a11y_system_ready">서비스 활성화됨</string>
     <string name="perm_a11y_system_disabled">서비스 비활성화됨</string>
-    <string name="perm_allow_minis_config">minis-config 허용</string>
+    <string name="perm_allow_minis_config">omega-config 허용</string>
     <string name="perm_minis_config_desc">비활성화하면 Agent는 minis-config로 설정을 읽거나 수정할 수 없습니다. 로그 → 설정 변경에서 변경 이력은 계속 확인할 수 있습니다. Agent는 permission_denied 오류를 받고 딥 링크로 안내합니다.</string>
     <string name="perm_section_privacy">개인정보</string>
     <string name="perm_section_media">미디어</string>
@@ -1202,7 +1202,7 @@
     <string name="settings_dynamic_island_footer">Android 16의 상태 칩에 Agent 상태를 실시간으로 표시합니다. 켜면 상태 표시가 두 개 겹치지 않도록 떠 있는 오버레이 대신 이 방식이 사용됩니다.</string>
     <string name="settings_dynamic_island_unsupported">현재 시스템 버전은 아직 실시간 업데이트를 지원하지 않습니다(Android 16 이상에서 해당 기능이 켜져 있어야 합니다).</string>
     <string name="agent_loop_section_title">Omega가 런타임에 호출할 수 있는 모델</string>
-    <string name="agent_loop_section_footer">Omega 작업 중 Agent는 이미지 생성이나 요약처럼 자체 모델로는 할 수 없는 하위 작업을 위해 이 모델들을 호출합니다. 터미널에서 minis-model-use 로도 호출할 수 있습니다. Agent는 이것들만 볼 수 있습니다.</string>
+    <string name="agent_loop_section_footer">Omega 작업 중 Agent는 이미지 생성이나 요약처럼 자체 모델로는 할 수 없는 하위 작업을 위해 이 모델들을 호출합니다. 터미널에서 omega-model-use 로도 호출할 수 있습니다. Agent는 이것들만 볼 수 있습니다.</string>
     <string name="agent_loop_section_empty_hint">추가된 모델이나 그룹이 없습니다</string>
     <string name="agent_loop_section_add_models">모델 추가</string>
     <string name="agent_loop_section_add_groups">그룹 추가</string>

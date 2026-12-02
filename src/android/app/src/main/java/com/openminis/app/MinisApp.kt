@@ -889,6 +889,18 @@ class MinisApp : Application(), ImageLoaderFactory, WebOwner, MikaHost, com.mibo
             )
         }
 
+        // [omegabot 1.0.7] Rebrand: every legacy minis-* / mibot-mail CLI is also reachable as
+        // omega-* (same handler object, so behaviour, audit and stored state are shared).
+        // The legacy names stay registered: existing skills, scripts and scheduled tasks call them.
+        for (legacy in NativeOffloadServer.registeredHandlers.toList()) {
+            val alias = when {
+                legacy.startsWith("minis-") -> "omega-" + legacy.removePrefix("minis-")
+                legacy == "mibot-mail" -> "omega-mail"
+                else -> null
+            } ?: continue
+            NativeOffloadServer.handlerFor(legacy)?.let { NativeOffloadServer.register(alias, it) }
+        }
+
         // [T-native-offload-bind] start() no longer throws when the socket name
         // is taken - it degrades and retries in the background. The guard is
         // defence in depth: native offload is optional, so nothing it does may

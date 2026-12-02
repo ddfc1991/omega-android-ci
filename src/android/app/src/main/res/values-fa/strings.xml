@@ -175,7 +175,7 @@
     <string name="mcp_add">افزودن سرور MCP</string>
     <string name="mcp_edit">ویرایش سرور MCP</string>
     <string name="mcp_section_servers">سرورها</string>
-    <string name="mcp_section_footer">سرورهای MCP به عامل امکان می‌دهند از طریق minis-mcp-cli ابزارهای خارجی را فراخوانی کند. پیکربندی‌ها در /var/minis/mcp-servers/servers.json ذخیره می‌شوند (سازگار با Claude Desktop).</string>
+    <string name="mcp_section_footer">سرورهای MCP به عامل امکان می‌دهند از طریق omega-mcp-cli ابزارهای خارجی را فراخوانی کند. پیکربندی‌ها در /var/minis/mcp-servers/servers.json ذخیره می‌شوند (سازگار با Claude Desktop).</string>
     <string name="mcp_empty_title">سرور MCP وجود ندارد</string>
     <string name="mcp_empty_action">با دکمهٔ + یک سرور اضافه کنید.</string>
     <string name="mcp_transport_http">HTTP</string>
@@ -772,8 +772,8 @@
     <string name="perm_agent_policy">مجوز عامل</string>
     <string name="perm_a11y_system_ready">سرویس فعال است</string>
     <string name="perm_a11y_system_disabled">سرویس فعال نیست</string>
-    <string name="perm_allow_minis_config">اجازه به minis-config</string>
-    <string name="perm_minis_config_desc">وقتی غیرفعال باشد، عامل نمی‌تواند از طریق minis-config هیچ تنظیمی را بخواند یا تغییر دهد. سابقهٔ تغییرات در «گزارش‌ها ← تغییرات پیکربندی» همچنان در دسترس است. عامل خطای permission_denied دریافت می‌کند و می‌تواند در عوض با پیوندهای عمیق شما را راهنمایی کند.</string>
+    <string name="perm_allow_minis_config">اجازه به omega-config</string>
+    <string name="perm_minis_config_desc">وقتی غیرفعال باشد، عامل نمی‌تواند از طریق omega-config هیچ تنظیمی را بخواند یا تغییر دهد. سابقهٔ تغییرات در «گزارش‌ها ← تغییرات پیکربندی» همچنان در دسترس است. عامل خطای permission_denied دریافت می‌کند و می‌تواند در عوض با پیوندهای عمیق شما را راهنمایی کند.</string>
     <string name="perm_section_privacy">حریم خصوصی</string>
     <string name="perm_section_media">رسانه</string>
     <string name="perm_section_system">سیستم</string>
@@ -1265,7 +1265,7 @@
     <string name="settings_dynamic_island_footer">وضعیت زندهٔ عامل را روی تراشهٔ وضعیت Android 16 نشان می‌دهد. وقتی روشن باشد، جایگزین نمایش شناور می‌شود تا دو نشانگر وضعیت را هم‌زمان نبینید.</string>
     <string name="settings_dynamic_island_unsupported">نسخهٔ فعلی سیستم شما هنوز از به‌روزرسانی‌های زنده پشتیبانی نمی‌کند (به Android 16 یا بالاتر با این ویژگی فعال نیاز است).</string>
     <string name="agent_loop_section_title">مدل‌هایی که Omega می‌تواند هنگام اجرا فراخوانی کند</string>
-    <string name="agent_loop_section_footer">در طول یک کار Omega، عامل این مدل‌ها را برای کارهای فرعی مانند تولید تصویر یا خلاصه‌سازی متن فراخوانی می‌کند — کارهایی که مدل خودش نمی‌تواند انجام دهد. از ترمینال نیز با minis-model-use قابل فراخوانی هستند. فقط همین مدل‌ها برای عامل قابل مشاهده‌اند.</string>
+    <string name="agent_loop_section_footer">در طول یک کار Omega، عامل این مدل‌ها را برای کارهای فرعی مانند تولید تصویر یا خلاصه‌سازی متن فراخوانی می‌کند — کارهایی که مدل خودش نمی‌تواند انجام دهد. از ترمینال نیز با omega-model-use قابل فراخوانی هستند. فقط همین مدل‌ها برای عامل قابل مشاهده‌اند.</string>
     <string name="agent_loop_section_empty_hint">هیچ مدل یا گروهی اضافه نشده است</string>
     <string name="agent_loop_section_add_models">افزودن مدل‌ها</string>
     <string name="agent_loop_section_add_groups">افزودن گروه‌ها</string>
@@ -1881,7 +1881,7 @@
     <string name="scheduled_task_model_default">پیش‌فرض برنامه</string>
     <string name="scheduled_task_field_active_window">بازهٔ فعال (اختیاری)</string>
     <string name="scheduled_task_field_trigger">محرک</string>
-    <string name="scheduled_task_trigger_readonly_note">این مورد را دستیار با minis-scheduled تنظیم کرده است؛ زمان را نمی‌توان اینجا تغییر داد. از دستیار بخواهید آن را تغییر دهد، یا کار را حذف کنید و کار جدیدی بسازید.</string>
+    <string name="scheduled_task_trigger_readonly_note">این مورد را دستیار با omega-scheduled تنظیم کرده است؛ زمان را نمی‌توان اینجا تغییر داد. از دستیار بخواهید آن را تغییر دهد، یا کار را حذف کنید و کار جدیدی بسازید.</string>
     <string name="scheduled_task_field_start_date">شروع</string>
     <string name="scheduled_task_field_end_date">پایان</string>
     <string name="scheduled_task_date_any">هر زمان</string>

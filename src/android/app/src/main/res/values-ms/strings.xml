@@ -162,7 +162,7 @@
     <string name="mcp_add">Tambah Pelayan MCP</string>
     <string name="mcp_edit">Edit Pelayan MCP</string>
     <string name="mcp_section_servers">Pelayan</string>
-    <string name="mcp_section_footer">Pelayan MCP membolehkan Ejen memanggil alat luaran melalui minis-mcp-cli. Konfigurasi disimpan di /var/minis/mcp-servers/servers.json (serasi dengan Claude Desktop).</string>
+    <string name="mcp_section_footer">Pelayan MCP membolehkan Ejen memanggil alat luaran melalui omega-mcp-cli. Konfigurasi disimpan di /var/minis/mcp-servers/servers.json (serasi dengan Claude Desktop).</string>
     <string name="mcp_empty_title">Tiada pelayan MCP</string>
     <string name="mcp_empty_action">Tambah pelayan dengan butang +.</string>
     <string name="mcp_transport_http">HTTP</string>
@@ -747,8 +747,8 @@
     <string name="perm_agent_policy">Kebenaran Ejen</string>
     <string name="perm_a11y_system_ready">Perkhidmatan didayakan</string>
     <string name="perm_a11y_system_disabled">Perkhidmatan belum didayakan</string>
-    <string name="perm_allow_minis_config">Benarkan minis-config</string>
-    <string name="perm_minis_config_desc">Apabila dilumpuhkan, Ejen tidak boleh membaca atau mengubah sebarang tetapan melalui minis-config. Sejarah perubahan di Log → Perubahan Konfigurasi kekal boleh diakses. Ejen akan menerima ralat permission_denied dan sebagai gantinya boleh memandu anda melalui deep link.</string>
+    <string name="perm_allow_minis_config">Benarkan omega-config</string>
+    <string name="perm_minis_config_desc">Apabila dilumpuhkan, Ejen tidak boleh membaca atau mengubah sebarang tetapan melalui omega-config. Sejarah perubahan di Log → Perubahan Konfigurasi kekal boleh diakses. Ejen akan menerima ralat permission_denied dan sebagai gantinya boleh memandu anda melalui deep link.</string>
     <string name="perm_section_privacy">Privasi</string>
     <string name="perm_section_media">Media</string>
     <string name="perm_section_system">Sistem</string>
@@ -1198,7 +1198,7 @@
     <string name="settings_dynamic_island_footer">Paparkan status Ejen secara langsung pada cip status Android 16. Apabila dihidupkan, ini menggantikan tindanan terapung supaya anda tidak melihat dua penunjuk status serentak.</string>
     <string name="settings_dynamic_island_unsupported">Versi sistem anda buat masa ini belum menyokong Live Updates (memerlukan Android 16+ dengan ciri tersebut didayakan).</string>
     <string name="agent_loop_section_title">Model yang Boleh Dipanggil Omega Semasa Berjalan</string>
-    <string name="agent_loop_section_footer">Sepanjang menjalankan tugasan, Omega memanggil model-model ini untuk sub-tugasan seperti menjana imej atau meringkaskan teks — kerja yang tidak dapat dilakukan modelnya sendiri. Boleh juga dipanggil daripada terminal melalui minis-model-use. Hanya model inilah yang boleh dilihat oleh Ejen.</string>
+    <string name="agent_loop_section_footer">Sepanjang menjalankan tugasan, Omega memanggil model-model ini untuk sub-tugasan seperti menjana imej atau meringkaskan teks — kerja yang tidak dapat dilakukan modelnya sendiri. Boleh juga dipanggil daripada terminal melalui omega-model-use. Hanya model inilah yang boleh dilihat oleh Ejen.</string>
     <string name="agent_loop_section_empty_hint">Tiada model atau kumpulan ditambah</string>
     <string name="agent_loop_section_add_models">Tambah Model</string>
     <string name="agent_loop_section_add_groups">Tambah Kumpulan</string>

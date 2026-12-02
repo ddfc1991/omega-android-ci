@@ -456,12 +456,12 @@ class BrowserUseOffloadHandler(private val app: MinisApp) : NativeOffloadHandler
         private const val ERR_INTERNAL = "internal_error"
 
         private val HELP = """
-minis-browser-use - Drive the in-app WebView from the shell
+omega-browser-use - Drive the in-app WebView from the shell
 
 USAGE:
-  minis-browser-use <action> [options]
-  minis-browser-use --json '<json>'
-  minis-browser-use --help
+  omega-browser-use <action> [options]
+  omega-browser-use --json '<json>'
+  omega-browser-use --help
 
 ACTIONS:
   navigate        --url <url>
@@ -522,12 +522,12 @@ OUTPUT:
     fetched_minis_url minis://browser/<filename> for the download
 
 EXAMPLES:
-  minis-browser-use navigate --url https://example.com
-  minis-browser-use screenshot
-  minis-browser-use click --selector '.btn-primary'
-  minis-browser-use type --selector 'input[name=q]' --text 'hello'
-  minis-browser-use execute_js --script 'return document.title'
-  minis-browser-use --json '{"action":"navigate","url":"https://x.com"}'
+  omega-browser-use navigate --url https://example.com
+  omega-browser-use screenshot
+  omega-browser-use click --selector '.btn-primary'
+  omega-browser-use type --selector 'input[name=q]' --text 'hello'
+  omega-browser-use execute_js --script 'return document.title'
+  omega-browser-use --json '{"action":"navigate","url":"https://x.com"}'
 """.trimIndent() + "\n"
     }
 }

@@ -6,7 +6,7 @@
 # relying on \h, so the prompt is stable regardless of what /etc/hostname
 # happens to contain. We do the same on Android so a fresh install
 # matches without needing a rootfs rebuild.
-export PS1='\u@minis:\w\$ '
+export PS1='\u@omega:\w\$ '
 
 # Enable ash command history with arrow keys
 export HISTFILE="$HOME/.ash_history"

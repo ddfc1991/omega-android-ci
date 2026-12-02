@@ -34,7 +34,7 @@
     <string name="cfgr_agent_loop_groups">Agentlusgroepen</string>
     <string name="cfgr_agent_loop_model_entries">Modelitems van de agentlus</string>
     <string name="cfgr_all_models">Alle modellen</string>
-    <string name="cfgr_allow_minis_config">minis-config toestaan</string>
+    <string name="cfgr_allow_minis_config">omega-config toestaan</string>
     <string name="cfgr_also_on_transient_errors">Ook bij tijdelijke fouten</string>
     <string name="cfgr_app_language">Apptaal</string>
     <string name="cfgr_append_v1_suffix">Achtervoegsel /v1 toevoegen</string>

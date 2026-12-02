@@ -175,7 +175,7 @@
     <string name="mcp_add">MCP-server toevoegen</string>
     <string name="mcp_edit">MCP-server bewerken</string>
     <string name="mcp_section_servers">Servers</string>
-    <string name="mcp_section_footer">Met MCP-servers kan de agent externe tools aanroepen via minis-mcp-cli. Configuraties worden opgeslagen in /var/minis/mcp-servers/servers.json (compatibel met Claude Desktop).</string>
+    <string name="mcp_section_footer">Met MCP-servers kan de agent externe tools aanroepen via omega-mcp-cli. Configuraties worden opgeslagen in /var/minis/mcp-servers/servers.json (compatibel met Claude Desktop).</string>
     <string name="mcp_empty_title">Geen MCP-servers</string>
     <string name="mcp_empty_action">Voeg een server toe met de knop +.</string>
     <string name="mcp_transport_http">HTTP</string>
@@ -772,8 +772,8 @@
     <string name="perm_agent_policy">Agent-toestemming</string>
     <string name="perm_a11y_system_ready">Service ingeschakeld</string>
     <string name="perm_a11y_system_disabled">Service niet ingeschakeld</string>
-    <string name="perm_allow_minis_config">minis-config toestaan</string>
-    <string name="perm_minis_config_desc">Als dit is uitgeschakeld, kan de agent via minis-config geen instellingen lezen of wijzigen. De wijzigingsgeschiedenis bij Logboeken → Configuratiewijzigingen blijft toegankelijk. De agent krijgt een permission_denied-fout en kan je in plaats daarvan via deeplinks begeleiden.</string>
+    <string name="perm_allow_minis_config">omega-config toestaan</string>
+    <string name="perm_minis_config_desc">Als dit is uitgeschakeld, kan de agent via omega-config geen instellingen lezen of wijzigen. De wijzigingsgeschiedenis bij Logboeken → Configuratiewijzigingen blijft toegankelijk. De agent krijgt een permission_denied-fout en kan je in plaats daarvan via deeplinks begeleiden.</string>
     <string name="perm_section_privacy">Privacy</string>
     <string name="perm_section_media">Media</string>
     <string name="perm_section_system">Systeem</string>
@@ -1265,7 +1265,7 @@
     <string name="settings_dynamic_island_footer">Toon de live agent-status in de statuschip van Android 16. Als dit aan staat, vervangt het de zwevende overlay, zodat je niet twee statusindicatoren tegelijk ziet.</string>
     <string name="settings_dynamic_island_unsupported">Je huidige systeemversie ondersteunt Live Updates nog niet (vereist Android 16 of hoger met de functie ingeschakeld).</string>
     <string name="agent_loop_section_title">Modellen die Omega tijdens uitvoering kan aanroepen</string>
-    <string name="agent_loop_section_footer">Tijdens een Omega-taak roept de agent deze modellen aan voor subtaken zoals een afbeelding genereren of tekst samenvatten — werk dat zijn eigen model niet kan doen. Ook aan te roepen vanuit de terminal via minis-model-use. Alleen deze zijn zichtbaar voor de agent.</string>
+    <string name="agent_loop_section_footer">Tijdens een Omega-taak roept de agent deze modellen aan voor subtaken zoals een afbeelding genereren of tekst samenvatten — werk dat zijn eigen model niet kan doen. Ook aan te roepen vanuit de terminal via omega-model-use. Alleen deze zijn zichtbaar voor de agent.</string>
     <string name="agent_loop_section_empty_hint">Geen modellen of groepen toegevoegd</string>
     <string name="agent_loop_section_add_models">Modellen toevoegen</string>
     <string name="agent_loop_section_add_groups">Groepen toevoegen</string>
@@ -1881,7 +1881,7 @@
     <string name="scheduled_task_model_default">Standaard van app</string>
     <string name="scheduled_task_field_active_window">Actief venster (optioneel)</string>
     <string name="scheduled_task_field_trigger">Trigger</string>
-    <string name="scheduled_task_trigger_readonly_note">Ingesteld door de assistent met minis-scheduled; het tijdstip kan hier niet worden gewijzigd. Vraag de assistent het te wijzigen, of verwijder de taak en maak een nieuwe.</string>
+    <string name="scheduled_task_trigger_readonly_note">Ingesteld door de assistent met omega-scheduled; het tijdstip kan hier niet worden gewijzigd. Vraag de assistent het te wijzigen, of verwijder de taak en maak een nieuwe.</string>
     <string name="scheduled_task_field_start_date">Starten</string>
     <string name="scheduled_task_field_end_date">Einde</string>
     <string name="scheduled_task_date_any">Geen</string>

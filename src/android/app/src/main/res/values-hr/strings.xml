@@ -193,7 +193,7 @@
     <string name="mcp_add">Dodaj MCP poslužitelj</string>
     <string name="mcp_edit">Uredi MCP poslužitelj</string>
     <string name="mcp_section_servers">Poslužitelji</string>
-    <string name="mcp_section_footer">MCP poslužitelji omogućuju Agentu pozivanje vanjskih alata putem minis-mcp-cli. Konfiguracije se pohranjuju u /var/minis/mcp-servers/servers.json (kompatibilno s Claude Desktopom).</string>
+    <string name="mcp_section_footer">MCP poslužitelji omogućuju Agentu pozivanje vanjskih alata putem omega-mcp-cli. Konfiguracije se pohranjuju u /var/minis/mcp-servers/servers.json (kompatibilno s Claude Desktopom).</string>
     <string name="mcp_empty_title">Nema MCP poslužitelja</string>
     <string name="mcp_empty_action">Dodajte poslužitelj gumbom +.</string>
     <string name="mcp_transport_http">HTTP</string>
@@ -827,8 +827,8 @@
     <string name="perm_agent_policy">Dopuštenje Agenta</string>
     <string name="perm_a11y_system_ready">Usluga omogućena</string>
     <string name="perm_a11y_system_disabled">Usluga nije omogućena</string>
-    <string name="perm_allow_minis_config">Dopusti minis-config</string>
-    <string name="perm_minis_config_desc">Kad je onemogućeno, Agent ne može čitati ni mijenjati nikakve postavke putem minis-config. Povijest promjena u Zapisi → Promjene konfiguracije ostaje dostupna. Agent će primiti grešku permission_denied i umjesto toga vas može voditi putem izravnih poveznica.</string>
+    <string name="perm_allow_minis_config">Dopusti omega-config</string>
+    <string name="perm_minis_config_desc">Kad je onemogućeno, Agent ne može čitati ni mijenjati nikakve postavke putem omega-config. Povijest promjena u Zapisi → Promjene konfiguracije ostaje dostupna. Agent će primiti grešku permission_denied i umjesto toga vas može voditi putem izravnih poveznica.</string>
     <string name="perm_section_privacy">Privatnost</string>
     <string name="perm_section_media">Mediji</string>
     <string name="perm_section_system">Sustav</string>
@@ -1319,7 +1319,7 @@
 
     <!-- T182 agent loop section i18n -->
     <string name="agent_loop_section_title">Modeli koje Omega može pozvati pri izvođenju</string>
-    <string name="agent_loop_section_footer">Tijekom Omega zadatka agent poziva ove modele za podzadatke poput generiranja slike ili sažimanja teksta — poslove koje njegov vlastiti model ne može obaviti. Mogu se pozvati i iz terminala putem minis-model-use. Samo su ovi vidljivi Agentu.</string>
+    <string name="agent_loop_section_footer">Tijekom Omega zadatka agent poziva ove modele za podzadatke poput generiranja slike ili sažimanja teksta — poslove koje njegov vlastiti model ne može obaviti. Mogu se pozvati i iz terminala putem omega-model-use. Samo su ovi vidljivi Agentu.</string>
     <string name="agent_loop_section_empty_hint">Nema dodanih modela ni grupa</string>
     <string name="agent_loop_section_add_models">Dodaj modele</string>
     <string name="agent_loop_section_add_groups">Dodaj grupe</string>

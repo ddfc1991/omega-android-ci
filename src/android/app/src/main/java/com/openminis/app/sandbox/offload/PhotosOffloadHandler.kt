@@ -251,7 +251,7 @@ class PhotosOffloadHandler(private val context: Context) : NativeOffloadHandler 
                     OffloadPermissionManager.SettingsGateRequest(
                         id = "photos_media",
                         title = "Photos permission needed",
-                        message = "Minis needs media permission to read your photo library. Open Settings to allow it.",
+                        message = "Omega needs media permission to read your photo library. Open Settings to allow it.",
                         settingsAction = android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                         requiresPackageUri = true,
                         positiveLabel = "Open Settings",
@@ -314,7 +314,7 @@ class PhotosOffloadHandler(private val context: Context) : NativeOffloadHandler 
                     OffloadPermissionManager.SettingsGateRequest(
                         id = "ACCESS_MEDIA_LOCATION",
                         title = "Photo location needed",
-                        message = "Minis needs photo-location permission to read GPS EXIF for the `near` query. Open Settings to allow it.",
+                        message = "Omega needs photo-location permission to read GPS EXIF for the `near` query. Open Settings to allow it.",
                         settingsAction = android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                         requiresPackageUri = true,
                         positiveLabel = "Open Settings",
@@ -573,14 +573,14 @@ class PhotosOffloadHandler(private val context: Context) : NativeOffloadHandler 
                     .put(
                         "note",
                         "Exported into this chat's offloads dir. Use `linux_path` from shell " +
-                            "tools, or `minis_url` with minis-open to preview it in chat.",
+                            "tools, or `minis_url` with omega-open to preview it in chat.",
                     )
             } else {
                 data.put(
                     "note",
                     "No chat session for this offload (interactive terminal), so the export " +
                         "went to app-private storage: `host_path` is NOT reachable from the " +
-                        "Linux sandbox and minis-open cannot open it. Run the export from a " +
+                        "Linux sandbox and omega-open cannot open it. Run the export from a " +
                         "chat to get a /var/minis/offloads path.",
                 )
             }

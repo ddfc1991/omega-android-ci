@@ -78,7 +78,7 @@ class ProvidersCollection(
                 path = "providers.$forId.oauthToken",
                 displayName = "OAuth Token",
                 description = "Hidden — completed via the in-app OAuth flow.",
-                reason = "OAuth tokens cannot be set via minis-config — use Settings UI",
+                reason = "OAuth tokens cannot be set via omega-config — use Settings UI",
             ),
         )
     }
@@ -451,7 +451,7 @@ class ProvidersCollection(
             path = "providers.$id.networkRoute",
             displayName = "Network",
             description = "How this provider's requests connect: default (follow network.defaultRoute), direct, " +
-                "tailscale, or proxy:<id or name> (see `minis-config get proxies`). Kept on this device only.",
+                "tailscale, or proxy:<id or name> (see `omega-config get proxies`). Kept on this device only.",
             valueSchema = ConfigSchema.Str(maxLength = 128),
             risk = ConfigRisk.SENSITIVE,
             readable = ConfigReadable(ConfigValueFormatter.Custom(com.openminis.app.config.fields.NetworkConfigRoute::phrase)),
@@ -485,7 +485,7 @@ class ProvidersCollection(
             readable = ConfigReadable(ConfigValueFormatter.Secret),
             reader = {
                 throw ConfigError.PermissionDenied(
-                    "API keys are never read back via minis-config. To change one, write a new value."
+                    "API keys are never read back via omega-config. To change one, write a new value."
                 )
             },
             writer = { v ->

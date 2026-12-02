@@ -70,7 +70,7 @@ class ConfigRegistry internal constructor() {
         val topicKnown = collections[base] != null ||
             fields.values.any { it.access != ConfigAccess.HIDDEN && (it.path == base || it.path.startsWith("$base.")) }
         if (base.isEmpty() || !topicKnown) {
-            return "No topic '$base'. Run `minis-config list-topics`."
+            return "No topic '$base'. Run `omega-config list-topics`."
         }
         val coll = collections[base]
         if (coll == null || dot < 0) {
@@ -191,7 +191,7 @@ class ConfigRegistry internal constructor() {
         fun leafOf(path: String): String = path.substringAfterLast('.')
 
         internal fun noEntryReason(base: String, id: String): String =
-            "No entry '$id' under '$base'. Run `minis-config get $base` and use an entry_id verbatim — ids may contain dots and slashes, no escaping needed: $base.<entry_id>.<field>."
+            "No entry '$id' under '$base'. Run `omega-config get $base` and use an entry_id verbatim — ids may contain dots and slashes, no escaping needed: $base.<entry_id>.<field>."
 
         /**
          * Process-wide singleton. The first caller to invoke [init] wins;

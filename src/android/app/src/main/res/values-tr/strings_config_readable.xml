@@ -6,7 +6,7 @@
 <resources>
     <string name="cfgr_api_key">API Anahtarı</string>
     <string name="cfgr_all_models">Tüm modeller</string>
-    <string name="cfgr_allow_minis_config">minis-config\'e izin ver</string>
+    <string name="cfgr_allow_minis_config">omega-config\'e izin ver</string>
     <string name="cfgr_applies_to">Şunlar için geçerli</string>
     <string name="cfgr_audio_input">Ses girişi</string>
     <string name="cfgr_audio_output">Ses çıkışı</string>

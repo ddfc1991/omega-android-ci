@@ -154,7 +154,7 @@ class SessionsOffloadHandler(
                 "search",
                 "INVALID_ARGS",
                 "--keywords is required for search. " +
-                    "Example: minis-sessions-cli search --keywords \"API error\"",
+                    "Example: omega-sessions-cli search --keywords \"API error\"",
             )
             return NativeOffloadResult(
                 EXIT_INVALID_ARGS,
@@ -621,10 +621,10 @@ class SessionsOffloadHandler(
             return out
         }
 
-        private const val HELP_TEXT = """minis-sessions-cli - Query historical chat sessions and messages
+        private const val HELP_TEXT = """omega-sessions-cli - Query historical chat sessions and messages
 
 USAGE:
-  minis-sessions-cli <command> [options]
+  omega-sessions-cli <command> [options]
 
 COMMANDS:
   list      List recent sessions (default: 50, max: 100)
@@ -711,22 +711,22 @@ WORKFLOW:
   4. Use --offset to paginate through long conversations
 
 EXAMPLES:
-  minis-sessions-cli list
-  minis-sessions-cli list --limit 10
-  minis-sessions-cli list --keywords python flask
-  minis-sessions-cli list --start 2025-01-01 --end 2025-03-31
-  minis-sessions-cli search --keywords "API error" --limit 20
-  minis-sessions-cli search --keywords deploy --ids abc123,def456
-  minis-sessions-cli messages --id <session_id>
-  minis-sessions-cli messages --id <session_id> --full
-  minis-sessions-cli messages --id <session_id> --tools --full
-  minis-sessions-cli messages --id <session_id> --offset 20 --limit 10
-  minis-sessions-cli status --id <session_id>
-  minis-sessions-cli list --group "Project A"
-  minis-sessions-cli groups
-  minis-sessions-cli update --id <session_id> --title "新标题" --group "项目A" --icon "code"
-  minis-sessions-cli update --id <session_id> --group ""
-  minis-sessions-cli update --id <session_id> --icon ""
+  omega-sessions-cli list
+  omega-sessions-cli list --limit 10
+  omega-sessions-cli list --keywords python flask
+  omega-sessions-cli list --start 2025-01-01 --end 2025-03-31
+  omega-sessions-cli search --keywords "API error" --limit 20
+  omega-sessions-cli search --keywords deploy --ids abc123,def456
+  omega-sessions-cli messages --id <session_id>
+  omega-sessions-cli messages --id <session_id> --full
+  omega-sessions-cli messages --id <session_id> --tools --full
+  omega-sessions-cli messages --id <session_id> --offset 20 --limit 10
+  omega-sessions-cli status --id <session_id>
+  omega-sessions-cli list --group "Project A"
+  omega-sessions-cli groups
+  omega-sessions-cli update --id <session_id> --title "新标题" --group "项目A" --icon "code"
+  omega-sessions-cli update --id <session_id> --group ""
+  omega-sessions-cli update --id <session_id> --icon ""
 """
     }
 }

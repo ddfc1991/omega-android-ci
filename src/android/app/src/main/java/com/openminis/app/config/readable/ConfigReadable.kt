@@ -53,7 +53,7 @@ class ConfigReadable private constructor(
         fun generic(reason: String): ConfigReadable = ConfigReadable(null, ConfigValueFormatter.Generic, reason)
 
         /** For fields that never reach the write path (read-only / hidden). */
-        val notWritable: ConfigReadable = generic("not writable through minis-config")
+        val notWritable: ConfigReadable = generic("not writable through omega-config")
     }
 }
 
