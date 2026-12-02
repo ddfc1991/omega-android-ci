@@ -568,7 +568,7 @@ private fun ConfirmBody(q: UserAskQuestion, answer: UserAskAnswer, tint: Color, 
         Row(modifier = Modifier.padding(top = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(Icons.Default.Warning, null, tint = tint, modifier = Modifier.size(13.dp))
             Text(
-                when (q.risk) { UserAskRisk.HIGH -> "高风险操作"; UserAskRisk.LOW -> "将执行"; else -> "需要你同意" },
+                if (q.risk == UserAskRisk.HIGH) "高风险操作" else "需要你同意",
                 fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = tint,
             )
         }
