@@ -68,6 +68,9 @@ fun OmegaAppearancePage(onBack: () -> Unit, onMore: () -> Unit) {
     val curNav by OmegaNavPrefs.style.collectAsState()
     remember(ctx) { OmegaIconPrefs.init(ctx); 0 }
     val curIcons by OmegaIconPrefs.style.collectAsState()
+    remember(ctx) { OmegaChatColorPrefs.init(ctx); OmegaScenePrefs.init(ctx); 0 }
+    val curChat by OmegaChatColorPrefs.color.collectAsState()
+    val curScene by OmegaScenePrefs.scene.collectAsState()
     // CI gallery: open scrolled to a section (debug extra ci_appearance_anchor=icons|size|nav).
     val scroll = rememberScrollState()
     val anchors = remember { mutableMapOf<String, Int>() }
@@ -101,6 +104,55 @@ fun OmegaAppearancePage(onBack: () -> Unit, onMore: () -> Unit) {
                     }
                 }
             }
+
+            // ── [1.0.5] 聊天颜色 (your bubbles, OpenBot-style) ──
+            OmegaSectionTitle("聊天颜色", Modifier.onGloballyPositioned { anchors["chat"] = it.positionInParent().y.toInt() })
+            OmegaCard(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
+                Column(Modifier.padding(14.dp)) {
+                    // Live preview: one Omega line + one of your bubbles.
+                    Text("Omega：周报已经整理好了，要我再改得正式一点吗？", style = OmegaType.Body, color = s.ink,
+                        modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(s.surface2).padding(horizontal = 14.dp, vertical = 10.dp))
+                    Spacer(Modifier.height(8.dp))
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                        Text("好，再正式一点", style = OmegaType.Body, color = Color.White,
+                            modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(curChat.color).padding(horizontal = 14.dp, vertical = 10.dp))
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        OmegaChatColor.entries.forEach { c ->
+                            val sel = c == curChat
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.pressable { OmegaChatColorPrefs.set(ctx, c) }) {
+                                Box(
+                                    Modifier.size(38.dp).clip(CircleShape).border(if (sel) 2.dp else 0.dp, if (sel) s.ink else Color.Transparent, CircleShape)
+                                        .padding(if (sel) 4.dp else 0.dp).clip(CircleShape).background(c.color),
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(c.title, style = OmegaType.Caption, color = if (sel) s.ink else s.ink2)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── [1.0.5] 背景场景 ──
+            OmegaSectionTitle("背景场景")
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OmegaScene.entries.forEach { sc ->
+                    val sel = sc == curScene
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.pressable { OmegaScenePrefs.set(ctx, sc) }) {
+                        Box(
+                            Modifier.size(width = 84.dp, height = 112.dp).clip(RoundedCornerShape(18.dp))
+                                .border(if (sel) 2.dp else 0.8.dp, if (sel) s.accent else s.edge, RoundedCornerShape(18.dp)).padding(if (sel) 3.dp else 0.dp)
+                                .clip(RoundedCornerShape(15.dp)),
+                        ) {
+                            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) { drawRect(omegaCanvasColor(s)); drawOmegaScene(sc, s) }
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(sc.title, style = OmegaType.Caption.copy(fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal), color = if (sel) s.ink else s.ink2)
+                    }
+                }
+            }
+            Text(curScene.desc, style = OmegaType.Caption, color = s.ink2, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
 
             // ── 图标风格 ──
             OmegaSectionTitle("图标风格", Modifier.onGloballyPositioned { anchors["icons"] = it.positionInParent().y.toInt() })

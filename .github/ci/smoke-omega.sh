@@ -181,7 +181,7 @@ if tap bottom "我的" && sleep 2 && scroll_find "外观" 10-me-appearance && ta
     else note "WARN 极简深色 not tappable"; fi
   else note "WARN 导航栏 picker not found in 外观"; adb shell input keyevent KEYCODE_BACK; sleep 2; fi
 else note "WARN could not open 外观"; fi
-launch --es ci_nav_style gradient_capsule; sleep 2
+launch --es ci_nav_style openbot; sleep 2
 front || { launch; sleep 8; tap text "跳过" >/dev/null 2>&1; }
 
 # 7) Best effort: start the helper from "a computer" (adb shell, uid 2000) on API >= 31.
@@ -220,6 +220,13 @@ launch --es ci_engine_demo none
 home
 launch --ez ci_seed_sessions true; sleep 3
 home
+# [1.0.5] OpenBot-style home (pinned agents + 对话 / 任务 lists + bottom pill) and chat screen.
+gal home-list 3
+has g-home-list "发消息给" && note "PASS home shows the bottom pill (发消息给 …)" || note "WARN home pill not found in dump"
+has g-home-list '"规划"' && note "PASS home shows the pinned agents" || note "WARN pinned agents not found in dump"
+launch --ez ci_open_chat true; gal chat 4
+has g-chat 'content-desc="返回"' && note "PASS chat screen has the back button" || note "WARN chat back button not in dump"
+home
 launch --ez ci_open_drawer true; gal drawer 3
 home
 launch --ez ci_open_drawer true --ez ci_drawer_menu true; gal drawer-menu 4
@@ -238,6 +245,11 @@ home; launch --es ci_appearance_anchor size --es ci_route omega_appearance; gal 
 for k in 1 2; do adb shell input swipe 540 1700 540 800 300; sleep 1; done; gal appearance-2 1
 for k in 1 2 3; do adb shell input swipe 540 1700 540 800 300; sleep 1; done; gal appearance-3 1
 route omega_voice_test voice-test; expect_page voice-test "语音自检"
+# [1.0.5] 外观 › 聊天颜色 / 背景场景 + the home with each scene.
+home; launch --es ci_appearance_anchor chat --es ci_route omega_appearance; gal appearance-chat 4
+has g-appearance-chat "聊天颜色" && note "PASS 外观 shows 聊天颜色" || note "WARN 聊天颜色 not in dump"
+for sc in dunes night aurora; do home; launch --es ci_scene "$sc"; sleep 2; gal "home-scene-$sc" 2; done
+launch --es ci_scene none; sleep 1
 # [1.0.4b] 图标风格: home + nav in each of the six sets (Omega 签名 is the default and is restored last).
 for ic in lucide tabler phosphor material classic omega; do
   home; launch --es ci_icon_style "$ic"; sleep 2
@@ -257,12 +269,12 @@ adb exec-out screencap -p > "$OUT/g-launcher-drawer.png"; note "GALLERY g-launch
 adb shell input keyevent KEYCODE_HOME; sleep 1
 launch --es ci_engine_demo none; sleep 2
 home; tap bottom "我的" >/dev/null 2>&1 && gal me-font-standard 3
-for st in gradient_capsule glass minimal_dark floating_capsule sliding_line; do
+for st in openbot gradient_capsule glass minimal_dark floating_capsule sliding_line; do
   home; launch --es ci_nav_style "$st"; sleep 2
   tap bottom "对话" >/dev/null 2>&1 || true
   gal "nav-$st" 2
 done
-launch --es ci_nav_style gradient_capsule; sleep 1
+launch --es ci_nav_style openbot; sleep 1
 home
 launch --ez ci_activity_demo true; gal activity-panel-home 3
 launch --ez ci_activity_demo false; sleep 1

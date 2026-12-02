@@ -385,7 +385,8 @@ internal fun UserMessageBubble(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        val textColor = if (isQueued) secondaryTextColor else MaterialTheme.colorScheme.onSurface
+                        // [omegabot 1.0.5] Omega: the bubble takes 外观 › 聊天颜色 (saturated), so its text is white.
+                        val textColor = if (isQueued) secondaryTextColor else if (com.openminis.app.ui.theme.LocalMibotActive.current) Color.White else MaterialTheme.colorScheme.onSurface
                         val bubbleBg = if (isQueued) Color.Transparent else userBubbleColor
                         val shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card)
                         val dashedStroke = if (isQueued) {

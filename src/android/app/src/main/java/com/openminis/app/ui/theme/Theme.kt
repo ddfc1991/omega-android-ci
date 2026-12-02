@@ -185,12 +185,18 @@ fun MinisTheme(
     val omegaFamily = com.omegabot.ui.OmegaFontState.family
     val omegaScale = com.omegabot.ui.OmegaFontState.scale
     val typography = if (mibot) mibotTypography(fontScale, omegaFamily) else scaledTypography(fontScale)
+    // [omegabot 1.0.5] 外观 › 聊天颜色: your bubbles in the chosen colour (OpenBot style), white text.
+    androidx.compose.runtime.remember(omegaCtx) { com.omegabot.ui.OmegaChatColorPrefs.init(omegaCtx); 0 }
+    val omegaBubble = com.omegabot.ui.OmegaChatColorPrefs.color.collectAsState().value.color
     val chatPalette = when {
         // [omegabot 1.0.1] Chat follows the active Omega skin: true-black canvas
         // on dark skins, Paper's warm white, and the skin accent (not a fixed
         // cinnabar/purple) for send, links and highlights.
         mibot && effectiveDark -> MibotDarkChatPalette.copy(
-            background = androidx.compose.ui.graphics.Color.Black,
+            background = com.omegabot.ui.omegaCanvasColor(omegaSkin),
+            userBubble = omegaBubble,
+            inputBg = omegaSkin.surface2,
+            inputIconBg = omegaSkin.surface,
             sendButton = omegaSkin.accent,
             link = omegaSkin.accent,
             toastBg = omegaSkin.accent.copy(alpha = 0.18f),
@@ -198,6 +204,7 @@ fun MinisTheme(
         )
         mibot -> MibotLightChatPalette.copy(
             background = omegaSkin.bg,
+            userBubble = omegaBubble,
             sendButton = omegaSkin.accent,
             link = omegaSkin.accent2,
             toastBg = omegaSkin.accent2.copy(alpha = 0.18f),

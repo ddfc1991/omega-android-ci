@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.sp
  * #FF3B30, #8E8E93 …) that used to bypass the skin.
  */
 object OmegaTokens {
-    internal var current by mutableStateOf(OmegaSkins.Mono)
+    internal var current by mutableStateOf(OmegaSkins.OpenBot)
 
     /** Primary accent (was iOS blue #007AFF). */
     val accent: Color get() = current.accent

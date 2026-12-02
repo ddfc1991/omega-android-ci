@@ -88,8 +88,14 @@ object OmegaHomeChat {
     private val _prefill = MutableStateFlow<String?>(null)
     val prefill: StateFlow<String?> = _prefill.asStateFlow()
 
-    fun open(id: String) { _sessionId.value = id; _realId.value = id }
-    fun newChat(prefillText: String? = null) { _sessionId.value = draft(); _realId.value = null; _prefill.value = prefillText }
+    private val _inChat = MutableStateFlow(false)
+    /** [omegabot 1.0.5] true = the chat is on screen; false = the OpenBot-style home list. */
+    val inChat: StateFlow<Boolean> = _inChat.asStateFlow()
+
+    fun open(id: String) { _sessionId.value = id; _realId.value = id; _inChat.value = true }
+    fun newChat(prefillText: String? = null) { _sessionId.value = draft(); _realId.value = null; _prefill.value = prefillText; _inChat.value = true }
+    /** Back to the home list; the next chat starts as a fresh draft unless one is opened. */
+    fun showHome() { _inChat.value = false; _sessionId.value = draft(); _realId.value = null }
     fun onCurrent(id: String) { if (!id.startsWith("__new__") && _realId.value != id) _realId.value = id }
     fun consumePrefill(): String? = _prefill.value.also { _prefill.value = null }
     /** A deleted session must not stay on screen (or be re-opened by a stale id). */
@@ -105,18 +111,24 @@ private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_
 
 /** The 对话 tab: the real chat (messages stream in place) inside the Omega frame. */
 @Composable
-fun OmegaChatHomeTab(nav: NavController, bottomInset: Dp, onOpenDrawer: () -> Unit, onOpenEngine: () -> Unit) {
+fun OmegaChatHomeTab(nav: NavController, bottomInset: Dp, onOpenDrawer: () -> Unit, onOpenEngine: () -> Unit, onTab: (Int) -> Unit = {}) {
     val ctx = LocalContext.current
     val app = ctx.applicationContext as? MinisApp
     val chatRepo = app?.chatRepositoryOrNull
     val provRepo = app?.providerRepositoryOrNull
     val sid by OmegaHomeChat.sessionId.collectAsState()
+    val inChat by OmegaHomeChat.inChat.collectAsState()
+    if (!inChat) {
+        OmegaAgentHome(nav, bottomInset = bottomInset, onOpenDrawer = onOpenDrawer, onOpenEngine = onOpenEngine, onTab = onTab)
+        return
+    }
+    // [omegabot 1.0.5] Inside a chat the shell hides the tab bar, so the composer sits on the system bar.
     val hooks = remember(bottomInset) {
         OmegaChatHooks(
-            topBar = { info -> OmegaChatTopBar(info, onOpenDrawer = onOpenDrawer, onOpenEngine = onOpenEngine, onNewChat = { OmegaHomeChat.newChat() }, onConfigure = { nav.navigate(Routes.PROVIDER_LIST) }) },
+            topBar = { info -> OmegaChatTopBarOB(info, onBack = { OmegaHomeChat.showHome() }, onOpenEngine = onOpenEngine, onNewChat = { OmegaHomeChat.newChat() }, onConfigure = { nav.navigate(Routes.PROVIDER_LIST) }) },
             emptyState = { fill -> OmegaChatEmptyState(fill) },
             aboveComposer = { OmegaActivityPill(onOpenEngine) },
-            bottomInset = bottomInset,
+            bottomInset = 0.dp,
             onCurrentSession = { OmegaHomeChat.onCurrent(it) },
         )
     }
@@ -137,7 +149,7 @@ fun OmegaChatHomeTab(nav: NavController, bottomInset: Dp, onOpenDrawer: () -> Un
             memoryRepository = runCatching { app.memoryRepository }.getOrNull(),
             skillRepository = runCatching { app.skillRepository }.getOrNull(),
             mcpRepository = runCatching { app.mcpRepository }.getOrNull(),
-            onBack = { OmegaHomeChat.newChat() },
+            onBack = { OmegaHomeChat.showHome() },
             onOpenDrawer = onOpenDrawer,
             onNewChat = { OmegaHomeChat.newChat() },
             onOpenTerminal = { nav.navigate(Routes.terminal(sessionId = OmegaHomeChat.realId.value)) },

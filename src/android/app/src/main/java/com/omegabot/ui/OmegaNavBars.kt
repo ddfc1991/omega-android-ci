@@ -64,7 +64,9 @@ import kotlinx.coroutines.flow.asStateFlow
  * 1.0.3's 分组胶囊 / 渐变展开 are folded into 渐变胶囊 (their saved ids map to it).
  */
 enum class OmegaNavStyle(val id: String, val title: String, val desc: String) {
-    GRADIENT_CAPSULE("gradient_capsule", "渐变胶囊", "默认：蓝灰到暖橙的渐变描边，深色毛玻璃，选中项为浅色实心胶囊"),
+    /** [omegabot 1.0.5] Default: flush OpenBot-style bar (no float, hairline on top, quiet pill behind the selected icon). */
+    OPENBOT("openbot", "OpenBot 平铺", "默认：贴底的平铺底栏，顶部一条细线，选中项图标后有浅色小胶囊"),
+    GRADIENT_CAPSULE("gradient_capsule", "渐变胶囊", "蓝灰到暖橙的渐变描边，深色毛玻璃，选中项为浅色实心胶囊"),
     GLASS("glass", "玻璃胶囊", "半透明玻璃标签栏，选中项有胶囊高亮"),
     MINIMAL_DARK("minimal_dark", "极简深色", "纯黑圆角底栏，四个等宽入口，任务上有红色角标"),
     FLOATING_CAPSULE("floating_capsule", "悬浮胶囊", "中间黑色圆形 + 号，点开毛玻璃面板快速发起任务"),
@@ -72,13 +74,13 @@ enum class OmegaNavStyle(val id: String, val title: String, val desc: String) {
     ;
 
     companion object {
-        fun byId(id: String?): OmegaNavStyle = entries.firstOrNull { it.id == id } ?: GRADIENT_CAPSULE
+        fun byId(id: String?): OmegaNavStyle = entries.firstOrNull { it.id == id } ?: OPENBOT
     }
 }
 
 /** Persisted nav style. */
 object OmegaNavPrefs {
-    private val _style = MutableStateFlow(OmegaNavStyle.GRADIENT_CAPSULE)
+    private val _style = MutableStateFlow(OmegaNavStyle.OPENBOT)
     val style: StateFlow<OmegaNavStyle> = _style.asStateFlow()
     @Volatile private var loaded = false
 
@@ -89,11 +91,13 @@ object OmegaNavPrefs {
         // [omegabot 1.0.4] One-time: the approved default is the gradient capsule.
         // Installs on 1.0.3's default (glass) or a removed style move to it once;
         // a skin picked after this sticks.
-        if (!p.getBoolean("nav_migrated_104", false)) {
+        // [omegabot 1.0.5] …and installs on the 1.0.4 default (渐变胶囊) move once to the
+        // OpenBot flat bar (融合 OpenBot); a style picked after this sticks.
+        if (!p.getBoolean("nav_migrated_105", false)) {
             val cur = p.getString("nav_style", null)
-            val keep = cur != null && cur != "glass" && OmegaNavStyle.entries.any { it.id == cur }
-            val next = if (keep) cur!! else OmegaNavStyle.GRADIENT_CAPSULE.id
-            p.edit().putBoolean("nav_migrated_104", true).putString("nav_style", next).apply()
+            val keep = cur != null && cur != "glass" && cur != OmegaNavStyle.GRADIENT_CAPSULE.id && OmegaNavStyle.entries.any { it.id == cur }
+            val next = if (keep) cur!! else OmegaNavStyle.OPENBOT.id
+            p.edit().putBoolean("nav_migrated_104", true).putBoolean("nav_migrated_105", true).putString("nav_style", next).apply()
             _style.value = OmegaNavStyle.byId(next)
             return
         }
@@ -101,7 +105,7 @@ object OmegaNavPrefs {
     }
 
     fun set(ctx: Context, style: OmegaNavStyle) {
-        OmegaPrefs.p(ctx).edit().putString("nav_style", style.id).putBoolean("nav_migrated_104", true).apply()
+        OmegaPrefs.p(ctx).edit().putString("nav_style", style.id).putBoolean("nav_migrated_104", true).putBoolean("nav_migrated_105", true).apply()
         _style.value = style
     }
 }
@@ -150,13 +154,44 @@ fun OmegaNavBar(
     postOpen: Boolean,
     onPostOpen: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    preview: Boolean = false,
 ) {
     when (style) {
+        OmegaNavStyle.OPENBOT -> OpenBotFlatBar(items, selected, onSelect, badges, modifier, insets = !preview)
         OmegaNavStyle.GRADIENT_CAPSULE -> GradientCapsuleBar(items, selected, onSelect, badges, modifier)
         OmegaNavStyle.GLASS -> Box(modifier.testTag("omega_nav_glass")) { OmegaTabBar(items, selected, onSelect) }
         OmegaNavStyle.MINIMAL_DARK -> MinimalDarkBar(items, selected, onSelect, badges, modifier)
         OmegaNavStyle.FLOATING_CAPSULE -> FloatingCapsuleBar(items, selected, onSelect, badges, postOpen, onPostOpen, modifier)
         OmegaNavStyle.SLIDING_LINE -> SlidingLineBar(items, selected, onSelect, badges, modifier)
+    }
+}
+
+// ───────── 0. OpenBot 平铺 (1.0.5 default) ─────────
+
+@Composable
+private fun OpenBotFlatBar(items: List<OmegaTabItem>, selected: Int, onSelect: (Int) -> Unit, badges: Map<Int, Int>, modifier: Modifier, insets: Boolean) {
+    val s = LocalOmegaSkin.current
+    val bg = omegaCanvasColor(s)
+    val pill = if (s.dark) s.surface2 else s.surface2
+    Column(modifier.fillMaxWidth().background(bg).testTag("omega_nav_openbot")) {
+        Box(Modifier.fillMaxWidth().height(0.6.dp).background(s.edge.copy(alpha = 0.8f)))
+        Row(Modifier.fillMaxWidth().height(62.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            items.forEachIndexed { i, it ->
+                val sel = i == selected
+                val col by animateColorAsState(if (sel) s.ink else s.ink2, tween(200), label = "ob$i")
+                val pw by animateDpAsState(if (sel) 54.dp else 30.dp, tween(220), label = "obw$i")
+                Column(Modifier.weight(1f).fillMaxHeight().tap { onSelect(i) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Box(Modifier.width(pw).height(30.dp).clip(RoundedCornerShape(15.dp)).background(if (sel) pill else Color.Transparent))
+                        OmegaGlyph(it.glyph, it.label, tint = col, filled = sel, cutColor = pill, size = 22.dp)
+                        OmegaBadge(badges[i] ?: 0, Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-4).dp))
+                    }
+                    Spacer(Modifier.height(3.dp))
+                    Text(it.label, style = OmegaType.Tab, color = col, maxLines = 1)
+                }
+            }
+        }
+        if (insets) Spacer(Modifier.navigationBarsPadding())
     }
 }
 
@@ -361,6 +396,6 @@ private fun SlidingLineBar(items: List<OmegaTabItem>, selected: Int, onSelect: (
 @Composable
 fun OmegaNavStylePreview(style: OmegaNavStyle, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(84.dp), contentAlignment = Alignment.Center) {
-        OmegaNavBar(style, OmegaTabs.items, 0, {}, mapOf(OmegaTabs.TASKS to 3), false, {}, Modifier)
+        OmegaNavBar(style, OmegaTabs.items, 0, {}, mapOf(OmegaTabs.TASKS to 3), false, {}, Modifier, preview = true)
     }
 }

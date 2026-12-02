@@ -171,6 +171,11 @@ object OmegaIcons {
     val menu = OmegaGlyphDef("menu", listOf(
         GlyphPart(PartKind.D, "M4 7h16M4 12h16M4 17h10"),
     ))
+    /** [omegabot 1.0.5] OpenBot-style sidebar toggle (panel with a left rail). Classic geometry in every style. */
+    val sidebar = OmegaGlyphDef("sidebar", listOf(
+        GlyphPart(PartKind.D, "M6.5 4.5H17.5A3 3 0 0 1 20.5 7.5V16.5A3 3 0 0 1 17.5 19.5H6.5A3 3 0 0 1 3.5 16.5V7.5A3 3 0 0 1 6.5 4.5Z"),
+        GlyphPart(PartKind.D, "M9.5 4.5V19.5"),
+    ))
     val chevDown = OmegaGlyphDef("chev_down", listOf(
         GlyphPart(PartKind.D, "m6 9 6 6 6-6"),
     ))

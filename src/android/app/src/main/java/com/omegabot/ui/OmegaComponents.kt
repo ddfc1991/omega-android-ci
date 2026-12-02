@@ -39,6 +39,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,11 +91,17 @@ object OmegaType {
 @Composable
 fun OmegaBackdrop(modifier: Modifier = Modifier) {
     val s = animatedSkin(LocalOmegaSkin.current)
-    Canvas(modifier.fillMaxSize()) { drawRect(omegaCanvasColor(s)) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.remember(ctx) { OmegaScenePrefs.init(ctx); 0 }
+    val scene by OmegaScenePrefs.scene.collectAsState()
+    Canvas(modifier.fillMaxSize()) { drawRect(omegaCanvasColor(s)); drawOmegaScene(scene, s) }
 }
 
-/** The canvas colour pages draw on: #000 on dark skins, skin bg on light ones. */
-fun omegaCanvasColor(s: OmegaSkin): Color = if (s.dark) Color.Black else s.bg
+/**
+ * The canvas colour pages draw on: #000 on dark skins, skin bg on light ones.
+ * [omegabot 1.0.5] The OpenBot skins draw on their own soft near-black / light grey.
+ */
+fun omegaCanvasColor(s: OmegaSkin): Color = if (s.dark && !s.id.startsWith("openbot")) Color.Black else s.bg
 
 // ───────────────────────── Omega core orb ─────────────────────────
 

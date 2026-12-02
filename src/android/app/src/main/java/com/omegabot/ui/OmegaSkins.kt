@@ -98,8 +98,26 @@ object OmegaSkins {
         accent = Color(0xFFE07A4F), accent2 = Color(0xFFF2B48C), onAccent = Color(0xFF1E0D05),
     )
 
-    val all: List<OmegaSkin> = listOf(Mono, Aurora, ObsidianGold, Midnight, Jade, Paper, Ember)
-    fun byId(id: String?): OmegaSkin = all.firstOrNull { it.id == id } ?: Mono
+    /**
+     * [omegabot 1.0.5] OpenBot look (融合 OpenBot): soft near-black (#121212) canvas with
+     * lifted grey cards, white type and a lilac accent; and its light twin. The default.
+     */
+    val OpenBot = OmegaSkin(
+        id = "openbot", name = "OpenBot 夜", tagline = "柔黑 · 灰卡片 · 丁香紫", dark = true,
+        bg = Color(0xFF121212), surface = Color(0xFF1B1B1C), surface2 = Color(0xFF242426), edge = Color(0xFF303033),
+        ink = Color(0xFFF5F5F6), ink2 = Color(0xFF9D9DA3), ink3 = Color(0xFFD2D2D6),
+        accent = Color(0xFFC9A8F5), accent2 = Color(0xFF9B7BEF), onAccent = Color(0xFF1A1024),
+    )
+    val OpenBotDay = OmegaSkin(
+        id = "openbot_light", name = "OpenBot 昼", tagline = "浅灰底 · 白卡片 · 紫", dark = false,
+        bg = Color(0xFFF4F4F6), surface = Color(0xFFFFFFFF), surface2 = Color(0xFFEAEAED), edge = Color(0xFFDADADF),
+        ink = Color(0xFF121214), ink2 = Color(0xFF6C6C72), ink3 = Color(0xFF3A3A3E),
+        accent = Color(0xFF7C4DDB), accent2 = Color(0xFFB08AF0), onAccent = Color.White,
+        ok = Color(0xFF1F9E57), warn = Color(0xFFB7791F), bad = Color(0xFFD7372B),
+    )
+
+    val all: List<OmegaSkin> = listOf(OpenBot, OpenBotDay, Mono, Aurora, ObsidianGold, Midnight, Jade, Paper, Ember)
+    fun byId(id: String?): OmegaSkin = all.firstOrNull { it.id == id } ?: OpenBot
 }
 
 /** Persisted skin + Omega UI prefs. */
@@ -109,7 +127,7 @@ object OmegaPrefs {
         var value: OmegaSkin
             get() = flow.value
             set(v) { flow.value = v; runCatching { OmegaTokens.current = v } }
-        val flow = MutableStateFlow(OmegaSkins.Mono)
+        val flow = MutableStateFlow(OmegaSkins.OpenBot)
     }
     val skin: StateFlow<OmegaSkin> = _skin.flow.asStateFlow()
     @Volatile private var loaded = false
@@ -121,19 +139,21 @@ object OmegaPrefs {
         // [omegabot 1.0.2] One-time: installs that never picked a skin, or sat on the
         // old default Aurora (purple accent), move to Mono, the true-black default.
         // Picking Aurora again in 外观 after this sticks.
-        if (!prefs.getBoolean("skin_migrated_102", false)) {
+        // [omegabot 1.0.5] One-time: installs on the old defaults (none / Aurora / Mono 纯黑)
+        // move to the OpenBot look the user asked for (融合 OpenBot). Any skin picked in
+        // 外观 after this sticks, Mono included.
+        if (!prefs.getBoolean("skin_migrated_105", false)) {
             val cur = prefs.getString("skin", null)
-            val e = prefs.edit().putBoolean("skin_migrated_102", true)
-            if (cur == null || cur == "aurora") e.putString("skin", "mono")
-            e.apply()
-            _skin.value = OmegaSkins.byId(if (cur == null || cur == "aurora") "mono" else cur)
+            val next = if (cur == null || cur == "aurora" || cur == "mono") "openbot" else cur
+            prefs.edit().putBoolean("skin_migrated_102", true).putBoolean("skin_migrated_105", true).putString("skin", next).apply()
+            _skin.value = OmegaSkins.byId(next)
             return
         }
-        _skin.value = OmegaSkins.byId(prefs.getString("skin", "mono"))
+        _skin.value = OmegaSkins.byId(prefs.getString("skin", "openbot"))
     }
 
     fun setSkin(ctx: Context, skin: OmegaSkin) {
-        p(ctx).edit().putString("skin", skin.id).apply()
+        p(ctx).edit().putString("skin", skin.id).putBoolean("skin_migrated_105", true).apply()
         _skin.value = skin
     }
 
@@ -158,7 +178,7 @@ object OmegaRadius {
     val Bar: androidx.compose.ui.unit.Dp = 30.dp
 }
 
-val LocalOmegaSkin = staticCompositionLocalOf { OmegaSkins.Mono }
+val LocalOmegaSkin = staticCompositionLocalOf { OmegaSkins.OpenBot }
 val LocalReduceMotion = staticCompositionLocalOf { false }
 
 /** Material scheme for the original screens, derived from the skin tokens. */

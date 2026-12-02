@@ -883,15 +883,37 @@ class MainActivity : ComponentActivity() {
         }
         intent.getStringExtra("ci_appearance_anchor")?.let { com.omegabot.ui.OmegaShellDebug.appearanceAnchor.value = it }
         intent.getStringExtra("ci_route")?.let { com.omegabot.ui.OmegaShellDebug.route.value = it }
+        // [omegabot 1.0.5] Gallery: open the newest chat; pick a backdrop scene / chat colour.
+        if (intent.getBooleanExtra("ci_open_chat", false)) com.omegabot.ui.OmegaShellDebug.openChat.value = true
+        intent.getStringExtra("ci_scene")?.let {
+            com.omegabot.ui.OmegaPrefs.init(this); com.omegabot.ui.OmegaScenePrefs.init(this)
+            com.omegabot.ui.OmegaScenePrefs.set(this, com.omegabot.ui.OmegaScene.byId(it))
+        }
+        intent.getStringExtra("ci_chat_color")?.let {
+            com.omegabot.ui.OmegaPrefs.init(this); com.omegabot.ui.OmegaChatColorPrefs.init(this)
+            com.omegabot.ui.OmegaChatColorPrefs.set(this, com.omegabot.ui.OmegaChatColor.byId(it))
+        }
         // Seed three demo sessions (once, only into an empty list) so the drawer gallery has rows.
         if (intent.getBooleanExtra("ci_seed_sessions", false)) {
             val repo = (application as? MinisApp)?.chatRepositoryOrNull
             if (repo != null) lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
                 runCatching {
                     if (repo.dao.observeSessionsSorted().first().isEmpty()) {
-                        listOf("周报润色" to null, "计划·整理相册" to "omega_auto", "每日新闻摘要" to "scheduled").forEach { (t, src) ->
+                        listOf("计划·整理相册" to "omega_auto", "每日新闻摘要" to "scheduled", "旅行清单" to null, "周报润色" to null).forEach { (t, src) ->
                             val se = repo.createSession(modelId = "demo", title = t, memoryEnabled = false)
                             if (src != null) repo.dao.updateSource(se.id, src)
+                            // [omegabot 1.0.5] Two turns in the newest chat so the chat-screen shot has bubbles.
+                            fun part(s: String) = org.json.JSONArray().put(org.json.JSONObject().put("type", "text").put("value", s)).toString()
+                            if (t == "旅行清单") {
+                                repo.appendMessage(se.id, "user", part("下周去杭州三天，帮我列个行李清单"))
+                                repo.appendMessage(se.id, "assistant", part("好的，按三天两晚列：证件和充电器、两套换洗衣物、雨伞（杭州这周有雨）、舒服的步行鞋。要我顺便排一下西湖和灵隐的路线吗？"))
+                            }
+                            if (t == "周报润色") {
+                                repo.appendMessage(se.id, "user", part("帮我把这周的周报润色一下，语气正式一点。"))
+                                repo.appendMessage(se.id, "assistant", part("可以。我把周报整理成三段：**本周进展**、**风险与依赖**、**下周计划**，每段先写结论再写细节，口语化的词都换成了正式说法。"))
+                                repo.appendMessage(se.id, "user", part("好，再短一点"))
+                                repo.appendMessage(se.id, "assistant", part("已压缩到 120 字左右，三段各保留一句结论和一个数字。需要的话我可以直接发到你的邮箱草稿。"))
+                            }
                         }
                     }
                 }

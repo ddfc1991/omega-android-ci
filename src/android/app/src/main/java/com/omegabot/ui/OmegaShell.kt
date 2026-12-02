@@ -162,8 +162,10 @@ object OmegaShellDebug {
     val menuForFirstRow = MutableStateFlow(false)
     /** Navigate to this route once the shell is up (CI gallery). */
     val route = MutableStateFlow<String?>(null)
-    /** 外观 opens scrolled to this section (icons | size | nav). */
+    /** 外观 opens scrolled to this section (icons | size | nav | chat). */
     val appearanceAnchor = MutableStateFlow<String?>(null)
+    /** [omegabot 1.0.5] Open the newest chat (CI gallery: the OpenBot-style chat screen). */
+    val openChat = MutableStateFlow(false)
 }
 
 /**
@@ -184,6 +186,18 @@ fun OmegaShell(nav: NavController) {
     var postOpen by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = tab != OmegaTabs.CHAT && !drawer) { tab = OmegaTabs.CHAT }
     BackHandler(enabled = postOpen) { postOpen = false }
+    // [omegabot 1.0.5] 对话 = home list ⇄ chat (OpenBot layout); back from a chat returns to the list.
+    val inChat by OmegaHomeChat.inChat.collectAsState()
+    BackHandler(enabled = tab == OmegaTabs.CHAT && inChat && !drawer && !engineSheet) { OmegaHomeChat.showHome() }
+    val dbgChat by OmegaShellDebug.openChat.collectAsState()
+    LaunchedEffect(dbgChat) {
+        if (!dbgChat) return@LaunchedEffect
+        val app = ctx.applicationContext as? MinisApp
+        val id = runCatching { app?.chatRepositoryOrNull?.dao?.observeSessionsSorted()?.first()?.firstOrNull { !it.isChild && sessionKind(it) == SessionKind.CHAT }?.id }.getOrNull()
+        tab = OmegaTabs.CHAT
+        if (id != null) OmegaHomeChat.open(id) else OmegaHomeChat.newChat()
+        OmegaShellDebug.openChat.value = false
+    }
     LaunchedEffect(Unit) {
         OmegaPlanner.init(ctx); ProactiveEngine.init(ctx); OmegaEngine.init(ctx)
         if (OmegaOnboarding.shouldShow(ctx)) nav.navigate(OmegaRoutes.ONBOARDING) { launchSingleTop = true }
@@ -240,7 +254,7 @@ fun OmegaShell(nav: NavController) {
             modifier = Modifier.fillMaxSize().then(if (postOpen) Modifier.blur(26.dp) else Modifier),
         ) { t ->
             when (t) {
-                OmegaTabs.CHAT -> OmegaChatHomeTab(nav, bottomInset = OmegaNavBarHeight, onOpenDrawer = { drawer = true }, onOpenEngine = { engineSheet = true })
+                OmegaTabs.CHAT -> OmegaChatHomeTab(nav, bottomInset = OmegaNavBarHeight, onOpenDrawer = { drawer = true }, onOpenEngine = { engineSheet = true }, onTab = { tab = it })
                 OmegaTabs.TASKS -> TasksTab(nav)
                 OmegaTabs.DEVICES -> OmegaDisplaysTab(nav)
                 else -> OmegaMeTab(nav, OmegaNavBarHeight)
@@ -257,14 +271,15 @@ fun OmegaShell(nav: NavController) {
             },
         )
         AnimatedVisibility(
-            visible = !imeOpen,
+            // [omegabot 1.0.5] No tab bar inside a chat (OpenBot chat screen: back button + composer).
+            visible = !imeOpen && !(tab == OmegaTabs.CHAT && inChat),
             enter = fadeIn(tween(160)), exit = fadeOut(tween(100)),
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
             OmegaNavBar(
                 style = navStyle, items = OmegaTabs.items, selected = tab, onSelect = { postOpen = false; tab = it }, badges = badges,
                 postOpen = postOpen, onPostOpen = { postOpen = it },
-                modifier = Modifier.navigationBarsPadding().padding(bottom = 10.dp),
+                modifier = if (navStyle == OmegaNavStyle.OPENBOT) Modifier else Modifier.navigationBarsPadding().padding(bottom = 10.dp),
             )
         }
         OmegaDrawer(
@@ -275,6 +290,9 @@ fun OmegaShell(nav: NavController) {
             onNewChat = { tab = OmegaTabs.CHAT; OmegaHomeChat.newChat() },
             onSkills = { nav.navigate(Routes.SKILLS) },
             onSettings = { tab = OmegaTabs.ME },
+            onHome = { tab = OmegaTabs.CHAT; OmegaHomeChat.showHome() },
+            onTab = { tab = it },
+            onRoute = { r -> runCatching { nav.navigate(r) { launchSingleTop = true } } },
             demoMenuFor = firstRowId,
         )
     }
