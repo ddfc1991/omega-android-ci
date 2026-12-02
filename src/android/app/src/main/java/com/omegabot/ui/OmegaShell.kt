@@ -30,6 +30,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -170,6 +172,10 @@ fun OmegaShell(nav: NavController) {
         OmegaPlanner.init(ctx); ProactiveEngine.init(ctx); OmegaActivity.init(ctx)
         if (OmegaOnboarding.shouldShow(ctx)) nav.navigate(OmegaRoutes.ONBOARDING) { launchSingleTop = true }
     }
+    // [omega 1.0.5] Load persisted notices for the 首页 card. OmegaIssues.openRoute (a notice
+    // button asking for a page) is observed at the NavHost root in AppNavigation, so it also works
+    // when a pushed page covers this shell (the shell is not composed then).
+    LaunchedEffect(Unit) { com.omegabot.core.OmegaIssues.init(ctx) }
     LaunchedEffect(Unit) { OmegaShellState.requested.collect { req -> if (req != null) { tab = req; OmegaShellState.consume() } } }
     LaunchedEffect(Unit) { OmegaDebug.openQuickPanel.collect { if (it) { OmegaDebug.openQuickPanel.value = false; OmegaBarPrefs.set(ctx, OmegaBarStyle.CAPSULE); quick = true } } }
 
@@ -283,6 +289,7 @@ private fun HomeTab(nav: NavController) {
     var planMode by rememberSaveable { mutableStateOf(false) }
     var inbox by remember { mutableStateOf(false) }
     val fresh = sugs.filter { it.status == "new" }
+    val issues by com.omegabot.core.OmegaIssues.active.collectAsState()
     val submit = {
         val text = input.trim()
         if (text.isNotEmpty()) {
@@ -296,6 +303,13 @@ private fun HomeTab(nav: NavController) {
         value = withContext(Dispatchers.IO) { processing.associateWith { id -> runCatching { app?.chatRepositoryOrNull?.getSession(id)?.title }.getOrNull().orEmpty() } }
     }
     val activeRuns = runs.filter { it.state == TaskRunState.RUNNING || it.state == TaskRunState.HELD }
+    val recentFlow = remember(app) { app?.chatRepositoryOrNull?.dao?.observeSessionsSorted() ?: kotlinx.coroutines.flow.flowOf(emptyList()) }
+    val allSessions by recentFlow.collectAsState(initial = null as List<com.openminis.app.data.db.ChatSessionEntity>?)
+    val hiddenIds by OmegaPendingRemoval.ids.collectAsState()
+    val archivedIds by OmegaSessionArchive.ids.collectAsState()
+    val recent = allSessions?.filter { se ->
+        !se.isChild && se.id !in hiddenIds && se.id !in archivedIds && se.id !in processing && !isInternal(se) && planIdOf(se) == null
+    }?.sortedByDescending { it.updatedAt }?.take(5)
 
     LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(bottom = omegaBarReserve())) {
         item {
@@ -312,7 +326,7 @@ private fun HomeTab(nav: NavController) {
         }
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = Hq.Page, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                OmegaOrb(orb, size = 64.dp)
+                OmegaOrb(orb, size = 64.dp, crisp = true)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     HqStateLine(stateText, when (stateLevel) { 1 -> s.accent2; 2 -> s.warn; 3 -> s.bad; else -> s.ok }, pulse = stateLevel in 1..2)
@@ -325,18 +339,26 @@ private fun HomeTab(nav: NavController) {
                 }
             }
         }
+        // [omega 1.0.5] Background failures (magpie, DSH, 沙箱, 模型刷新, 更新…): one notice each,
+        // concrete Chinese reason + fix buttons. Never silent.
+        itemsIndexed(issues, key = { _, i -> "iss" + i.key }) { _, i -> Box(Modifier.animateItem()) { OmegaIssueCard(i) } }
         // Status ring: model, phone channel, accessibility, proactive engine, today's usage.
         item {
-            Row(
-                Modifier.padding(horizontal = Hq.Gutter, vertical = 8.dp).fillMaxWidth().clip(Hq.CardShape).background(hqFill(s)).padding(vertical = 14.dp, horizontal = 6.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-            ) {
-                ring.forEach { r ->
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).pressable(onClick = r.fix).padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        HqRing(r.progress, r.color, size = 46.dp) { Icon(r.icon, null, tint = r.color, modifier = Modifier.size(18.dp)) }
-                        Spacer(Modifier.height(6.dp))
-                        Text(r.label, style = HqType.Caption.copy(fontWeight = FontWeight.Medium), color = s.ink, maxLines = 1)
-                        Text(r.value, style = HqType.Caption, color = s.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            // [omega 1.0.5] Five rings no longer squeeze into the card width: each gets a fixed 84 dp
+            // column (labels wrap to a second line instead of "127/127 …"), and the row scrolls
+            // sideways with end padding so the last ring never touches the card edge.
+            Box(Modifier.padding(horizontal = Hq.Gutter, vertical = 8.dp).fillMaxWidth().clip(Hq.CardShape).background(hqFill(s))) {
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 14.dp, horizontal = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    ring.forEach { r ->
+                        Column(Modifier.width(84.dp).clip(RoundedCornerShape(14.dp)).pressable(onClick = r.fix).padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            HqRing(r.progress, r.color, size = 46.dp) { Icon(r.icon, null, tint = r.color, modifier = Modifier.size(18.dp)) }
+                            Spacer(Modifier.height(6.dp))
+                            Text(r.label, style = HqType.Caption.copy(fontWeight = FontWeight.Medium), color = s.ink, maxLines = 1, softWrap = false)
+                            Text(r.value, style = HqType.Caption, color = s.ink2, maxLines = 2, textAlign = TextAlign.Center)
+                        }
                     }
                 }
             }
@@ -394,6 +416,28 @@ private fun HomeTab(nav: NavController) {
             }
             AnimatedVisibility(planMode, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                 Text("计划模式", style = HqType.Caption, color = s.accent2, modifier = Modifier.padding(start = 36.dp, top = 8.dp))
+            }
+        }
+        // [omega 1.0.5] Recent conversations (real sessions from the chat database, same filter as
+        // 会话 → 全部), so the lower half of 首页 is not empty; an honest empty state otherwise.
+        item { Spacer(Modifier.height(12.dp)); HqSection("最近会话") }
+        val recentList = recent
+        if (recentList == null) item { Spacer(Modifier.height(1.dp)) }
+        else if (recentList.isEmpty()) item {
+            Text("还没有会话。在上面说一件事，或点底栏的 + 开始。", style = HqType.Sub, color = s.ink2, modifier = Modifier.padding(horizontal = Hq.Page + 4.dp, vertical = 10.dp))
+        } else {
+            itemsIndexed(recentList, key = { _, se -> "rc" + se.id }) { _, se ->
+                TaskRowCard(onClick = { nav.navigate(Routes.chat(se.id)) }) {
+                    Column(Modifier.weight(1f)) {
+                        Text(se.title?.takeIf { it.isNotBlank() } ?: "新会话", style = HqType.Row, color = s.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        se.lastMessage?.takeIf { it.isNotBlank() }?.let { Text(it.replace('\n', ' '), style = HqType.Sub, color = s.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(relTime(se.updatedAt), style = HqType.Caption, color = s.ink2)
+                }
+            }
+            item {
+                Text("查看全部会话", style = HqType.Sub, color = s.accent2, modifier = Modifier.padding(horizontal = Hq.Page + 4.dp, vertical = 12.dp).clip(RoundedCornerShape(8.dp)).pressable { OmegaShellState.request(OmegaTab.SESSIONS) })
             }
         }
     }

@@ -422,7 +422,36 @@ object DshHostManager {
                 note = if (r.state == "SKILLS") "运行中 · 已导入 ${r.skills.size} 个技能" else null)
         }
         com.openminis.app.mibot.feed.Feed.pluginHostState(ctx, fullName, r.state, r.error)
+        if (phase == Phase.FAILED) raiseIssue(ctx, fullName, "插件「${fullName.substringAfterLast('/')}」启动失败", r.error)
+        else if (phase == Phase.RUNNING) com.omegabot.core.OmegaIssues.success(ctx, issueKey(fullName))
         return r
+    }
+
+    private fun issueKey(fullName: String) = com.omegabot.core.OmegaIssues.KEY_DSH + ":" + fullName.lowercase()
+
+    /**
+     * [omega 1.0.5] A DSH failure is told to 主人 at once (首页 notice + system notification) with
+     * the concrete Chinese cause and 重试 / 打开插件 buttons. Sandbox (proot/rootfs) causes go
+     * under the 沙箱 key so they point at the sandbox page instead.
+     */
+    private fun raiseIssue(ctx: Context, fullName: String, title: String, error: String?) {
+        val I = com.omegabot.core.OmegaIssues
+        val reason = com.omegabot.core.OmegaErrors.zh(error?.lines()?.firstOrNull { it.isNotBlank() }?.take(200) ?: "")
+        val app = ctx.applicationContext
+        if (error?.startsWith("Linux 沙箱不可用") == true) {
+            I.onRetry(I.KEY_SANDBOX) { c -> launchStart(c, fullName, restart = true) }
+            I.failure(app, I.KEY_SANDBOX, "Linux 沙箱（proot）启动失败", reason, listOf(
+                com.omegabot.core.OmegaIssues.Fix("重试", "retry"),
+                com.omegabot.core.OmegaIssues.Fix("沙箱与运行环境", "open:" + com.openminis.app.mibot.sandbox.SandboxRoutes.SANDBOX),
+            ), after = 1)
+            return
+        }
+        val key = issueKey(fullName)
+        I.onRetry(key) { c -> launchStart(c, fullName, restart = true) }
+        I.failure(app, key, title, reason, listOf(
+            com.omegabot.core.OmegaIssues.Fix("重试", "retry"),
+            com.omegabot.core.OmegaIssues.Fix("打开插件", "open:" + PluginRoutes.detail(fullName)),
+        ), after = 1)
     }
 
     private fun fail(ctx: Context, fullName: String, why: String): HostResult {
@@ -534,9 +563,21 @@ object DshHostManager {
                     latch.completeExceptionally(IllegalStateException("DSH 进程退出（$code）"))
                     if (server?.isAlive != true) {
                         _webUrl.value = null
-                        _live.value.filterValues { it.phase == Phase.RUNNING }.keys.forEach { fn ->
+                        val wasRunning = _live.value.filterValues { it.phase == Phase.RUNNING }.keys
+                        wasRunning.forEach { fn ->
                             DshToolRegistry.clear(fn)
                             setLive(fn, Live(if (code == 0) Phase.IDLE else Phase.FAILED))
+                        }
+                        // [omega 1.0.5] A crash of the shared DSH process is a background failure.
+                        if (code != 0 && wasRunning.isNotEmpty()) {
+                            val I = com.omegabot.core.OmegaIssues
+                            val tail = logLines(ctx, SERVER_LOG).takeLast(6).lastOrNull { l -> Regex("(?i)error|fail|killed|signal|ENOMEM|错误|失败").containsMatchIn(l) }
+                            val first = wasRunning.first()
+                            I.onRetry(I.KEY_DSH) { c -> wasRunning.forEach { fn -> launchStart(c, fn, restart = true) } }
+                            I.failure(ctx.applicationContext, I.KEY_DSH, "DSH 插件宿主意外退出",
+                                "DSH 进程退出（退出码 $code）" + (tail?.let { "：" + com.omegabot.core.OmegaErrors.zh(it.substringAfter(' ').take(160)) } ?: "，" + (if (code == 137 || code == 9) "多半是内存不够被系统杀掉" else "没有留下错误信息")) +
+                                    "；受影响的插件：" + wasRunning.joinToString("、") { it.substringAfterLast('/') },
+                                listOf(com.omegabot.core.OmegaIssues.Fix("重试", "retry"), com.omegabot.core.OmegaIssues.Fix("打开插件", "open:" + PluginRoutes.detail(first))), after = 1)
                         }
                     }
                 })

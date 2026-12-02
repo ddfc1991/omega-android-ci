@@ -159,7 +159,7 @@ object DshAgentTools {
             else -> "Plugin tool failed: "
         }
         val output = DshToolPolicy.finish(prefix + body.ifEmpty { if (ok) "(no output)" else "no details" }, allSecrets)
-        DshHostManager.log(app, tool.pluginFullName, "工具 ${tool.hostTool ?: "/" + args.optString("command")}：${if (ok) "完成" else "失败"}（${output.length} 字）")
+        DshHostManager.log(app, tool.pluginFullName, "工具 ${tool.hostTool ?: "/" + args.optString("command")}：${if (ok) "完成（${output.length} 字）" else (when { raw.optBoolean("denied") -> "被插件拒绝"; raw.optBoolean("timeout") -> "超时"; else -> "失败" } + "：" + com.omegabot.core.OmegaErrors.zh(body.lines().firstOrNull { it.isNotBlank() }?.take(120) ?: "插件没有返回错误信息"))}")
 
         val image = if (ok) firstImage(app, raw.optJSONArray("images")) else null
         return ToolExecutionResult(

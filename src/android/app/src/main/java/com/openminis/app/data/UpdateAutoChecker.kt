@@ -66,6 +66,29 @@ object UpdateAutoChecker {
         if (decision != UpdatePolicy.AutoDecision.CHECK && decision != UpdatePolicy.AutoDecision.INVALIDATE_AND_CHECK) return
         // INVALIDATE: UpdateChecker.check -> beginAttempt clears the cache
         // bound to the old channel / build before it requests.
-        scope.launch { UpdateChecker.check(app, reason = "auto-$reason") }
+        scope.launch { reportToOmega(app, UpdateChecker.check(app, reason = "auto-$reason")) }
+    }
+
+    /**
+     * [omega 1.0.5] A failed automatic check is a background failure: after repeated identical
+     * failures it raises one Chinese notice (首页 + system notification) with the concrete cause
+     * and 重试 / 关于 buttons. A good answer takes the notice down.
+     */
+    private fun reportToOmega(app: Context, r: UpdateChecker.CheckResult) {
+        val I = com.omegabot.core.OmegaIssues
+        val why = when (r) {
+            is UpdateChecker.CheckResult.NetworkUnreachable ->
+                "连不上 GitHub（api.github.com）：" + (UpdateChecker.lastError?.let { com.omegabot.core.OmegaErrors.zh(it) } ?: "网络不通") + "。国内没有代理时常见，可在「网络路由」给它配代理"
+            is UpdateChecker.CheckResult.Forbidden -> "GitHub 拒绝了请求（HTTP 403/451），多半是没有代理或请求次数超限"
+            is UpdateChecker.CheckResult.Error -> "检查更新出错：" + com.omegabot.core.OmegaErrors.zh(r.message)
+            else -> null
+        }
+        if (why == null) { I.success(app, I.KEY_UPDATE); return }
+        I.onRetry(I.KEY_UPDATE) { c -> scope.launch { reportToOmega(c, UpdateChecker.check(c, reason = "manual-retry")) } }
+        I.failure(app, I.KEY_UPDATE, "自动检查更新失败", why, listOf(
+            com.omegabot.core.OmegaIssues.Fix("重试", "retry"),
+            com.omegabot.core.OmegaIssues.Fix("网络路由", "open:" + com.openminis.app.ui.navigation.Routes.NETWORK),
+            com.omegabot.core.OmegaIssues.Fix("关于 Omega", "open:" + com.openminis.app.ui.navigation.Routes.ABOUT),
+        ))
     }
 }

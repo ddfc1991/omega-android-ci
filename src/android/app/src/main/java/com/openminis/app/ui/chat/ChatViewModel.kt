@@ -1552,6 +1552,8 @@ class ChatViewModel(
     /** Incremented when a model fallback occurs — UI observes this to flash the model capsule. */
     private val _fallbackTrigger = MutableStateFlow(0)
     val fallbackTrigger: StateFlow<Int> = _fallbackTrigger.asStateFlow()
+    /** [omega 1.0.5] Why the last automatic model switch happened (for 活动 / router, never a bare「失败」). */
+    @Volatile var lastFallbackReason: String = ""
 
     private val _activeEntryId = MutableStateFlow<String?>(null)
     val activeEntryId: StateFlow<String?> = _activeEntryId.asStateFlow()
@@ -12721,6 +12723,7 @@ class ChatViewModel(
                         // only change must not surface to the UI.
                         val isRealModelChange = next.model.id != currentProvider.model.id
                         fallbackReasons.add("⚠️ ${currentProvider.model.displayName}: $reason")
+                        lastFallbackReason = "$reason"
                         // [fork/mibot-v4] Tell the AI gateway what really failed.
                         currentIdentity?.entryId?.let { failedId ->
                             providerRepository.config.value.modelEntries.find { it.id == failedId }?.let { fe ->
@@ -13209,6 +13212,7 @@ class ChatViewModel(
                         val reason = EmptyTurnFallback.trailReason(reasoningOnly, afterReminder = reminderAlreadySent)
                         val isRealModelChange = next.model.id != currentProvider.model.id
                         fallbackReasons.add("⚠️ ${currentProvider.model.displayName}: $reason")
+                        lastFallbackReason = "$reason"
                         AppLogger.warning(
                             TAG_STREAM,
                             "🔀 empty turn on ${currentProvider.model.displayName}, switching to ${next.model.displayName} " +
@@ -16533,6 +16537,7 @@ File creation guidelines:
 - file_write and file_edit are atomic, preserve formatting, and make it easy to fix errors or update content later.
 - shell_execute is for RUNNING commands, not for writing files.
 - shell_execute supports multi-line commands directly — quoting and special characters are handled automatically. However, commands MUST NOT exceed 1000 characters. If longer, write a script file with file_write first, then run it.
+- Sandbox failures: if shell_execute or a file tool reports that the Linux sandbox / rootfs / libproot.so is missing or cannot start, that is a defect of the installed Omega package, not a platform-side or server-side fault. Never call it a platform fault and never suggest opening a new chat; say plainly that this Omega build is missing a sandbox component and that updating Omega (我 → 关于 → 检查更新, 1.0.5 or later) fixes it.
 - ICMP is blocked by the PRoot sandbox — `ping` will hang indefinitely. Use `curl` or `wget` to test network connectivity instead.
 - Also (BusyBox ash, NOT bash): brace expansion ({a,b,c}) and bash arrays (arr=(...), ${'$'}{arr[@]}) are unsupported — use space-separated strings with a for loop or multiple arguments instead.
 - Python packages: many PyPI packages (numpy, pandas, scipy, pillow, etc.) lack musllinux_aarch64 wheels and will fail to build from source. Use Alpine's native packages instead: `apk search py3-<name>` then `apk add py3-numpy py3-pandas py3-matplotlib py3-pillow py3-scipy py3-requests`. Only fall back to `pip install` for pure-Python packages not available via apk. For matplotlib, always set `matplotlib.use('Agg')` before importing pyplot — there is no display server in the sandbox.

@@ -30,6 +30,17 @@ for u in ['https://cdn.jsdelivr.net/npm/dsh-mobile-plugin-catalog/plugins.json',
 if not cat: print('no catalog'); sys.exit(0)
 plugins = cat['plugins']
 
+# Extra probes (reported, never a gate): OMEGA_DSH_EXTRA="label|spec|fallback-registry;..." — e.g. the
+# same plugin from two sources (npm dsh-purge@0.0.0-stage by YuJunZhiXue, and GitHub ZXEB/dsh-purge).
+EXTRA = []
+for k, ent in enumerate(x for x in os.environ.get('OMEGA_DSH_EXTRA', '').split(';') if x.strip()):
+    parts = [s.strip() for s in ent.split('|')]
+    label, spec = parts[0], parts[1]
+    owner, _, name = label.partition('/')
+    EXTRA.append((100 + k, {'owner': owner, 'name': name or label, 'install': 'dsh plugin add ' + spec,
+                            'npm': None if spec.startswith('github:') else re.sub(r'(?<=.)@[^@/]+$', '', spec),
+                            'fallback_registry': parts[2] if len(parts) > 2 and parts[2] else None, 'extra': True}))
+
 def npm_name(p, spec):
     if p.get('npm'): return p['npm']
     m = re.match(r'github:([^/#]+)/([^#]+)(?:#path:(/.*))?$', spec)
@@ -60,20 +71,40 @@ def one(ip):
     name = f"{p['owner']}/{p['name']}"
     prof = f'c{i:02d}'
     t0 = time.time()
-    row = {'i': i, 'plugin': name, 'spec': spec, 'category': p.get('category')}
+    row = {'i': i, 'plugin': name, 'spec': spec, 'category': p.get('category'), 'extra': bool(p.get('extra'))}
     try:
         nn = npm_name(p, spec)
         args = ['add', spec, '--consent', '--registry', REG] + (['--npm-name', nn] if nn else [])
         add, err = omega(args, prof, 1200)
+        row['registry'] = REG
+        if not add.get('ok') and not add.get('consent') and p.get('fallback_registry'):
+            row['first_registry_error'] = str(add.get('error'))[:300]
+            args = ['add', spec, '--consent', '--registry', p['fallback_registry']] + (['--npm-name', nn] if nn else [])
+            add, err = omega(args, prof, 1200)
+            row['registry'] = p['fallback_registry']
         row['add'] = add
         if add.get('ok'):
             pr, perr = omega(['probe', '--timeout', '150000'], prof, 200)
             row['probe_ok'] = pr.get('ok')
+            # A plugin may rewrite its own profile manifest while it runs (dsh-nexttavern): the
+            # bundles it declares only resolve on the next boot, after omega-dsh's `dsh plugin
+            # install` sync. Boot once more and judge the restarted profile, as the app would.
+            others = [x for x in pr.get('plugins', []) if x.get('pkg') != add.get('pkg') and not x.get('ok')]
+            if others:
+                row['first_boot_other_failures'] = [f"{x.get('pkg')}: {str(x.get('error'))[:160]}" for x in others]
+                pr, perr2 = omega(['probe', '--timeout', '150000'], prof, 200)
+                perr = perr + '\n' + perr2
+                row['restarted'] = True
+                row['restart_others_ok'] = all(x.get('ok') for x in pr.get('plugins', []) if x.get('pkg') != add.get('pkg'))
             mine = [x for x in pr.get('plugins', []) if x.get('pkg') == add.get('pkg')]
             row['result'] = mine[0] if mine else None
             row['works'] = bool(mine and mine[0].get('ok'))
             row['cause'] = None if row['works'] else (pr.get('error') or (mine[0].get('error') if mine else 'DSH 插件管理器未列出该插件'))
             row['log'] = [l for l in perr.splitlines() if l.strip()][-25:]
+            if not row['works']:
+                # DSH prints the fiber's real error as "<entry> (<package>): <error>"; carry it into the cause.
+                why = [l.strip() for l in perr.splitlines() if f"({add.get('pkg')}): " in l]
+                if why: row['cause'] = f"{row['cause']} — {why[-1].split('): ', 1)[1][:240]}"
         else:
             row['works'] = False
             row['cause'] = ('需要授权：' + '; '.join(c['text'] for c in add.get('consent', []))) if add.get('consent') else ('安装失败：' + str(add.get('error')))
@@ -86,19 +117,40 @@ def one(ip):
     print(json.dumps({k: row.get(k) for k in ('i', 'plugin', 'works', 'cause', 'consent', 'notes', 'secs')}, ensure_ascii=False), flush=True)
     return row
 
-todo = [(i, p) for i, p in enumerate(plugins) if not ONLY or i in ONLY]
+todo = [(i, p) for i, p in enumerate(plugins) if not ONLY or i in ONLY] + EXTRA
 with cf.ThreadPoolExecutor(PAR) as ex:
-    rows = sorted(ex.map(one, todo), key=lambda r: r['i'])
-json.dump({'catalog_updated': cat.get('updated'), 'count': len(plugins), 'rows': rows}, open(os.path.join(OUT, 'dsh-catalog.json'), 'w'), ensure_ascii=False, indent=1)
+    allrows = sorted(ex.map(one, todo), key=lambda r: r['i'])
+rows = [r for r in allrows if not r.get('extra')]
+extra_rows = [r for r in allrows if r.get('extra')]
+json.dump({'catalog_updated': cat.get('updated'), 'count': len(plugins), 'rows': rows, 'extra': extra_rows}, open(os.path.join(OUT, 'dsh-catalog.json'), 'w'), ensure_ascii=False, indent=1)
 with open(os.path.join(OUT, 'dsh-catalog.md'), 'w') as f:
     f.write(f"| # | 插件 | 可用 | 原因 / 说明 |\n|---|---|---|---|\n")
     for r in rows:
         note = r['cause'] or '; '.join((r.get('notes') or []) + (['授权：' + '；'.join(r['consent'])] if r.get('consent') else [])) or ''
         f.write(f"| {r['i']} | {r['plugin']} | {'✅' if r['works'] else '❌'} | {str(note).replace('|', '/')[:300]} |\n")
+    if extra_rows:
+        f.write("\n**额外探测（只报告，不作为必过项）**\n\n| 来源 | 安装规格 | 仓库 | 可用 | 原因 / 说明 |\n|---|---|---|---|---|\n")
+        for r in extra_rows:
+            note = r['cause'] or '; '.join((r.get('notes') or []) + (['授权：' + '；'.join(r['consent'])] if r.get('consent') else [])) or ''
+            if r.get('first_registry_error'): note = f"首选源失败（{r['first_registry_error'][:120]}），改用 {r.get('registry')}；" + str(note)
+            f.write(f"| {r['plugin']} | `{r['spec']}` | {r.get('registry')} | {'✅' if r['works'] else '❌'} | {str(note).replace('|', '/')[:300]} |\n")
+for r in extra_rows:
+    print(f"EXTRA {r['plugin']} ({r['spec']}): {'works' if r['works'] else 'FAILS: ' + str(r.get('cause'))[:300]} [not a gate]")
 ok = sum(1 for r in rows if r['works'])
 print(f'DSH catalog: {ok}/{len(rows)} work')
 must = [m.strip() for m in os.environ.get('OMEGA_DSH_MUST', '').split(',') if m.strip()]
-bad = [m for m in must if not any(m in r['plugin'] and r['works'] for r in rows)]
+# Must-work plugins whose upstream package cannot run on this DSH, each with the exact cause
+# substring it is accepted for ("name=substring;name=substring"). A must plugin that fails for
+# any other reason still fails the job; one that starts working simply passes.
+known = dict(kv.split('=', 1) for kv in os.environ.get('OMEGA_DSH_UPSTREAM_BROKEN', '').split(';') if '=' in kv)
+bad = []
+for m in must:
+    if any(m in r['plugin'] and r['works'] for r in rows): continue
+    hit = [r for r in rows if m in r['plugin']]
+    if m in known and hit and all(known[m] in str(r.get('cause')) for r in hit):
+        print(f"MUST-WORK {m}: upstream-incompatible (documented, cause matches '{known[m]}'): {hit[0].get('cause')}")
+        continue
+    bad.append(m)
 need = int(os.environ.get('OMEGA_DSH_MIN', '0'))
 if bad: print('MUST-WORK plugins failing: ' + ', '.join(bad))
 if ok < need: print(f'only {ok} plugins work, need >= {need}')

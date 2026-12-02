@@ -78,6 +78,28 @@ object OmegaDebug {
             if (intent.getBooleanExtra("omega_sidebar", false)) { com.omegabot.core.OmegaEdgeSidebar.setEnabled(ctx, true); com.omegabot.core.OmegaEdgeSidebar.openPanel(ctx) }
             if (intent.getBooleanExtra("omega_sidebar_close", false)) com.omegabot.core.OmegaEdgeSidebar.closePanel()
             if (intent.getBooleanExtra("omega_voice", false)) com.omegabot.voice.ui.OmegaVoiceUi.open()
+            if (intent.getBooleanExtra("omega_issue_probe", false)) issueProbe(ctx)
+            if (intent.getBooleanExtra("omega_issue_clear", false)) com.omegabot.core.OmegaIssues.clear(ctx, "ci_probe")
+        }
+    }
+
+    /**
+     * Debug-only: a REAL failed background request (GET to a closed local port) reported through
+     * the same OmegaIssues path the services use, so CI can see the 首页 notice, its Chinese
+     * reason, its buttons and the 活动 row.
+     */
+    private fun issueProbe(ctx: Context) {
+        val app = ctx.applicationContext
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            val url = "http://127.0.0.1:9/v1/models"
+            val err = runCatching {
+                okhttp3.OkHttpClient.Builder().connectTimeout(3, java.util.concurrent.TimeUnit.SECONDS).build()
+                    .newCall(okhttp3.Request.Builder().url(url).build()).execute().use { r -> if (!r.isSuccessful) "HTTP ${r.code}" else null }
+            }.fold({ it }, { com.omegabot.core.OmegaErrors.zh(it) }) ?: return@launch
+            val I = com.omegabot.core.OmegaIssues
+            I.onRetry("ci_probe") { c -> issueProbe(c) }
+            I.failure(app, "ci_probe", "CI 探测：后台请求失败", com.omegabot.core.OmegaErrors.zh(err),
+                listOf(com.omegabot.core.OmegaIssues.Fix("重试", "retry"), com.omegabot.core.OmegaIssues.Fix("服务商", "open:" + com.openminis.app.ui.navigation.Routes.PROVIDER_LIST)), after = 1)
         }
     }
 

@@ -40,7 +40,7 @@ object Magpie {
                 if (r.isSuccessful && j?.optString("name")?.equals("magpie", true) == true) Hello(true, j.optString("version").ifEmpty { null }, body.take(300), null)
                 else Hello(false, null, body.take(300), "HTTP ${r.code}：不是 magpie 网关")
             }
-        }.getOrElse { Hello(false, null, null, it.message ?: it.javaClass.simpleName) }
+        }.getOrElse { Hello(false, null, null, OmegaErrors.zh(it)) }
     }
 
     /**
@@ -175,6 +175,11 @@ object Magpie {
             val repo = (ctx.applicationContext as MinisApp).providerRepository
             val base = root(url)
             val prev = existing(ctx)
+            // [omega 1.0.5] magpie is only ever added as a provider after its /api/hello answers.
+            if (prev == null) {
+                val h = hello(url, key)
+                if (!h.ok) throw IllegalStateException("magpie 网关没有响应（${h.error?.let { OmegaErrors.zh(it) } ?: "未知原因"}），没有添加。先在手机（Termux）或 VPS 上启动 magpie 再连接")
+            }
             val inst = if (prev != null) {
                 prev.customBaseURL = base; prev.appendV1Suffix = true; prev.isEnabled = true
                 repo.updateInstance(prev); prev

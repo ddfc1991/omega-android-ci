@@ -205,6 +205,9 @@ private fun Conversation(st: VoiceUiState, onRetry: () -> Unit, onStop: () -> Un
             maxLines = 3,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
+        st.brainNotice?.let {
+            Text(it, style = OmegaType.Caption, color = s.warn, modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 4.dp), maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
         if (st.error != null && st.phase == VoicePhase.IDLE) {
             Spacer(Modifier.height(14.dp))
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {

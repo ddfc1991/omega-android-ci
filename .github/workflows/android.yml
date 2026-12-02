@@ -228,6 +228,12 @@ jobs:
             cp $D/omega-dsh.mjs /opt/dsh/
             export HOME=/root OMEGA_DSH_PAR=3 OMEGA_DSH_MIN=1
             export OMEGA_DSH_MUST="dsh-task-board,hanzhangzzz/dsh-diagram,dsh-skill-explorer,AI-Novel-Writer,api-relay-audit,packages/dsh-ssh,packages/dsh-plugin-manager,dsh-tool-describe-image"
+            # @ethanyoq/dsh-ai-novel-writer: its only release (0.1.0) is built for DSH 0.1.0-rc.6. Under
+            # DSH 0.2.2-rc.5 its connection RPC channel now registers on webServer, which the plugin
+            # does not inject; accepted only while it fails with exactly that error (see dsh_catalog.py).
+            export OMEGA_DSH_UPSTREAM_BROKEN="AI-Novel-Writer=without inject"
+            # dsh-purge from both of its sources: reported in the catalog table, never a gate.
+            export OMEGA_DSH_EXTRA="YuJunZhiXue/dsh-purge (npm)|dsh-purge@0.0.0-stage|https://registry.npmjs.org;ZXEB/dsh-purge (GitHub)|github:ZXEB/dsh-purge"
             rc=0; python3 /w/.github/ci/dsh_catalog.py /opt/dsh/omega-dsh.mjs /opt/dsh /w/dshout > /w/dshout/run.log 2>&1 || rc=$?
             cat /w/dshout/run.log; exit $rc
           ' || rc=$?

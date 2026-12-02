@@ -3010,7 +3010,25 @@ class ProviderRepository(private val context: Context) {
             )
             return
         }
-        refreshModels(instance)
+        // [omega 1.0.5] The daily background refresh tells 主人 when a provider's model list could
+        // not be fetched (首页 notice + system notification, concrete Chinese cause). Not for the
+        // two expected cases (no key on an OAuth/keyless endpoint, an endpoint without /models),
+        // and not for magpie while its own notice already says the gateway is down.
+        val I = com.omegabot.core.OmegaIssues
+        if (com.omegabot.core.Magpie.isMagpie(instance) && I.isPaused(I.KEY_MAGPIE)) return
+        val key = "model_refresh:" + instance.id
+        val outcome = runCatching { refreshModels(instance) }.getOrElse { e ->
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            ModelRefreshOutcome(ModelRefreshSource.KEPT, 0, 0, 0, e.message ?: e.javaClass.simpleName)
+        }
+        val err = outcome.vendorError
+        val benign = err == null || err == "no API key for this provider" || err == "the provider returned no models"
+        if (benign) { I.success(context, key); return }
+        val name = instance.label.ifBlank { instance.providerType.name }
+        I.onRetry(key) { _ -> kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { autoRefreshModels(instance) } }
+        I.failure(context, key, "「$name」的模型列表刷新失败",
+            com.omegabot.core.OmegaErrors.zh(err!!) + "（已沿用上次的模型列表）",
+            listOf(com.omegabot.core.OmegaIssues.Fix("重试", "retry"), com.omegabot.core.OmegaIssues.Fix("服务商", "open:" + com.openminis.app.ui.navigation.Routes.PROVIDER_LIST)), after = 1)
     }
 
     /**

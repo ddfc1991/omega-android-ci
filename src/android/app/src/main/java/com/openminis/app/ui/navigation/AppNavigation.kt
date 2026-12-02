@@ -487,6 +487,17 @@ fun AppNavigation(
         com.omegabot.ui.LocalOmegaNav provides navController,
         com.omegabot.ui.LocalOmegaSharedScope provides this,
     ) {
+    // [omega 1.0.5] A background-failure notice button (首页 card / system notification) asked for
+    // a page, e.g. 模型设置 or magpie 网关. Observed here so it works from any screen.
+    LaunchedEffect(Unit) {
+        com.omegabot.core.OmegaIssues.openRoute.collect { r ->
+            if (r != null) {
+                com.omegabot.core.OmegaIssues.openRoute.value = null
+                kotlinx.coroutines.delay(250)
+                runCatching { navController.navigate(r) { launchSingleTop = true } }
+            }
+        }
+    }
     // [omegabot 1.0.3] Debug-only (CI) route requests from OmegaDebug intents.
     LaunchedEffect(Unit) {
         com.omegabot.ui.OmegaDebug.pendingRoute.collect { r ->

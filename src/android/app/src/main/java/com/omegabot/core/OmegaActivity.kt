@@ -60,7 +60,17 @@ object OmegaActivity {
     private fun prefs(ctx: Context) = ctx.applicationContext.getSharedPreferences("omega_activity", Context.MODE_PRIVATE)
 
     fun log(source: Source, title: String, why: String = "", sessionId: String? = null, planId: String? = null, display: Int? = null, ok: Boolean = true) {
-        val e = Event(System.currentTimeMillis(), source, title.take(160), why.take(200), sessionId, planId, display, ok)
+        // [omega 1.0.5] Failure rows are always Chinese with a concrete reason: English exception
+        // text is translated (OmegaErrors), and a bare「错误」never stands in for the reason.
+        val looksLikeError = Regex("Failed|Exception|Error|refused|timed? ?out|HTTP \\d", RegexOption.IGNORE_CASE).containsMatchIn(title) && !Regex("[\\u4e00-\\u9fff]").containsMatchIn(title)
+        val t2 = if (!ok && looksLikeError) OmegaErrors.zh(title) else title
+        val w2 = when {
+            ok -> why
+            // Never a bare「失败」: the error text in the title, or say plainly that no cause was given.
+            why.isBlank() || why == "错误" || why == "失败" -> if (looksLikeError) OmegaErrors.zh(title) else OmegaErrors.zh("")
+            else -> OmegaErrors.zh(why)
+        }
+        val e = Event(System.currentTimeMillis(), source, t2.take(160), w2.take(200), sessionId, planId, display, ok)
         val prev = _events.value
         // Collapse an identical consecutive entry into the existing one (keeps the list readable).
         val head = prev.firstOrNull()

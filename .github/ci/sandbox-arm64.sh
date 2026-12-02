@@ -11,7 +11,7 @@ fail=0
 note() { echo "$*" | tee -a "$RES"; }
 bad() { note "FAIL $*"; echo "::error::$*"; fail=1; }
 
-sudo apt-get update -qq >/dev/null 2>&1; sudo apt-get install -y -qq libtalloc-dev build-essential >/dev/null 2>&1
+sudo apt-get update -qq >/dev/null 2>&1; sudo apt-get install -y -qq libtalloc-dev build-essential lld >/dev/null 2>&1
 git clone --depth 1 https://github.com/OpenMinis/proot.git /tmp/proot >/dev/null 2>&1
 # The fork's ashmem extension includes the Android-only uapi header <linux/ashmem.h>; give the
 # Linux build the same (tiny, ioctl-numbers-only) header the NDK sysroot carries.
@@ -43,7 +43,12 @@ struct ashmem_pin { __u32 offset; __u32 len; };
 H
 # HAS_LOADER_32BIT= : the fork's arch.h asks for a 32-bit (-m32) loader on aarch64, which the
 # host gcc cannot build; the Alpine aarch64 rootfs never runs 32-bit code, so build without it.
-if C_INCLUDE_PATH=/tmp/inc make -C /tmp/proot/src -j4 HAS_LOADER_32BIT= > "$OUT/proot-build.log" 2>&1 && [ -x /tmp/proot/src/proot ]; then
+# The loader links with --rosegment, an LLD option (the app's NDK build uses LLD); GNU ld rejects
+# it, so the loader link uses LLD here too (LOADER_LDFLAGS from the environment is appended to).
+# (Run 46827258354 failed here: that commit linked the loader with GNU ld.) If lld could not be
+# installed, --rosegment is dropped instead and the fallback is reported.
+if command -v ld.lld >/dev/null 2>&1; then LLD=-fuse-ld=lld; else LLD=; sed -i 's/,--rosegment//' /tmp/proot/src/GNUmakefile; note "INFO lld not installed: loader linked by GNU ld without --rosegment"; fi
+if C_INCLUDE_PATH=/tmp/inc LOADER_LDFLAGS="$LLD" make -C /tmp/proot/src -j4 HAS_LOADER_32BIT= > "$OUT/proot-build.log" 2>&1 && [ -x /tmp/proot/src/proot ]; then
   P=/tmp/proot/src/proot; note "INFO proot: OpenMinis fork $(git -C /tmp/proot rev-parse --short HEAD) built for linux-arm64"
 else
   grep -E "error|Error" "$OUT/proot-build.log" | head -20

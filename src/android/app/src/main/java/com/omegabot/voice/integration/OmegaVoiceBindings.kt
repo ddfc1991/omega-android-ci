@@ -14,9 +14,8 @@ import com.omegabot.voice.ui.OmegaVoiceUi
  * [omega-voice] The only file that knows about the rest of the app.
  *
  *  - [install]: call once from MinisApp.onCreate (or MainActivity.onCreate).
- *    Routes recognised text to the app's OpenAI-compatible endpoint resolution
- *    (OmegaLlm.endpoint: magpie first, then any enabled OpenAI-compatible
- *    provider with a key) and streams the reply.
+ *    Routes recognised text to OmegaLlm.voiceCandidates (the text-chat model
+ *    first, magpie last) and streams the reply.
  *  - [handleIntent]: call from MainActivity.onCreate and onNewIntent, so the
  *    wake-word notification / overlay launch opens the voice sheet.
  *  - [onResume]: call from MainActivity.onResume, re-arms the wake word after a
@@ -28,9 +27,12 @@ object OmegaVoiceBindings {
         VoiceSettingsStore.init(ctx)
         WakeWordService.ensureChannel(ctx)
         OmegaVoiceEngine.brainFactory = { c ->
-            OpenAiCompatBrain(resolve = {
-                OmegaLlm.endpoint(c)?.let { VoiceEndpoint(it.baseV1, it.key, it.model, it.label) }
-            })
+            // [omega 1.0.5] Voice replies use the text-chat model first, other OpenAI-compatible
+            // providers next, magpie last (and never while its gateway is known unreachable).
+            OpenAiCompatBrain(
+                resolve = { OmegaLlm.voiceCandidates(c).map { VoiceEndpoint(it.baseV1, it.key, it.model, it.label) } },
+                describe = { OmegaLlm.voiceCandidates(c).firstOrNull()?.let { VoiceEndpoint(it.baseV1, it.key, it.model, it.label).display } },
+            )
         }
     }
 

@@ -62,6 +62,8 @@ data class VoiceUiState(
     val echoCancel: Boolean = false,
     val wakeArmed: Boolean = false,
     val brainLabel: String? = null,
+    /** [omega 1.0.5] Chinese note for the last turn, e.g. a fallback to the chat model. */
+    val brainNotice: String? = null,
     /** Measured synthesis real-time factor on this phone (synth time / audio time), last turn. >1 means gaps. */
     val ttsRtf: Float? = null,
 )
@@ -253,7 +255,7 @@ object OmegaVoiceEngine {
     private suspend fun onUtterance(text: String) {
         if (text.isBlank()) { afterTurn(); return }
         mode = Mode.MONITOR // keep watching the mic for barge-in while we think / talk
-        _state.update { it.copy(phase = VoicePhase.THINKING, partial = "", reply = "", error = null, turns = (it.turns + VoiceTurn(true, text)).takeLast(40)) }
+        _state.update { it.copy(phase = VoicePhase.THINKING, partial = "", reply = "", error = null, brainNotice = null, turns = (it.turns + VoiceTurn(true, text)).takeLast(40)) }
         val b = brain ?: brainFactory?.invoke(app)?.also { brain = it } ?: run { fail("语音没有接到对话管线"); return }
         turnJob = scope.launch { runTurn(b, text) }
     }
@@ -300,6 +302,7 @@ object OmegaVoiceEngine {
                 chunker.push(delta).forEach { sentences.send(it) }
             }
             chunker.flush().forEach { sentences.send(it) }
+            _state.update { it.copy(brainLabel = b.label, brainNotice = b.notice) }
             sentences.close()
             synth.join(); play.join()
             if (replyText.isBlank()) _state.update { it.copy(error = "模型没有返回内容") }
@@ -312,7 +315,8 @@ object OmegaVoiceEngine {
         } catch (t: Throwable) {
             sentences.close(); p.stopNow(); synth.cancel(); play.cancel()
             finishTurn(replyText.toString(), interrupted = replyText.isNotEmpty())
-            fail(t.message ?: "回复失败")
+            _state.update { it.copy(brainLabel = b.label, brainNotice = b.notice) }
+            fail(t.message ?: "回复失败，再说一次即可重试")
             afterTurn(error = true)
         } finally {
             levelJob?.cancel(); levelJob = null

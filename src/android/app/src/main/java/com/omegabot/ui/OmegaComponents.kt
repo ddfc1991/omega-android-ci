@@ -130,7 +130,7 @@ private class OrbShader { val shader = RuntimeShader(ORB_AGSL) }
  * layered rotating gradients below.
  */
 @Composable
-fun OmegaOrb(state: OrbState, modifier: Modifier = Modifier, size: Dp = 120.dp, level: Float = 0f) {
+fun OmegaOrb(state: OrbState, modifier: Modifier = Modifier, size: Dp = 120.dp, level: Float = 0f, crisp: Boolean = false) {
     val s = animatedSkin(LocalOmegaSkin.current)
     val reduce = LocalReduceMotion.current
     val t = rememberInfiniteTransition(label = "orb")
@@ -147,6 +147,22 @@ fun OmegaOrb(state: OrbState, modifier: Modifier = Modifier, size: Dp = 120.dp, 
     val scale = (if (reduce) 1f else if (state == OrbState.IDLE) breathe else 1f) * pulse * react
     val sec = time
     Box(modifier.size(size).graphicsLayer { scaleX = scale; scaleY = scale }, contentAlignment = Alignment.Center) {
+        // [omega 1.0.5] crisp: small avatar use (首页). No soft outer halo and no full-rect shader
+        // (both read as a blurred smear at 64 dp); a hard-edged disc with a thin rim instead.
+        if (crisp) {
+            Canvas(Modifier.fillMaxSize().clip(CircleShape)) {
+                val r = this.size.minDimension / 2f
+                val c = center
+                rotate(sec * 40f * energy) {
+                    drawCircle(Brush.sweepGradient(listOf(s.accent, s.accent2, s.accent, s.accent2.copy(alpha = 0.85f), s.accent), c), r * 0.94f, c)
+                }
+                val off = Offset(cos(sec * energy) * r * 0.12f, sin(sec * 1.3f * energy) * r * 0.12f)
+                val hc = c + off - Offset(r * 0.28f, r * 0.32f)
+                drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.45f), Color.Transparent), hc, r * 0.5f), r * 0.5f, hc)
+                drawCircle(Color.White.copy(alpha = 0.18f), r * 0.94f, c, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.2f * density))
+            }
+            return@Box
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val sh = remember { runCatching { OrbShader() }.getOrNull() }
             if (sh != null) {

@@ -140,7 +140,7 @@ fun HqChatScreen(
     LaunchedEffect(error) { error?.let { OmegaToast.show(it.take(120), OmegaToastData.Tone.BAD) } }
     // Router: fallback + latency bookkeeping.
     val fbBase = remember(viewModel) { viewModel.fallbackTrigger.value }
-    LaunchedEffect(fallbackTrigger) { if (fallbackTrigger > fbBase) OmegaRouter.noteFallback(context, viewModel.currentSessionId, viewModel.modelName.value) }
+    LaunchedEffect(fallbackTrigger) { if (fallbackTrigger > fbBase) OmegaRouter.noteFallback(context, viewModel.currentSessionId, viewModel.modelName.value, viewModel.lastFallbackReason) }
     LaunchedEffect(isStreaming) { if (!isStreaming && sendAt > 0) { OmegaRouter.noteLatency(context, viewModel.currentSessionId, System.currentTimeMillis() - sendAt); sendAt = 0 } }
 
     // Android permissions requested by agent tools (location, calendar …).

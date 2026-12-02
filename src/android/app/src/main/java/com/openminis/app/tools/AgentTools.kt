@@ -129,7 +129,10 @@ object AgentTools {
         description = "Execute a command in an isolated Linux process (Alpine Linux via PRoot). " +
             "The command runs via /bin/sh -c with stdout and stderr merged. " +
             "Each invocation spawns a fresh process — there is no shared terminal session. " +
-            "Default timeout is 15 minutes.",
+            "Default timeout is 15 minutes. " +
+            "If it fails because the Linux sandbox cannot start (e.g. libproot.so missing from the install package, rootfs missing /bin/sh), " +
+            "that is a problem with the installed Omega package itself, NOT a platform/server-side fault: do not tell the user to open a new chat or retry later. " +
+            "Tell them plainly (in their language) that this Omega build is missing a sandbox component and the fix is updating Omega (我 → 关于 → 检查更新) to 1.0.5 or later.",
         parameters = mapOf(
             "tool_title" to AgentToolParam("string", "A concise 5-10 word summary of what this tool call does, shown to the user (e.g. 'Install Python data analysis packages', 'List files in home directory'). Use the same language as the user."),
             "command" to AgentToolParam("string", "The shell command to execute. Supports multi-line commands directly — no special escaping needed. Keep under 1000 chars; for longer scripts, write to a file with file_write first, then run it."),

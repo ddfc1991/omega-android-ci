@@ -208,12 +208,12 @@ object OmegaRouter {
         OmegaActivity.log(OmegaActivity.Source.ROUTER, "由 ${d.model} 回答", why = "${d.type.label}：${d.reason}", sessionId = d.sessionId)
     }
 
-    fun noteFallback(ctx: Context, sessionId: String, toModel: String) {
+    fun noteFallback(ctx: Context, sessionId: String, toModel: String, reason: String = "") {
         val d = _decisions.value.firstOrNull { it.sessionId == sessionId } ?: return
         d.fellBackTo = toModel
         _decisions.value = _decisions.value.toList()
         save(ctx)
-        OmegaActivity.log(OmegaActivity.Source.ROUTER, "${d.model} 出错，已切到 $toModel", why = "自动回退", sessionId = sessionId, ok = false)
+        OmegaActivity.log(OmegaActivity.Source.ROUTER, "${d.model} 出错，已切到 $toModel", why = if (reason.isBlank()) "自动回退（模型没有返回具体错误）" else "自动回退：" + OmegaErrors.zh(reason), sessionId = sessionId, ok = false)
     }
 
     fun noteLatency(ctx: Context, sessionId: String, ms: Long) {

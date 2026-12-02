@@ -74,15 +74,19 @@ function missingPeers(pkg) {
   const top = read(path.join(nm, pkg))
   if (!top) return []
   const want = new Map()
+  const topDir = path.join(nm, pkg)
   const visit = (dir, meta) => {
     for (const [name, range] of Object.entries(meta?.peerDependencies ?? {})) {
       if (name.startsWith('@deepseek-ai/') || name === 'react' || name === 'react-dom' || meta.peerDependenciesMeta?.[name]?.optional) continue
       if (fs.existsSync(path.join(nm, name, 'package.json')) || fs.existsSync(path.join(dir, 'node_modules', name, 'package.json'))) continue
+      // A sibling the plugin ships itself (bundleDependencies, e.g. dsh-nexttavern's
+      // dsh-nexttavern-* packages, which are not on npm) satisfies the peer: Node resolves it
+      // from the plugin's own node_modules.
+      if (fs.existsSync(path.join(topDir, 'node_modules', name, 'package.json'))) continue
       if (fs.existsSync(path.join(ROOT, 'node_modules', name, 'package.json'))) continue
       if (!want.has(name)) want.set(name, range)
     }
   }
-  const topDir = path.join(nm, pkg)
   // The plugin's own peers are what it expects DSH to host (cordis, schemastery, …); only peers
   // of the libraries it depends on are filled in.
   const own = new Set(Object.keys(top.peerDependencies ?? {}))
@@ -92,6 +96,97 @@ function missingPeers(pkg) {
   }
   for (const n of own) want.delete(n)
   return [...want].map(([n, r]) => `${n}@${r}`)
+}
+
+// ---- install-layout repairs -------------------------------------------------------------------
+// Two upstream defects seen in the DSH mobile catalog that stop a plugin from importing at all.
+// Both are fixed in the installed copy only (write-to-temp + rename, so pnpm's hard-linked
+// content store is never modified), reported in `notes`, and re-applied before every boot because
+// a later `pnpm add` may relink the package.
+//  1. A plugin whose entry lives in a sub-directory (dsh-routing-suite: main ./injector/lib/index.js)
+//     bundles a library that reads its own version with createRequire(import.meta.url)("../package.json").
+//     In the source repo that resolves to <sub>/package.json, but the root `files` list does not
+//     publish it, so the import throws "Cannot find module '../package.json'". The missing manifest
+//     is written from the package root's own name / version / type.
+//  2. A plugin built against an older DSH imports a named helper that the bundled DSH moved to
+//     another package (DSH 0.2: assertNever left @deepseek-ai/dsh-llm for dsh-util-values). ESM
+//     linking fails before any plugin code runs. Only helpers with a fixed, documented contract are
+//     provided, as a local function with the old package's exact behaviour.
+const MOVED_HELPERS = {
+  // @deepseek-ai/dsh-llm 0.1.0-rc.6 lib/index.js (assertNever)
+  assertNever: 'function assertNever(value, context) { const rendered = JSON.stringify(value) ?? String(value); throw new Error(`unreachable variant${context ? ` in ${context}` : ""}: ${rendered}`) }',
+}
+const writeReplacing = (file, text) => { const tmp = file + '.omega-tmp'; fs.writeFileSync(tmp, text); fs.renameSync(tmp, file) }
+const runtimeExports = new Map()
+async function exportsOf(spec) {
+  if (runtimeExports.has(spec)) return runtimeExports.get(spec)
+  let names = null
+  try { names = new Set(Object.keys(await import(pathToFileURL(requireRoot.resolve(spec)).href))) } catch {}
+  runtimeExports.set(spec, names)
+  return names
+}
+function entryFiles(dir, meta) {
+  const out = new Set()
+  const add = (v) => { if (typeof v === 'string' && /\.(m?js|cjs)$/.test(v)) out.add(path.resolve(dir, v)); else if (v && typeof v === 'object') for (const x of Object.values(v)) add(x) }
+  add(meta.main); add(meta.module); add(meta.exports)
+  for (const sub of ['lib', 'dist']) { try { for (const f of fs.readdirSync(path.join(dir, sub))) if (/\.m?js$/.test(f)) out.add(path.join(dir, sub, f)) } catch {} }
+  return [...out].filter((f) => f.startsWith(dir + path.sep) && fs.existsSync(f))
+}
+async function repairPackage(pkg) {
+  const notes = []
+  let dir
+  try { dir = fs.realpathSync(path.join(PROFILE_DIR, 'node_modules', pkg)) } catch { return notes }
+  let meta; try { meta = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')) } catch { return notes }
+  for (const file of entryFiles(dir, meta)) {
+    let src; try { src = fs.readFileSync(file, 'utf8') } catch { continue }
+    const rel = path.relative(dir, file)
+    // 1. sibling manifest read by a bundled library
+    for (const m of src.matchAll(/(?:createRequire\(import\.meta\.url\)|\brequire)\(\s*["']((?:\.\.\/)+package\.json)["']\s*\)/g)) {
+      const target = path.resolve(path.dirname(file), m[1])
+      if (target === path.join(dir, 'package.json') || !target.startsWith(dir + path.sep) || fs.existsSync(target)) continue
+      writeReplacing(target, JSON.stringify({ name: meta.name, version: meta.version, private: true, ...(meta.type ? { type: meta.type } : {}) }, null, 2) + '\n')
+      notes.push(`上游打包遗漏：入口 ${rel} 读取 ${path.relative(dir, target)}，但该文件未随包发布，已按包根 package.json 补写`)
+    }
+    // 2. helpers DSH moved between packages
+    let changed = false
+    const rewritten = []
+    for (const m of [...src.matchAll(/import\s*\{([^}]*)\}\s*from\s*["'](@deepseek-ai\/[^"']+)["'];?/g)]) {
+      const names = m[1].split(',').map((s) => s.trim()).filter(Boolean)
+      const have = await exportsOf(m[2])
+      if (!have) continue
+      const missing = names.filter((n) => !have.has(n.split(/\s+as\s+/)[0]))
+      const fixable = missing.filter((n) => !/\sas\s/.test(n) && MOVED_HELPERS[n] && !new RegExp(`function\\s+${n}\\b|(?:const|let|var)\\s+${n}\\b`).test(src))
+      if (!fixable.length) continue
+      const keep = names.filter((n) => !fixable.includes(n))
+      src = src.replace(m[0], (keep.length ? `import { ${keep.join(', ')} } from "${m[2]}";` : '') + '\n' + fixable.map((n) => MOVED_HELPERS[n]).join('\n'))
+      changed = true
+      rewritten.push(`${fixable.join(', ')}（${m[2]}）`)
+    }
+    if (changed) {
+      writeReplacing(file, src)
+      notes.push(`兼容补丁：${rel} 从旧版 DSH 导入的 ${rewritten.join('、')} 在 DSH ${dshVersion()} 中已移到别的包，已在插件内补上同名函数（行为与旧版相同）`)
+    }
+  }
+  return notes
+}
+async function repairProfile() {
+  const notes = []
+  for (const pkg of Object.keys(profileDeps())) { try { notes.push(...await repairPackage(pkg)) } catch (e) { process.stderr.write(`[omega] repair ${pkg}: ${e?.message || e}\n`) } }
+  for (const n of notes) process.stderr.write('[omega] ' + n + '\n')
+  return notes
+}
+
+/** A plugin may rewrite its own profile manifest while it runs (dsh-nexttavern moves its bundled
+ *  libraries to file: dependencies under ~/.dsh/maintenance and adds its skin bundle). DSH then
+ *  refuses those bundles on the next boot until `dsh plugin --profile <p> install` realises the
+ *  manifest ("cannot resolve profile bundle … run 'dsh plugin --profile … install'"), so do exactly
+ *  that whenever a declared dependency is not installed. */
+async function syncProfile() {
+  const missing = Object.keys(profileDeps()).filter((n) => !fs.existsSync(path.join(PROFILE_DIR, 'node_modules', n, 'package.json')))
+  if (!missing.length) return
+  process.stderr.write(`[omega] DSH 配置声明了未安装的依赖（${missing.slice(0, 5).join(', ')}${missing.length > 5 ? ' …' : ''}），运行 dsh plugin install\n`)
+  const r = await run(['plugin', '--profile', PROFILE, 'install'], 600_000)
+  if (r.code !== 0) process.stderr.write('[omega] dsh plugin install 失败：' + r.out.trim().split('\n').slice(-2).join(' ') + '\n')
 }
 
 async function ensureProfile() {
@@ -243,6 +338,7 @@ async function opAdd() {
       if (pr.code === 0) notes.push('补装插件依赖库声明的必需依赖：' + peers.join(', '))
       else { forgetDeps(keep); notes.push('未能补装依赖库声明的 ' + peers.join(', ')) }
     }
+    if (pkg) notes.push(...await repairPackage(pkg))
     return result({ op: 'add', ok: true, pkg, spec: after[pkg] ?? target, applied, notes })
   }
   const tail = r.out.trim().split('\n').filter((l) => /ERR_|error|Error|rejected|failed|×|╰/.test(l)).slice(-4).join(' ').slice(0, 600)
@@ -258,6 +354,8 @@ async function opRemove() {
 // ---- boot + status --------------------------------------------------------------------------
 async function boot(port) {
   const perr = await ensureProfile(); if (perr) throw new Error(perr)
+  await syncProfile()
+  await repairProfile()
   const { runProfile } = await import(pathToFileURL(path.join(DSH_PKG, 'lib/profile-boot.js')).href)
   let env
   try { env = (await import(pathToFileURL(path.join(ROOT, 'node_modules/@deepseek-ai/dsh-app-boot/lib/index.js')).href)).loadLayeredEnv('dsh') } catch {}
@@ -283,10 +381,14 @@ async function status(ctx) {
     const ids = (b.rows ?? []).map((r) => r.entryId).filter(Boolean)
     const rows = [...fibers.values()].filter((f) => ids.some((id) => f.id === id || f.id.startsWith(id + '/') || f.id.startsWith(id + ':')))
     const bad = rows.filter((f) => f.state !== 'ACTIVE' && f.state !== 'DISABLED')
-    const err = b.error ? (b.error.message ?? b.error.code ?? JSON.stringify(b.error)) : null
+    // A bundle whose every entry is off by default (dsh-nexttavern-amber, an optional skin) loaded
+    // correctly; it is reported as such rather than as a failure.
+    const allOff = rows.length > 0 && rows.every((f) => f.state === 'DISABLED')
+    const err = b.error ? (b.error.message ?? (b.error.code ? b.error.code + (b.error.diagnostic ? '：' + String(b.error.diagnostic).slice(0, 300) : '') : JSON.stringify(b.error))) : null
     return {
       pkg: b.name, enabled: !!b.enabled,
-      ok: !err && ids.length > 0 && rows.some((f) => f.state === 'ACTIVE') && bad.length === 0,
+      ok: !err && ids.length > 0 && (rows.some((f) => f.state === 'ACTIVE') || allOff) && bad.length === 0,
+      ...(allOff ? { disabledByDefault: true } : {}),
       error: err ?? (ids.length === 0 ? '插件没有可加载的条目' : bad.map((f) => `${f.id}: ${f.state}${f.error ? ' ' + f.error : ''}`).join('; ') || null),
       rows: rows.map((f) => ({ id: f.id, state: f.state, error: f.error })),
     }

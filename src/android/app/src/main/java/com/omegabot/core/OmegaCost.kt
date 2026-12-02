@@ -109,6 +109,7 @@ object OmegaCost {
         val out = HashMap<String, Price>()
         val notes = mutableListOf<String>()
         for (inst in repo.config.value.instances.filter { it.isEnabled }) {
+            if (Magpie.isMagpie(inst) && OmegaIssues.isPaused(OmegaIssues.KEY_MAGPIE)) continue // [omega 1.0.5] gateway known down
             val base = runCatching { OmegaLlm.baseV1(inst) }.getOrNull() ?: continue
             val key = runCatching { repo.loadApiKey(inst.id) }.getOrNull().orEmpty().ifEmpty { if (Magpie.isMagpie(inst)) "magpie" else "" }
             val got = runCatching {

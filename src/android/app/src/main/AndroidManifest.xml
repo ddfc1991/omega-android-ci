@@ -777,6 +777,7 @@
                 android:value="Proactive on-device assistant: perceives notifications/app/battery signals and suggests or runs user-approved automations." />
         </service>
         <receiver android:name="com.omegabot.core.ProactiveReceiver" android:exported="false" />
+        <receiver android:name="com.omegabot.core.OmegaIssueReceiver" android:exported="false" />
         <receiver android:name="com.omegabot.core.OmegaBootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

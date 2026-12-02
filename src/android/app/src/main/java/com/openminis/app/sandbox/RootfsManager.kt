@@ -127,7 +127,7 @@ class RootfsManager private constructor(private val context: Context) {
             }
             }
             if (!File(rootfsDir, "bin/busybox").exists() && !File(rootfsDir, "bin/sh").exists()) {
-                throw RootfsUnavailableException("Linux 沙箱解压后缺少 /bin/sh，安装包可能损坏。请在「设置 → 沙箱」重置后重试。")
+                throw RootfsUnavailableException("Linux 沙箱解压后缺少 /bin/sh：这是 Omega 安装包或沙箱文件的问题，不是平台故障，新开对话不会好。请在「设置 → 沙箱」重置沙箱；仍不行就在「我 → 关于 → 检查更新」更新 Omega。")
             }
 
             _installState.value = RootfsInstallState.Finalizing
@@ -227,8 +227,9 @@ class RootfsManager private constructor(private val context: Context) {
     suspend fun installProotIfNeeded() = withContext(Dispatchers.IO) {
         if (!prootBinary.exists() || !prootBinary.canExecute()) {
             throw RootfsUnavailableException(
-                "Linux 沙箱组件 libproot.so 不在安装包里（$prootBinary），命令无法运行。" +
-                    "这是安装包不完整，请安装 Omega 的正式版本。"
+                "Linux 沙箱组件 libproot.so 不在这个 Omega 安装包里（$prootBinary），所以命令无法运行。" +
+                    "这是 Omega 安装包本身的问题（1.0.4 及更早的包缺少该组件），不是平台故障，新开对话或重试都不会好；" +
+                    "请在「我 → 关于 → 检查更新」更新到 Omega 1.0.5 或更高版本后再试。"
             )
         }
 

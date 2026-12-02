@@ -1,5 +1,6 @@
 package com.openminis.app.sandbox
 
+import kotlinx.coroutines.launch
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Uri
@@ -113,7 +114,22 @@ object PRootKernel {
                 Log.d(TAG, "Already booted (post-lock)")
                 return@withLock
             }
-            bootLocked(context)
+            // [omega 1.0.5] A failed sandbox boot is told to 主人 (首页 notice + system notification)
+            // with the concrete cause; a later good boot takes it down.
+            val I = com.omegabot.core.OmegaIssues
+            try {
+                bootLocked(context)
+                I.success(context, I.KEY_SANDBOX)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                val app = context.applicationContext
+                I.onRetry(I.KEY_SANDBOX) { c -> kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { runCatching { boot(c) } } }
+                I.failure(app, I.KEY_SANDBOX, "Linux 沙箱（proot）启动失败",
+                    "沙箱没能启动：" + com.omegabot.core.OmegaErrors.zh(e) + "。终端、脚本和 DSH 插件暂时用不了",
+                    listOf(com.omegabot.core.OmegaIssues.Fix("重试", "retry"), com.omegabot.core.OmegaIssues.Fix("沙箱与运行环境", "open:" + com.openminis.app.mibot.sandbox.SandboxRoutes.SANDBOX)), after = 1)
+                throw e
+            }
         }
     }
 

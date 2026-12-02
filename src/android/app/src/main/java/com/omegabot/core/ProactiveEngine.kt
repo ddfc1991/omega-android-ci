@@ -108,6 +108,20 @@ object ProactiveEngine {
     fun init(ctx: Context) {
         if (_suggestions.value.isEmpty()) _suggestions.value = decodeSugs(p(ctx).getString("sugs", null))
         if (_log.value.isEmpty()) _log.value = decodeLog(p(ctx).getString("log", null))
+        OmegaIssues.init(ctx)
+        OmegaIssues.onRetry(OmegaIssues.KEY_MAGPIE) { c -> scope.launch { decide(c, "手动重试") } }
+        OmegaIssues.onRetry(OmegaIssues.KEY_PROACTIVE_MODEL) { c -> scope.launch { decide(c, "手动重试") } }
+    }
+
+    /** [omega 1.0.5] While magpie is paused, check /api/hello quietly every 30 min; clear the notice once it answers. */
+    @Volatile private var lastMagpieProbe = 0L
+    private suspend fun probeMagpie(app: Context) {
+        if (!OmegaIssues.isPaused(OmegaIssues.KEY_MAGPIE)) return
+        val now = System.currentTimeMillis()
+        if (now - lastMagpieProbe < 30 * 60_000L) return
+        lastMagpieProbe = now
+        if (Magpie.existing(app)?.isEnabled != true) { OmegaIssues.clear(app, OmegaIssues.KEY_MAGPIE); return }
+        if (Magpie.hello(Magpie.savedUrl(app), Magpie.savedKey(app)).ok) OmegaIssues.success(app, OmegaIssues.KEY_MAGPIE)
     }
 
     // ───────── perception ─────────
@@ -232,6 +246,8 @@ ${OmegaTaste.voiceAndProactive(ctx).take(1800)}
     suspend fun decide(ctx: Context, reason: String = "定时") = mutex.withLock {
         val app = ctx.applicationContext
         if (!enabled(app) || OmegaControl.stopped.value) return@withLock
+        if (reason == "定时" && OmegaIssues.isPaused(OmegaIssues.KEY_PROACTIVE_MODEL)) { _status.value = "已暂停：模型连续失败，见首页提醒"; return@withLock }
+        if (reason == "定时" && OmegaIssues.isPaused(OmegaIssues.KEY_MAGPIE) && OmegaLlm.endpoint(app) == null) { _status.value = "已暂停：magpie 网关连不上，见首页提醒"; return@withLock }
         val batch = synchronized(events) { events.toList().also { events.clear() } }
         lastDecideAt = System.currentTimeMillis()
         val quiet = inQuiet(app)
@@ -250,10 +266,29 @@ ${OmegaTaste.voiceAndProactive(ctx).take(1800)}
             val outcomes = _suggestions.value.filter { it.status != "new" }.take(8)
             if (outcomes.isNotEmpty()) { append("\n最近主动提醒的结果：\n"); outcomes.forEach { append("- ${it.status}: ${it.text.take(60)}\n") } }
         }
-        val reply = runCatching { OmegaLlm.complete(app, systemPrompt(app), user, maxTokens = 700) }.getOrElse {
-            addLog(app, "错误", it.message ?: "模型调用失败"); _status.value = "模型不可用"; return@withLock
+        // [omega 1.0.5] Model failures are merged: after 3 identical ones the engine pauses and raises
+        // one Chinese notice (首页 + system notification) instead of logging a row every 10 minutes.
+        val ep = OmegaLlm.endpoint(app)
+        val viaMagpie = ep != null && ep.label.startsWith(Magpie.LABEL, true)
+        val reply = runCatching { OmegaLlm.complete(app, systemPrompt(app), user, maxTokens = 700) }.getOrElse { e ->
+            val why = OmegaErrors.zh(e)
+            _status.value = "模型不可用：$why"
+            _log.value = (listOf(ProactiveLogEntry(System.currentTimeMillis(), "模型调用失败", why.take(200))) + _log.value).take(80)
+            val unreachable = e is java.io.IOException
+            if (viaMagpie && unreachable) {
+                val hp = OmegaErrors.hostPort(ep!!.baseV1)
+                OmegaIssues.failure(app, OmegaIssues.KEY_MAGPIE, "magpie 网关（$hp）连不上，已暂停",
+                    "$why。手机上没运行 magpie 的话可以在模型设置里关掉它",
+                    listOf(OmegaIssues.Fix("重试", "retry"), OmegaIssues.Fix("关闭此提供商", "disable_magpie")))
+            } else {
+                OmegaIssues.failure(app, OmegaIssues.KEY_PROACTIVE_MODEL, "主动引擎调用模型失败，已暂停",
+                    "${ep?.let { "${it.model}（${it.label}）" } ?: "模型"}：$why",
+                    listOf(OmegaIssues.Fix("重试", "retry"), OmegaIssues.Fix("模型设置", "open:" + com.openminis.app.ui.navigation.Routes.PROVIDER_LIST)))
+            }
+            return@withLock
         }
-        val j = OmegaLlm.parseJson(reply) ?: run { addLog(app, "错误", "无法解析模型输出"); return@withLock }
+        OmegaIssues.success(app, if (viaMagpie) OmegaIssues.KEY_MAGPIE else OmegaIssues.KEY_PROACTIVE_MODEL)
+        val j = OmegaLlm.parseJson(reply) ?: run { addLog(app, "模型输出无法解析", "模型没有按要求返回 JSON，这次跳过"); return@withLock }
         val decision = j.optString("decision", "ignore")
         val text = j.optString("text").trim()
         val actions = j.optJSONArray("actions")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { SuggestAction(it.optString("label").take(8), it.optString("prompt")) }.filter { it.label.isNotBlank() && it.prompt.isNotBlank() } } ?: emptyList()
@@ -341,7 +376,7 @@ ${OmegaTaste.voiceAndProactive(ctx).take(1800)}
 
     private fun addSuggestion(ctx: Context, s: Suggestion) { _suggestions.value = (listOf(s) + _suggestions.value).take(30); persist(ctx) }
     private fun addLog(ctx: Context, kind: String, text: String) {
-        runCatching { OmegaActivity.log(OmegaActivity.Source.PROACTIVE, text.take(120), why = kind, ok = kind != "错误") }
+        runCatching { OmegaActivity.log(OmegaActivity.Source.PROACTIVE, text.take(120), why = kind, ok = kind != "错误" && !kind.contains("失败") && !kind.contains("无法")) }
         _log.value = (listOf(ProactiveLogEntry(System.currentTimeMillis(), kind, text.take(200))) + _log.value).take(80)
         p(ctx).edit().putString("log", JSONArray().apply { _log.value.forEach { put(JSONObject().put("at", it.at).put("k", it.kind).put("t", it.text)) } }.toString()).apply()
     }
@@ -403,6 +438,7 @@ ${OmegaTaste.voiceAndProactive(ctx).take(1800)}
         loopJob = scope.launch {
             while (isActive) {
                 runCatching { sample(app) }
+                runCatching { probeMagpie(app) }
                 val due = System.currentTimeMillis() - lastDecideAt >= intervalMin(app) * 60_000L
                 if (due && !OmegaControl.stopped.value) runCatching { decide(app) }
                 delay(60_000)

@@ -153,6 +153,19 @@ home
 shot 02-home 3
 has 02-home "Omega" || bad "home has no Omega header"
 has 02-home "模型" && has 02-home "无障碍" && note "PASS home status ring shows real items" || bad "home status ring missing"
+has 02-home "最近会话" && note "PASS home shows 最近会话 (real sessions or empty state)" || bad "home: 最近会话 section missing"
+
+# 3b) Background-failure notice (1.0.5 rule): a REAL failed request (closed port 127.0.0.1:9) goes
+# through OmegaIssues → 首页 card (Chinese reason + 重试 / 服务商) + one 活动 row. Then cleared.
+omega --ez omega_issue_probe true; sleep 5; home
+shot 02b-home-issue 2
+has 02b-home-issue "CI 探测：后台请求失败" && note "PASS 首页 shows the background-failure notice" || bad "首页: background-failure notice missing"
+has 02b-home-issue "原因：连" && note "PASS notice gives a concrete Chinese reason" || bad "notice: no concrete Chinese reason"
+{ has 02b-home-issue "重试" && has 02b-home-issue "服务商"; } && note "PASS notice has its fix buttons" || bad "notice: fix buttons missing"
+route activity; shot 02c-activity-issue 3
+has 02c-activity-issue "CI 探测：后台请求失败" && note "PASS 活动 has one row for the notice" || bad "活动: no row for the notice"
+grep -q 'text="失败"' "$OUT/xml/02c-activity-issue.xml" && bad "活动 shows a bare 失败 reason" || note "PASS 活动 has no bare 失败 reason"
+omega --ez omega_issue_clear true; sleep 1; home
 
 # 4) Tabs (4, centred on the agent).
 i=3
@@ -376,7 +389,10 @@ echo "$R" > "$OUT/tool-shell.json"
 SHELL_OK=0
 PRIMARY_ABI=$(adb shell getprop ro.product.cpu.abi | tr -d '\r')
 if echo "$R" | jget output | grep -q "omega-shell-42"; then SHELL_OK=1; note "PASS shell_execute echo ($(echo "$R" | jget output | tr '\n' ' ' | cut -c1-80))"
-elif [ "$PRIMARY_ABI" != "arm64-v8a" ] && echo "$R" | jget output | grep -q "proot"; then
+elif [ "$PRIMARY_ABI" != "arm64-v8a" ] && { echo "$R" | jget output | grep -q "proot" \
+     || { echo "$R" | jget output | grep -q "timed out" && sleep 5 && adb logcat -d 2>/dev/null | grep -qE "F/(libc|DEBUG).*libproot\.so"; }; }; then
+  # API 31 (run 46827258354): instead of crashing in the probe, the translated proot hangs until the
+  # tool's 120 s timeout and is then reported by debuggerd as libproot.so under ndk_translation.
   # The app ships arm64-v8a only; on this $PRIMARY_ABI image ARM code runs under binary translation,
   # where ptrace-based proot crashes in its own startup probe. Not a pass: the native arm64 chain is
   # gated by the sandbox-arm64 job, and a real phone is still needed.

@@ -99,6 +99,10 @@ object UpdateChecker {
 
     val isChecking: Boolean get() = inFlight.get()
 
+    /** [omega 1.0.5] The exception behind the last failed check (for the Chinese notice). */
+    @Volatile var lastError: Throwable? = null
+        private set
+
     private fun UpdateStateStore.Available.toResult() = CheckResult.UpdateAvailable(
         tagName = tag, versionName = versionName, versionCode = versionCode, releaseName = releaseName,
         changelog = changelog, apkUrl = apkUrl, apkSizeBytes = apkSize, sha256 = sha256, releaseUrl = releaseUrl,
@@ -141,6 +145,7 @@ object UpdateChecker {
             TAG,
             "[UpdateCheck] request reason=$reason channel=${channel.id} local=$localName ($localCode) repo=${BuildConfig.RELEASE_REPO} etag=${etag != null}",
         )
+        lastError = null
         return try {
             val page1 = fetchPage(1, etag)
             if (page1 == null) {
@@ -162,21 +167,26 @@ object UpdateChecker {
         } catch (f: HttpFailure) {
             f.result
         } catch (e: UnknownHostException) {
+            lastError = e
             AppLogger.error(TAG, "check failed: UnknownHostException: ${e.message}")
             CheckResult.NetworkUnreachable
         } catch (e: ConnectException) {
+            lastError = e
             AppLogger.error(TAG, "check failed: ConnectException: ${e.message}")
             CheckResult.NetworkUnreachable
         } catch (e: SocketTimeoutException) {
+            lastError = e
             AppLogger.error(TAG, "check failed: SocketTimeoutException: ${e.message}")
             CheckResult.NetworkUnreachable
         } catch (e: IOException) {
+            lastError = e
             // Catch-all for okhttp connection plumbing (e.g.
             // "failed to connect", SSL handshake errors). Most of these in
             // the CN-no-VPN scenario are effectively "can't reach github".
             AppLogger.error(TAG, "check failed: ${e.javaClass.simpleName}: ${e.message}")
             CheckResult.NetworkUnreachable
         } catch (e: Exception) {
+            lastError = e
             AppLogger.error(TAG, "check failed: ${e.javaClass.simpleName}: ${e.message}")
             CheckResult.Error(e.message ?: e.javaClass.simpleName)
         }
