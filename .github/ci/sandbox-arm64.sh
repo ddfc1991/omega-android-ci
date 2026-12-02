@@ -13,21 +13,56 @@ bad() { note "FAIL $*"; echo "::error::$*"; fail=1; }
 
 sudo apt-get update -qq >/dev/null 2>&1; sudo apt-get install -y -qq libtalloc-dev build-essential >/dev/null 2>&1
 git clone --depth 1 https://github.com/OpenMinis/proot.git /tmp/proot >/dev/null 2>&1
-if make -C /tmp/proot/src -j4 proot > "$OUT/proot-build.log" 2>&1 && [ -x /tmp/proot/src/proot ]; then
+# The fork's ashmem extension includes the Android-only uapi header <linux/ashmem.h>; give the
+# Linux build the same (tiny, ioctl-numbers-only) header the NDK sysroot carries.
+mkdir -p /tmp/inc/linux
+cat > /tmp/inc/linux/ashmem.h <<'H'
+#ifndef _UAPI_LINUX_ASHMEM_H
+#define _UAPI_LINUX_ASHMEM_H
+#include <linux/ioctl.h>
+#include <linux/types.h>
+#define ASHMEM_NAME_LEN 256
+#define ASHMEM_NAME_DEF "dev/ashmem"
+#define ASHMEM_NOT_PURGED 0
+#define ASHMEM_WAS_PURGED 1
+#define ASHMEM_IS_UNPINNED 0
+#define ASHMEM_IS_PINNED 1
+struct ashmem_pin { __u32 offset; __u32 len; };
+#define __ASHMEMIOC 0x77
+#define ASHMEM_SET_NAME _IOW(__ASHMEMIOC, 1, char[ASHMEM_NAME_LEN])
+#define ASHMEM_GET_NAME _IOR(__ASHMEMIOC, 2, char[ASHMEM_NAME_LEN])
+#define ASHMEM_SET_SIZE _IOW(__ASHMEMIOC, 3, size_t)
+#define ASHMEM_GET_SIZE _IO(__ASHMEMIOC, 4)
+#define ASHMEM_SET_PROT_MASK _IOW(__ASHMEMIOC, 5, unsigned long)
+#define ASHMEM_GET_PROT_MASK _IO(__ASHMEMIOC, 6)
+#define ASHMEM_PIN _IOW(__ASHMEMIOC, 7, struct ashmem_pin)
+#define ASHMEM_UNPIN _IOW(__ASHMEMIOC, 8, struct ashmem_pin)
+#define ASHMEM_GET_PIN_STATUS _IO(__ASHMEMIOC, 9)
+#define ASHMEM_PURGE_ALL_CACHES _IO(__ASHMEMIOC, 10)
+#endif
+H
+if C_INCLUDE_PATH=/tmp/inc make -C /tmp/proot/src -j4 > "$OUT/proot-build.log" 2>&1 && [ -x /tmp/proot/src/proot ]; then
   P=/tmp/proot/src/proot; note "INFO proot: OpenMinis fork $(git -C /tmp/proot rev-parse --short HEAD) built for linux-arm64"
 else
-  tail -20 "$OUT/proot-build.log"; sudo apt-get install -y -qq proot >/dev/null 2>&1; P=$(command -v proot)
-  note "WARN proot: OpenMinis fork did not build for linux (see proot-build.log); using distro proot $($P --version 2>&1 | head -1)"
+  grep -E "error|Error" "$OUT/proot-build.log" | head -20
+  bad "OpenMinis proot fork does not build for linux-arm64 (proot-build.log)"; echo "=== results ==="; cat "$RES"; exit 1
 fi
+export PROOT_TMP_DIR=/tmp/proot-tmp; mkdir -p "$PROOT_TMP_DIR"
 R=/tmp/omega-rootfs; rm -rf "$R"; mkdir -p "$R"
 tar xzf "$SRC/app/src/main/assets/alpine-minirootfs.tar.gz" -C "$R" 2>/dev/null || { bad "cannot unpack bundled rootfs"; exit 1; }
 cp /etc/resolv.conf "$R/etc/resolv.conf"
 note "INFO rootfs: Alpine $(cat "$R/etc/alpine-release") $(uname -m)"
-run() { "$P" -0 -r "$R" -b /dev -b /proc -b /sys -w /root /usr/bin/env -i HOME=/root \
+# Same proot arguments the app uses (PRootKernel.buildProotCommand), minus the Android-only binds.
+run() { "$P" -0 --link2symlink -r "$R" -b /dev -b /proc -b /sys -w /root --fake-netlink /usr/bin/env -i HOME=/root \
   PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin LANG=C.UTF-8 /bin/sh -c "$1"; }
 
 run 'echo omega-shell-$((6*7)); uname -m' > "$OUT/echo.txt" 2>&1
-grep -q omega-shell-42 "$OUT/echo.txt" && note "PASS shell echo under proot" || bad "shell echo: $(head -c 300 "$OUT/echo.txt")"
+if ! grep -q omega-shell-42 "$OUT/echo.txt"; then
+  # the app's SeccompFallbackPolicy retries once without proot's seccomp fast path; do the same
+  export PROOT_NO_SECCOMP=1; run 'echo omega-shell-$((6*7)); uname -m' > "$OUT/echo2.txt" 2>&1
+  grep -q omega-shell-42 "$OUT/echo2.txt" && note "INFO shell needed PROOT_NO_SECCOMP=1 on this kernel (the app retries the same way)" || unset PROOT_NO_SECCOMP
+fi
+grep -q omega-shell-42 "$OUT/echo.txt" "$OUT/echo2.txt" 2>/dev/null && note "PASS shell echo under proot" || bad "shell echo: $(head -c 300 "$OUT/echo.txt")"
 run 'mkdir -p /root/ci && printf tok-%s 4242 > /root/ci/f.txt'
 run 'cat /root/ci/f.txt' | grep -q tok-4242 && note "PASS file write → read under proot" || bad "file round trip under proot"
 

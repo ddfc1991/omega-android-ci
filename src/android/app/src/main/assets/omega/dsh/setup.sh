@@ -36,12 +36,20 @@ if [ "$have" != "$VER" ]; then
   [ "$have" = "$VER" ] || { echo "SETUP_FAIL 安装 DeepSeek Harness $VER 失败（npm），检查网络后重试"; exit 1; }
 fi
 # DSH's plugin manager drives pnpm (`dsh plugin add` → `pnpm add`); it is not part of DSH itself.
+# pnpm 12 ships as a native executable; its `pnpm` npm wrapper only links it from an install
+# script (which this setup never runs), so the static musl build is installed directly and
+# linked as <root>/bin/pnpm (omega-dsh.mjs puts <root>/bin first on PATH).
 PNPM_VER=12.21.0
-pv=$(./node_modules/.bin/pnpm --version 2>/dev/null)
+case "$(uname -m)" in aarch64|arm64) PA=arm64 ;; x86_64|amd64) PA=x64 ;; *) PA=$(uname -m) ;; esac
+PNPM_PKG="@pnpm/exe.linux-$PA-musl"
+mkdir -p bin
+pv=$(./bin/pnpm --version 2>/dev/null)
 if [ "$pv" != "$PNPM_VER" ]; then
-  echo "PROGRESS 安装 DSH 插件管理器需要的 pnpm $PNPM_VER …"
-  npm install "pnpm@$PNPM_VER" --omit=dev --ignore-scripts --no-audit --no-fund --registry="$REG" --loglevel=error 2>&1 | tail -n 5
-  pv=$(./node_modules/.bin/pnpm --version 2>/dev/null)
-  [ "$pv" = "$PNPM_VER" ] || { echo "SETUP_FAIL 安装 pnpm $PNPM_VER 失败（npm），检查网络后重试"; exit 1; }
+  echo "PROGRESS 安装 DSH 插件管理器需要的 pnpm $PNPM_VER（约 25 MB）…"
+  npm install "$PNPM_PKG@$PNPM_VER" --ignore-scripts --no-audit --no-fund --registry="$REG" --loglevel=error 2>&1 | tail -n 5
+  ln -sf "$PWD/node_modules/$PNPM_PKG/pnpm" bin/pnpm
+  chmod +x "node_modules/$PNPM_PKG/pnpm" 2>/dev/null
+  pv=$(./bin/pnpm --version 2>/dev/null)
+  [ "$pv" = "$PNPM_VER" ] || { echo "SETUP_FAIL 安装 pnpm $PNPM_VER 失败（$PNPM_PKG），检查网络后重试"; exit 1; }
 fi
 echo "SETUP_OK $(node --version) $have pnpm-$pv"
