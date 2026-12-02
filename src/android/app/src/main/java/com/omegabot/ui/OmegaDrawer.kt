@@ -662,7 +662,12 @@ private fun SessionRow(
         }
     }
     val drag = rememberDraggableState { d -> scope.launch { offset.snapTo((offset.value + d).coerceIn(-revealPx, 0f)) } }
-    Box(Modifier.fillMaxWidth().padding(start = if (indent) 20.dp else 0.dp).height(if (sub != null) 58.dp else 48.dp)) {
+    // [omegabot 1.0.6] 全部对话 rows follow the home list anatomy: per-chat face · title + time · grey last-message line.
+    val face = !indent && !selecting
+    val line2 = sub ?: if (!indent) se.lastMessage?.replace('\n', ' ')?.replace("**", "")?.replace("`", "")?.trim()?.takeIf { it.isNotEmpty() } else null
+    val hm = remember { SimpleDateFormat("HH:mm", Locale.CHINA) }
+    val md = remember { SimpleDateFormat("M月d日", Locale.CHINA) }
+    Box(Modifier.fillMaxWidth().padding(start = if (indent) 20.dp else 0.dp).height(if (!indent) 64.dp else if (line2 != null) 58.dp else 48.dp)) {
         // Actions behind the row (only while it is swiped: the row itself is transparent at rest).
         if (offset.value != 0f || open) Row(Modifier.matchParentSize().padding(end = 8.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -712,10 +717,20 @@ private fun SessionRow(
                 Spacer(Modifier.width(10.dp))
             }
             if (se.pinnedAt != null && !indent) { OmegaGlyph(OmegaIcons.pin, "已置顶", tint = s.ink2, size = 15.dp); Spacer(Modifier.width(8.dp)) }
-            if (unread) { Box(Modifier.size(7.dp).clip(CircleShape).background(s.accent)); Spacer(Modifier.width(8.dp)) }
+            if (face) { OmegaThreadFace(se.id, 40.dp, unread = unread); Spacer(Modifier.width(12.dp)) }
+            else if (unread) { Box(Modifier.size(7.dp).clip(CircleShape).background(s.accent)); Spacer(Modifier.width(8.dp)) }
             Column(Modifier.weight(1f)) {
-                Text(title, style = OmegaType.Body.copy(fontSize = OmegaType.Body.fontSize * 1.04f), color = s.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (sub != null) Text(sub, style = OmegaType.Caption, color = s.ink2, maxLines = 1)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        title, style = OmegaType.Body.copy(fontSize = OmegaType.Body.fontSize * 1.04f, fontWeight = if (!indent) FontWeight.SemiBold else OmegaType.Body.fontWeight),
+                        color = s.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                    )
+                    if (!indent && sub == null) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(shortTime(se.updatedAt, hm, md), style = OmegaType.Caption, color = s.ink2, maxLines = 1)
+                    }
+                }
+                if (line2 != null) Text(line2, style = OmegaType.Caption, color = s.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, modifier = Modifier.testTag("omega_session_menu")) {

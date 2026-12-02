@@ -346,7 +346,7 @@ private fun SectionHeader(title: String, count: Int, open: Boolean, onToggle: ()
     }
 }
 
-private fun shortTime(ts: Long, hm: SimpleDateFormat, md: SimpleDateFormat): String {
+internal fun shortTime(ts: Long, hm: SimpleDateFormat, md: SimpleDateFormat): String {
     val c = Calendar.getInstance()
     c.set(Calendar.HOUR_OF_DAY, 0); c.set(Calendar.MINUTE, 0); c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0)
     return if (ts >= c.timeInMillis) hm.format(Date(ts)) else md.format(Date(ts))
