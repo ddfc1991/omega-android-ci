@@ -3,7 +3,7 @@
 # Alpine 3.23 aarch64 container). Idempotent.
 #   setup.sh <root> <dsh-version> [registry]
 # Installs Alpine's nodejs (>= 24.9, Alpine 3.23) + npm + git, then the real DeepSeek Harness
-# (@deepseek-ai/dsh, MIT) into <root>/node_modules. Optional native extras (desktop automation,
+# (@deepseek-ai/dsh, MIT) and pnpm (which DSH's plugin manager runs) into <root>/node_modules. Optional native extras (desktop automation,
 # speech, LibreOffice) are skipped with --omit=optional; npm install scripts are not run.
 # Progress lines start with "PROGRESS "; the last line is "SETUP_OK <node> <dsh>" or "SETUP_FAIL <reason>".
 set -u
@@ -35,4 +35,13 @@ if [ "$have" != "$VER" ]; then
   have=$(node -e 'try{console.log(require("./node_modules/@deepseek-ai/dsh/package.json").version)}catch{}' 2>/dev/null)
   [ "$have" = "$VER" ] || { echo "SETUP_FAIL 安装 DeepSeek Harness $VER 失败（npm），检查网络后重试"; exit 1; }
 fi
-echo "SETUP_OK $(node --version) $have"
+# DSH's plugin manager drives pnpm (`dsh plugin add` → `pnpm add`); it is not part of DSH itself.
+PNPM_VER=12.21.0
+pv=$(./node_modules/.bin/pnpm --version 2>/dev/null)
+if [ "$pv" != "$PNPM_VER" ]; then
+  echo "PROGRESS 安装 DSH 插件管理器需要的 pnpm $PNPM_VER …"
+  npm install "pnpm@$PNPM_VER" --omit=dev --ignore-scripts --no-audit --no-fund --registry="$REG" --loglevel=error 2>&1 | tail -n 5
+  pv=$(./node_modules/.bin/pnpm --version 2>/dev/null)
+  [ "$pv" = "$PNPM_VER" ] || { echo "SETUP_FAIL 安装 pnpm $PNPM_VER 失败（npm），检查网络后重试"; exit 1; }
+fi
+echo "SETUP_OK $(node --version) $have pnpm-$pv"

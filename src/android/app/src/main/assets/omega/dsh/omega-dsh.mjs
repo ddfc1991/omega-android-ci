@@ -27,6 +27,8 @@ const DSH_PKG = path.join(ROOT, 'node_modules/@deepseek-ai/dsh')
 const DSH_BIN = path.join(DSH_PKG, 'lib/bin.js')
 const HOME = process.env.HOME || '/root'
 const PROFILE_DIR = path.join(process.env.DSH_HOME || path.join(HOME, '.dsh'), 'profiles', PROFILE)
+// DSH's plugin manager spawns `pnpm`; setup.sh installs it into <root>/node_modules/.bin.
+process.env.PATH = [path.join(ROOT, 'node_modules/.bin'), process.env.PATH].filter(Boolean).join(path.delimiter)
 const STATE = ['PENDING', 'LOADING', 'ACTIVE', 'FAILED', 'DISPOSED', 'UNLOADING']
 
 const argv = process.argv.slice(2)

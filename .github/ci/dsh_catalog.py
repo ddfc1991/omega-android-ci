@@ -8,7 +8,8 @@ scripts (assets/omega/dsh/{setup.sh,omega-dsh.mjs}) on the real DeepSeek Harness
 Each plugin gets its own DSH profile (OMEGA_DSH_PROFILE=c<NN>) so one plugin cannot mask another.
 `--consent` is passed: it stands for the person tapping 「允许并安装」 when the plugin needs build
 scripts / a version exemption; the table says which plugins needed it.
-Writes <out-dir>/dsh-catalog.json and dsh-catalog.md; exit 0 always (the caller gates on the json).
+Writes <out-dir>/dsh-catalog.json and dsh-catalog.md. Exit 1 when a plugin named in OMEGA_DSH_MUST
+(comma-separated "owner/name" substrings) does not work, or fewer than OMEGA_DSH_MIN plugins work.
 """
 import json, os, re, subprocess, sys, time, urllib.request, concurrent.futures as cf
 
@@ -34,9 +35,15 @@ def npm_name(p, spec):
     m = re.match(r'github:([^/#]+)/([^#]+)(?:#path:(/.*))?$', spec)
     if not m: return None
     sub = (m.group(3) or '').strip('/')
+    owner, repo = m.group(1), m.group(2)
+    try:  # renamed repos (github.com redirects; raw.githubusercontent.com does not)
+        final = urllib.request.urlopen(urllib.request.Request(f'https://github.com/{owner}/{repo}', method='HEAD', headers={'User-Agent': 'omega-ci'}), timeout=20).geturl()
+        mm = re.match(r'https://github.com/([^/]+)/([^/?#]+)', final)
+        if mm: owner, repo = mm.group(1), mm.group(2)
+    except Exception: pass
     for br in ('HEAD', 'main', 'master'):
         try:
-            j = json.loads(get(f"https://raw.githubusercontent.com/{m.group(1)}/{m.group(2)}/{br}/{sub + '/' if sub else ''}package.json"))
+            j = json.loads(get(f"https://raw.githubusercontent.com/{owner}/{repo}/{br}/{sub + '/' if sub else ''}package.json"))
             return None if j.get('private') else j.get('name')
         except Exception: pass
     return None
@@ -90,3 +97,9 @@ with open(os.path.join(OUT, 'dsh-catalog.md'), 'w') as f:
         f.write(f"| {r['i']} | {r['plugin']} | {'✅' if r['works'] else '❌'} | {str(note).replace('|', '/')[:300]} |\n")
 ok = sum(1 for r in rows if r['works'])
 print(f'DSH catalog: {ok}/{len(rows)} work')
+must = [m.strip() for m in os.environ.get('OMEGA_DSH_MUST', '').split(',') if m.strip()]
+bad = [m for m in must if not any(m in r['plugin'] and r['works'] for r in rows)]
+need = int(os.environ.get('OMEGA_DSH_MIN', '0'))
+if bad: print('MUST-WORK plugins failing: ' + ', '.join(bad))
+if ok < need: print(f'only {ok} plugins work, need >= {need}')
+sys.exit(1 if bad or ok < need else 0)

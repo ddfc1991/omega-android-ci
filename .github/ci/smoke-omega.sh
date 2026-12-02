@@ -373,7 +373,14 @@ print(json.dumps(v,ensure_ascii=False) if not isinstance(v,str) else v)' "$1"; }
 for k in $(seq 1 20); do rpc rpc.discover '{}' 10 | grep -q result && break; sleep 3; done
 R=$(rpc debug.tool.exec '{"tool":"shell_execute","args":{"command":"echo omega-shell-$((6*7)) && uname -m && cat /etc/alpine-release"}}' 240)
 echo "$R" > "$OUT/tool-shell.json"
-if echo "$R" | jget output | grep -q "omega-shell-42"; then note "PASS shell_execute echo ($(echo "$R" | jget output | tr '\n' ' ' | cut -c1-80))"
+SHELL_OK=0
+PRIMARY_ABI=$(adb shell getprop ro.product.cpu.abi | tr -d '\r')
+if echo "$R" | jget output | grep -q "omega-shell-42"; then SHELL_OK=1; note "PASS shell_execute echo ($(echo "$R" | jget output | tr '\n' ' ' | cut -c1-80))"
+elif [ "$PRIMARY_ABI" != "arm64-v8a" ] && echo "$R" | jget output | grep -q "proot"; then
+  # The app ships arm64-v8a only; on this $PRIMARY_ABI image ARM code runs under binary translation,
+  # where ptrace-based proot crashes in its own startup probe. Not a pass: the native arm64 chain is
+  # gated by the sandbox-arm64 job, and a real phone is still needed.
+  note "UNVERIFIED shell_execute on $PRIMARY_ABI emulator (ARM proot under translation): $(echo "$R" | jget output | tr '\n' ' ' | cut -c1-200)"
 else bad "shell_execute echo failed: $(echo "$R" | jget output | tr '\n' ' ' | cut -c1-300)"; fi
 TOKEN="omega-file-$RANDOM$RANDOM"
 R=$(rpc debug.tool.exec "{\"tool\":\"file_write\",\"args\":{\"path\":\"/root/ci-smoke/persist.txt\",\"content\":\"$TOKEN\",\"create_dirs\":true}}" 120); echo "$R" > "$OUT/tool-file-write.json"
@@ -394,7 +401,7 @@ else bad "file did not persist across restart: $(echo "$R2" | jget output | cut 
 
 # 10) [1.0.5] Real DSH inside the app's sandbox (informational on the emulator: Node 24 + DSH
 #     under ARM translation is slow; the gating DSH check is the dsh-catalog job on arm64).
-if [ "${OMEGA_SMOKE_DSH:-1}" = "1" ]; then
+if [ "${OMEGA_SMOKE_DSH:-1}" = "1" ] && [ "$SHELL_OK" = "1" ]; then
   R=$(rpc debug.dsh.exec '{"op":"setup"}' 1200); echo "$R" > "$OUT/dsh-setup.json"
   if echo "$R" | jget ok | grep -q true; then
     note "PASS DSH runtime on device: Node $(echo "$R" | jget node)"
@@ -403,6 +410,7 @@ if [ "${OMEGA_SMOKE_DSH:-1}" = "1" ]; then
     if echo "$R" | python3 -c 'import json,sys; r=json.load(sys.stdin).get("result",{}); sys.exit(0 if any(p.get("pkg")=="@furongjun1999/dsh-memory" and p.get("ok") for p in r.get("plugins",[])) else 1)' 2>/dev/null; then note "PASS DSH on device loaded @furongjun1999/dsh-memory"
     else note "WARN DSH on device: probe did not show dsh-memory ACTIVE (see dsh-probe.json)"; fi
   else note "WARN DSH runtime setup on the emulator did not finish: $(echo "$R" | jget error | cut -c1-200)"; fi
+else note "INFO DSH on-device check skipped: the sandbox shell does not run on this emulator image (see sandbox-arm64 job)"
 fi
 
 alive || bad "app died during the smoke test"

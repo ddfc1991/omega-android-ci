@@ -38,6 +38,7 @@ jobs:
       - name: Smoke script syntax
         run: |
           bash -n .github/ci/smoke-omega.sh
+          bash -n .github/ci/sandbox-arm64.sh
           python3 -m py_compile .github/ci/tap.py .github/ci/en_subtitles.py .github/ci/dsh_catalog.py
 
       - name: Set up JDK 17
@@ -217,6 +218,7 @@ jobs:
       - name: Run every catalog plugin through omega-dsh.mjs
         run: |
           mkdir -p dshout
+          rc=0
           docker run --rm -v "$PWD:/w" -w /w alpine:3.23 sh -c '
             set -e
             apk add --no-cache python3 >/dev/null
@@ -224,15 +226,36 @@ jobs:
             sh $D/setup.sh /opt/dsh 0.2.2-rc.5 https://registry.npmmirror.com | tee /w/dshout/setup.log
             grep -q "^SETUP_OK" /w/dshout/setup.log
             cp $D/omega-dsh.mjs /opt/dsh/
-            export HOME=/root OMEGA_DSH_PAR=3
-            python3 /w/.github/ci/dsh_catalog.py /opt/dsh/omega-dsh.mjs /opt/dsh /w/dshout 2>&1 | tee /w/dshout/run.log
-          '
-          cat dshout/dsh-catalog.md >> "$GITHUB_STEP_SUMMARY"
-          tail -1 dshout/run.log >> "$GITHUB_STEP_SUMMARY"
+            export HOME=/root OMEGA_DSH_PAR=3 OMEGA_DSH_MIN=1
+            export OMEGA_DSH_MUST="dsh-task-board,hanzhangzzz/dsh-diagram,dsh-skill-explorer,AI-Novel-Writer,api-relay-audit,packages/dsh-ssh,packages/dsh-plugin-manager,dsh-tool-describe-image"
+            rc=0; python3 /w/.github/ci/dsh_catalog.py /opt/dsh/omega-dsh.mjs /opt/dsh /w/dshout > /w/dshout/run.log 2>&1 || rc=$?
+            cat /w/dshout/run.log; exit $rc
+          ' || rc=$?
+          cat dshout/dsh-catalog.md >> "$GITHUB_STEP_SUMMARY" || true
+          tail -3 dshout/run.log >> "$GITHUB_STEP_SUMMARY" || true
+          exit $rc
       - name: Upload DSH catalog results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: dsh-catalog
           path: dshout/
+          retention-days: 30
+
+  sandbox-arm64:
+    name: Sandbox chain on arm64 (proot + bundled Alpine + DSH)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: proot + rootfs + setup.sh + omega-dsh
+        run: bash .github/ci/sandbox-arm64.sh src/android sandbox
+      - name: Upload sandbox results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sandbox-arm64
+          path: sandbox/
           retention-days: 30

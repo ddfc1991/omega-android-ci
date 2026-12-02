@@ -277,11 +277,31 @@ class MikaBrowserAdapter(
         val matched = snap.elements.filter { e ->
             sel.isBlank() || e.name.contains(sel, true) || e.role.contains(sel, true)
         }
+        if (matched.isEmpty() && sel.isNotBlank()) cssMatches(port, sel)?.let { return it }
         if (matched.isEmpty()) return BrowserActionResult(text = "(no elements match '$sel')")
         val text = matched.take(50).joinToString("\n") { e ->
             "ref=${e.ref} role=${e.role} name=${e.name} @(${e.centerX},${e.centerY})"
         }
         return BrowserActionResult(text = text, pageURL = snap.web?.url)
+    }
+
+    /**
+     * [omega 1.0.5] `selector` given as a CSS selector (what models usually send, e.g. "h1, a"):
+     * query the page itself. Returns null when the selector is not valid CSS or matches nothing.
+     */
+    private suspend fun cssMatches(port: WebPort, sel: String): BrowserActionResult? {
+        val js = "(function(s){try{var out=[];document.querySelectorAll(s).forEach(function(e,i){if(i>=50)return;var r=e.getBoundingClientRect();" +
+            "out.push({tag:e.tagName.toLowerCase(),text:(e.innerText||e.value||e.getAttribute('aria-label')||'').trim().replace(/\\s+/g,' ').slice(0,120)," +
+            "href:e.getAttribute('href')||'',x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)})});return out}catch(err){return null}})(" +
+            org.json.JSONObject.quote(sel) + ")"
+        val r = port.evaluate(js, timeoutMs = 10_000L)
+        val arr = (r as? EvalJs.Ok)?.json?.let { runCatching { org.json.JSONArray(it) }.getOrNull() } ?: return null
+        if (arr.length() == 0) return null
+        val text = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.joinToString("\n") { o ->
+            "css=${o.optString("tag")} text=${o.optString("text")}" + (o.optString("href").takeIf { it.isNotBlank() }?.let { " href=$it" } ?: "") +
+                " @(${o.optInt("x")},${o.optInt("y")})"
+        }
+        return BrowserActionResult(text = text, pageURL = port.snapshot().web?.url)
     }
 
     private suspend fun getBackbone(port: WebPort, input: BrowserActionInput): BrowserActionResult {
