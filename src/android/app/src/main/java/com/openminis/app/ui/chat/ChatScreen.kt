@@ -5155,6 +5155,12 @@ fun ChatScreen(
                                         ToolCallPill(item.block, allToolBlocks = item.allToolBlocks, onOpenDetail = { viewModel.openToolDetail(it) })
                                     }
                                 }
+                            } else if (com.omegabot.ui.isNoImageModelResult(item.block.toolName, item.block.content)) {
+                                // [omegabot 1.0.7] No image model → actionable card with 去配置.
+                                androidx.compose.foundation.layout.Column {
+                                    ToolCallPill(item.block, allToolBlocks = item.allToolBlocks, onOpenDetail = { viewModel.openToolDetail(it) })
+                                    com.omegabot.ui.OmegaImageModelNotice()
+                                }
                             } else if (
                                 com.openminis.app.agent.jobs.HelperRunner.isSubAgentToolName(item.block.toolName) &&
                                 helperControlSummary(item.block) != null

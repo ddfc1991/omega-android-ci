@@ -551,8 +551,16 @@ private val PROVIDER_DEFAULT_OUTPUT_MODALITIES: Map<String, List<String>> = mapO
  */
 val LLMModel.effectiveInputModalities: List<String>?
     get() = inputModalities.normalizeModalities()
+        ?: inferredMediaGen()?.first
         ?: PROVIDER_DEFAULT_INPUT_MODALITIES[provider]
 
 val LLMModel.effectiveOutputModalities: List<String>?
     get() = outputModalities.normalizeModalities()
+        ?: inferredMediaGen()?.second
         ?: PROVIDER_DEFAULT_OUTPUT_MODALITIES[provider]
+
+/** [omegabot 1.0.7] Image/video generator inferred from the id — only when the model
+ *  declares neither side (see MediaGenModality). */
+private fun LLMModel.inferredMediaGen(): Pair<List<String>, List<String>>? =
+    if (inputModalities.normalizeModalities() == null && outputModalities.normalizeModalities() == null)
+        MediaGenModality.infer(id, displayName) else null

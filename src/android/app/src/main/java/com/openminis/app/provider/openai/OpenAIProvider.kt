@@ -2025,11 +2025,25 @@ class OpenAIProvider private constructor(
      * LLMError.ProviderError whose message the handler matches with
      * looksLikeEndpointMissing() to drive the auto-mode fallback.
      */
+    /**
+     * [omegabot 1.0.7] True for Agnes AI image models (apihub.agnes-ai.com). Their
+     * /v1/images/generations differs from OpenAI's (wiki.agnes-ai.com, agnes-image-2.1-flash):
+     * `size` is REQUIRED (tiers 1K/2K/3K/4K + optional `ratio`), a top-level
+     * `response_format` is an ERROR (it belongs in `extra_body`), base64 output is
+     * `return_base64: true`, and image-to-image takes `extra_body.image` (URL / data
+     * URI array) instead of /images/edits. URL output points at storage.googleapis.com,
+     * which is unreachable from mainland China, so we always ask for base64.
+     */
+    fun isAgnesImageModel(): Boolean =
+        basePath.contains("agnes-ai", ignoreCase = true) || model.id.lowercase().startsWith("agnes-image")
+
     suspend fun generateImage(
         prompt: String,
         n: Int = 1,
         size: String? = null,
         quality: String? = null,
+        /** [omegabot 1.0.7] Agnes-style image-to-image references (data URIs). */
+        referenceImageDataUris: List<String> = emptyList(),
     ): LLMResponse = withContext(Dispatchers.IO) {
         val token = getToken()
         // [T-android-model-use-image-passthrough GH#62] Honor an explicit
@@ -2046,25 +2060,57 @@ class OpenAIProvider private constructor(
             isAzure -> azureUrl(imagePath) ?: "$basePath$imagePath"
             else -> "$basePath$imagePath"
         }
+        val agnes = isAgnesImageModel()
 
         // [T-android-model-use-image-passthrough GH#62] When the user explicitly
         // supplies response_format, respect it and skip the b64_json auto-probe.
-        val userSetResponseFormat = imageExtraBody.containsKey("response_format")
-        var triedWithoutFormat = userSetResponseFormat
-        while (true) {
+        val userSetResponseFormat = imageExtraBody.containsKey("response_format") ||
+            (imageExtraBody["extra_body"] as? JSONObject)?.has("response_format") == true
+        // [omegabot 1.0.7] Retry ladder instead of a single message-sniffing retry:
+        // gateways answer an unsupported field with 400/422/500 and wildly different
+        // texts. Attempt 0 = preferred shape; 1 = drop response_format; 2 = also add a
+        // default size (some relays require it). Auth / quota / rate errors never retry.
+        var attempt = if (agnes || userSetResponseFormat) 1 else 0
+        var lastError: Throwable? = null
+        while (attempt <= 2) {
             val body = JSONObject()
                 .put("model", model.id)
                 .put("prompt", prompt)
-                .put("n", n)
-            if (size != null) body.put("size", size)
-            if (quality != null) body.put("quality", quality)
-            if (!triedWithoutFormat) body.put("response_format", "b64_json")
+            if (n > 1) body.put("n", n)
+            val effSize = size ?: when {
+                agnes -> "1K"
+                attempt >= 2 -> "1024x1024"
+                else -> null
+            }
+            if (effSize != null) body.put("size", effSize)
+            if (quality != null && !agnes) body.put("quality", quality)
+            if (attempt == 0) body.put("response_format", "b64_json")
+            if (agnes) {
+                if (referenceImageDataUris.isEmpty()) {
+                    if (!userSetResponseFormat) body.put("return_base64", true)
+                } else {
+                    body.put("extra_body", JSONObject()
+                        .put("image", org.json.JSONArray(referenceImageDataUris))
+                        .put("response_format", "b64_json"))
+                }
+            }
             // [T-android-model-use-image-passthrough GH#62] Merge user-supplied
             // passthrough fields. User keys WIN over our defaults (they can
             // override prompt/size or add Seedream's `image`/`watermark`), but
             // `model` is force-kept to the resolved id afterward so a stray
             // override can't misroute the request.
-            for ((k, v) in imageExtraBody) body.put(k, v ?: JSONObject.NULL)
+            for ((k, v) in imageExtraBody) {
+                val existing = body.optJSONObject(k)
+                if (existing != null && v is JSONObject) {
+                    for (ik in v.keys()) existing.put(ik, v.get(ik))
+                } else body.put(k, toJsonValue(v))
+            }
+            if (agnes && body.has("response_format")) {
+                // Never top-level on Agnes — move it where the API reads it.
+                val rf = body.remove("response_format")
+                val eb = body.optJSONObject("extra_body") ?: JSONObject().also { body.put("extra_body", it) }
+                if (!eb.has("response_format")) eb.put("response_format", rf)
+            }
             body.put("model", model.id)
 
             val bodyStr = body.toString()
@@ -2093,7 +2139,8 @@ class OpenAIProvider private constructor(
             com.openminis.app.logging.AppLogger.info(
                 "OpenAIProvider",
                 "[ModelUseRoute] → images/generations url=$url model=${model.id} n=$n " +
-                    "size=$size quality=$quality respFormat=${if (triedWithoutFormat) "<none>" else "b64_json"}",
+                    "size=$effSize quality=$quality attempt=$attempt agnes=$agnes refs=${referenceImageDataUris.size} " +
+                    "keys=${body.keys().asSequence().toList().sorted()}",
             )
 
             val response = client.newCall(request).execute()
@@ -2101,24 +2148,15 @@ class OpenAIProvider private constructor(
             val responseBody = response.body?.string() ?: ""
             response.close()
 
-            // Some providers (xAI) don't support b64_json — retry without it once.
-            if (!triedWithoutFormat && statusCode == 400 &&
-                (responseBody.lowercase().contains("response_format") || responseBody.contains("b64_json"))
-            ) {
-                com.openminis.app.logging.AppLogger.info(
-                    "OpenAIProvider",
-                    "[ModelUseRoute] images/generations rejected b64_json — retrying without response_format",
-                )
-                triedWithoutFormat = true
-                continue
-            }
-
             if (statusCode !in 200..299) {
                 com.openminis.app.logging.AppLogger.warning(
                     "OpenAIProvider",
-                    "[ModelUseRoute] images/generations HTTP $statusCode body=${responseBody.take(300)}",
+                    "[ModelUseRoute] images/generations HTTP $statusCode attempt=$attempt body=${responseBody.take(300)}",
                 )
-                throw mapHttpError(statusCode, responseBody)
+                val err = mapHttpError(statusCode, responseBody)
+                val retryable = statusCode in setOf(400, 415, 422, 500) && attempt < 2
+                if (retryable) { lastError = err; attempt++; continue }
+                throw err
             }
 
             val json = try {
@@ -2128,8 +2166,14 @@ class OpenAIProvider private constructor(
             }
             return@withContext parseImageGenerationsResult(json)
         }
-        @Suppress("UNREACHABLE_CODE")
-        throw LLMError.ProviderError("images/generations: unreachable")
+        throw lastError ?: LLMError.ProviderError("images/generations failed")
+    }
+
+    private fun toJsonValue(v: Any?): Any = when (v) {
+        null -> JSONObject.NULL
+        is Map<*, *> -> JSONObject().also { o -> v.forEach { (k, x) -> o.put(k.toString(), toJsonValue(x)) } }
+        is List<*> -> org.json.JSONArray().also { a -> v.forEach { a.put(toJsonValue(it)) } }
+        else -> v
     }
 
     /**

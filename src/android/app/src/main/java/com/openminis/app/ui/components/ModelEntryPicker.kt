@@ -439,13 +439,15 @@ fun modalityBadges(model: LLMModel): List<String> {
     val ins = model.inputModalities.normalizeModalities() ?: emptyList()
     val outs = model.outputModalities.normalizeModalities() ?: emptyList()
     val badges = mutableListOf<String>()
-    if ("image" in ins) badges.add("img")
-    if ("audio" in ins) badges.add("audio")
-    if ("video" in ins) badges.add("video")
-    if ("pdf" in ins) badges.add("pdf")
-    if ("image" in outs) badges.add("img-out")
-    if ("audio" in outs) badges.add("audio-out")
-    if ("video" in outs) badges.add("video-out")
+    // [omegabot 1.0.7] Chinese labels; generation outputs first so an image/video
+    // generator reads as 生图 / 生视频 at a glance (vision INPUT is 识图).
+    if ("image" in outs) badges.add("生图")
+    if ("video" in outs) badges.add("生视频")
+    if ("audio" in outs) badges.add("语音")
+    if ("image" in ins) badges.add("识图")
+    if ("audio" in ins) badges.add("听音")
+    if ("video" in ins) badges.add("视频")
+    if ("pdf" in ins) badges.add("PDF")
     return badges
 }
 

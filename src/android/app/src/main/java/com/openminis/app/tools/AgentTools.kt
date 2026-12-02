@@ -58,6 +58,8 @@ object AgentTools {
         if (supportsImageInput || visionGroupConfigured) {
             add(ReadImageTool.definition())
         }
+        // [omegabot 1.0.7] Native image generation (uses the user's own image model).
+        add(ImageGenerateTool.definition())
         if (browserEnabled) add(browserUseDefinition())
         if (memoryEnabled) {
             if (!isHelper) add(memoryWriteDefinition())

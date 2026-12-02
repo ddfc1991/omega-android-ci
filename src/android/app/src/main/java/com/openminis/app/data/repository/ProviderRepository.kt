@@ -1788,6 +1788,49 @@ class ProviderRepository(private val context: Context) {
         return out
     }
 
+    /**
+     * [omegabot 1.0.7] What the agent may call through model_use / image_generate.
+     *
+     * Root cause of "生图生不了" (real phone, 2026-12-03): model_use only saw the
+     * explicit "Agent Loop" allow-list ([resolvedAgentLoopEntries]), which is EMPTY
+     * unless the user finds that hidden section. Adding Agnes AI and its
+     * agnes-image-* models in 模型与服务商 therefore left the agent with
+     * "0 models available", so it told the user to go tick models in a
+     * "Settings → Model Groups → Available Models" screen.
+     *
+     * Now: the explicit allow-list first (order kept); when it is empty, every
+     * model of every enabled provider; and in every case every media GENERATION
+     * model (image / video / audio out) of an enabled provider — a generator is
+     * useless to the chat loop itself, so exposing it to the tools is always safe.
+     */
+    fun resolvedModelUseEntries(): List<ModelEntry> {
+        val config = _config.value
+        val enabledIds = config.instances.filter { it.isEnabled }.map { it.id }.toSet()
+        val explicit = resolvedAgentLoopEntries()
+        val seen = explicit.map { it.id }.toMutableSet()
+        val out = explicit.toMutableList()
+        val enabled = config.modelEntries.filter { it.providerInstanceId in enabledIds }
+        val extra = if (explicit.isEmpty()) enabled else enabled.filter { isMediaGenerator(it) }
+        for (e in extra) if (seen.add(e.id)) out.add(e)
+        return out
+    }
+
+    /** [omegabot 1.0.7] Image generators the agent can use, best first: the user's pick
+     *  (saved 生图模型 pref) → Agnes image 2.1 → other image models in list order. */
+    fun imageGenerationEntries(preferredEntryId: String? = null): List<ModelEntry> {
+        val all = resolvedModelUseEntries().filter { "image" in it.model.outputModalities.orEmpty() }
+        return all.sortedWith(compareBy<ModelEntry>(
+            { if (preferredEntryId != null && it.id == preferredEntryId) 0 else 1 },
+            { if ("text" in it.model.outputModalities.orEmpty()) 1 else 0 },
+            { if (it.model.id.contains("2.1")) 0 else 1 },
+        ))
+    }
+
+    private fun isMediaGenerator(e: ModelEntry): Boolean {
+        val outs = e.model.outputModalities.orEmpty()
+        return "image" in outs || "video" in outs || ("audio" in outs && "text" !in outs)
+    }
+
     fun group(id: String): ModelGroup? =
         _config.value.modelGroups.find { it.id == id }
 

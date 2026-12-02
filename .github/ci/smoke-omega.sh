@@ -298,6 +298,20 @@ launch --ez ci_tab_bar false --es ci_nav_style openbot; sleep 1
 home
 launch --ez ci_activity_demo true; gal activity-panel-home 3
 launch --ez ci_activity_demo false; sleep 1
+# [1.0.7] Image generation self test: the real OpenAIProvider.generateImage against a local mock
+#   Agnes /v1/images/generations (b64) → decoded PNG in a seeded chat → markdown image bubble.
+home
+launch --ez ci_image_demo true; sleep 8
+gal chat-image 3
+if adb logcat -d -s OmegaImageCI:V | grep -q "PASS"; then note "PASS image generation mock: $(adb logcat -d -s OmegaImageCI:V | grep -o 'PASS.*' | head -1 | cut -c1-160)"
+else bad "image generation mock did not pass: $(adb logcat -d -s OmegaImageCI:V | tail -3 | tr '\n' ' ' | cut -c1-300)"; fi
+python3 - "$OUT/xml/g-chat-image.xml" <<'PY' && note "PASS chat-image dump has an image node in the reply" || note "WARN no image node found in g-chat-image dump"
+import sys,xml.etree.ElementTree as ET
+r=ET.parse(sys.argv[1]).getroot()
+ok=any(("Image" in n.get("class","") or "生成的图片" in n.get("content-desc","")) for n in r.iter("node"))
+sys.exit(0 if ok else 1)
+PY
+[ -f "$HERE/smoke-ux107.sh" ] && . "$HERE/smoke-ux107.sh"
 note "INFO gallery: $(ls "$OUT"/g-*.png 2>/dev/null | wc -l) screenshots"
 
 alive || bad "app died during the smoke test"

@@ -65,7 +65,7 @@ class ModelUseOffloadHandler(
         val providerFilter = args.get("provider")?.lowercase()
         val modalityFilter = args.get("modality")?.lowercase()
 
-        var entries = providerRepository.resolvedAgentLoopEntries()
+        var entries = providerRepository.resolvedModelUseEntries()
         if (providerFilter != null) {
             entries = entries.filter {
                 it.model.provider.lowercase().contains(providerFilter) ||
@@ -94,7 +94,7 @@ class ModelUseOffloadHandler(
         val q = query.lowercase()
         val modalityFilter = args.get("modality")?.lowercase()
 
-        var matches = providerRepository.resolvedAgentLoopEntries().filter { entry ->
+        var matches = providerRepository.resolvedModelUseEntries().filter { entry ->
             entry.model.id.lowercase().contains(q) ||
                 entry.model.displayName.lowercase().contains(q) ||
                 entry.model.provider.lowercase().contains(q)
@@ -113,7 +113,26 @@ class ModelUseOffloadHandler(
         return NativeOffloadResult(0, body.toString(2) + "\n")
     }
 
-    private fun cmdRun(args: OffloadArgs, request: NativeOffloadRequest): NativeOffloadResult {
+    /**
+     * [omegabot 1.0.7] In-process entry for the native `image_generate` tool: the same
+     * run path as `minis-model-use run`, but the input JSON is passed directly (no file
+     * in the sandbox, so it works before the Linux sandbox is even installed).
+     */
+    fun runForTool(sessionId: String?, model: String, provider: String?, inputJson: String): NativeOffloadResult {
+        val argv = buildList {
+            add("run"); add("--model"); add(model)
+            if (!provider.isNullOrBlank()) { add("--provider"); add(provider) }
+        }
+        val req = NativeOffloadRequest(pid = 0, argv = listOf("minis-model-use") + argv, env = emptyMap(), cwd = "/", sessionId = sessionId)
+        return try {
+            cmdRun(OffloadArgs(argv), req, inputOverride = inputJson)
+        } catch (e: Throwable) {
+            Log.w(TAG, "runForTool: ${e.message}", e)
+            NativeOffloadResult(1, JSONObject().put("error", "model_use_failed").put("message", e.message ?: "unknown").toString())
+        }
+    }
+
+    private fun cmdRun(args: OffloadArgs, request: NativeOffloadRequest, inputOverride: String? = null): NativeOffloadResult {
         // [T-offload-caller-session] The chat this run belongs to: the session
         // whose /var/minis this shell sees, i.e. the PARENT for a sub agent
         // (iOS resolves the caller from the task's fs_context, which a helper
@@ -142,7 +161,7 @@ class ModelUseOffloadHandler(
                         if (providerFilter != null)
                             "No model '$modelArg' under provider '$providerFilter'. Use 'minis-model-use list' to see available combinations."
                         else
-                            "Model '$modelArg' not visible to the agent. Add it in Settings > Model Groups > Available Models in Agent Loop.",
+                            "Model '$modelArg' is not among the user's models. Only use ids printed by 'minis-model-use list' — never guess a name. The user adds models in OmegaBot: 我的 › 模型与服务商 (link: [模型与服务商](minis://settings/providers)).",
                     )
                     .toString() + "\n",
             )
@@ -203,6 +222,7 @@ class ModelUseOffloadHandler(
 
         // Parse input messages: --input <path> | stdin
         val inputText = when {
+            inputOverride != null -> inputOverride
             args.get("input") != null -> readLinuxPath(args.get("input")!!)
                 ?: return NativeOffloadResult(
                     2,
@@ -507,7 +527,10 @@ class ModelUseOffloadHandler(
                 })
             }
             if (outputPath != null) put("output_file", outputPath)
-            if (mediaFiles.length() > 0) put("media_files", mediaFiles)
+            if (mediaFiles.length() > 0) {
+                put("media_files", mediaFiles)
+                put("markdown", markdownFor(mediaFiles))
+            }
         }
         return attachCallFeedback(
             NativeOffloadResult(0, body.toString(2) + "\n"),
@@ -1084,7 +1107,10 @@ class ModelUseOffloadHandler(
         // Only OpenAI-compatible API-key instances with an image-output model.
         if (!wantsImageOutput || openAI == null) return null
         val pType = instance.providerType
-        if (pType != ProviderType.openAI && pType != ProviderType.openRouter && pType != ProviderType.xAI) return null
+        // [omegabot 1.0.7] + openAIResponses: also an OpenAIProvider with the same Images API.
+        if (pType != ProviderType.openAI && pType != ProviderType.openRouter && pType != ProviderType.xAI &&
+            pType != ProviderType.openAIResponses
+        ) return null
         if (instance.credentialType == com.openminis.app.data.model.ProviderCredential.oauth) return null
 
         val cfg = parseImageGenConfig(inputJson)
@@ -1156,11 +1182,7 @@ class ModelUseOffloadHandler(
         if (effectiveMode == com.openminis.app.data.model.ImageEndpointMode.imagesGenerations) {
             val response = try {
                 runBlocking {
-                    if (inputImages.isEmpty()) {
-                        openAI.generateImage(prompt, cfg.n, cfg.size, cfg.quality)
-                    } else {
-                        openAI.editImage(prompt, inputImages, cfg.n, cfg.size, cfg.quality)
-                    }
+                    genOrEdit(openAI, prompt, inputImages, cfg)
                 }
             } catch (e: Throwable) {
                 Log.w(TAG, "[ModelUseRoute] images/${if (inputImages.isEmpty()) "generations" else "edits"} (forced) failed: ${e.message}", e)
@@ -1180,11 +1202,7 @@ class ModelUseOffloadHandler(
         // route-missing 4xx, cache chatCompletions and fall through to chat.
         val response = try {
             runBlocking {
-                if (inputImages.isEmpty()) {
-                    openAI.generateImage(prompt, cfg.n, cfg.size, cfg.quality)
-                } else {
-                    openAI.editImage(prompt, inputImages, cfg.n, cfg.size, cfg.quality)
-                }
+                genOrEdit(openAI, prompt, inputImages, cfg)
             }.also {
                 providerRepository.setImageEndpointResolved(
                     instance.id, com.openminis.app.data.model.ImageEndpointMode.imagesGenerations,
@@ -1213,6 +1231,24 @@ class ModelUseOffloadHandler(
             )
         }
         return writeImageResult(entry, response, outputPath, outputExt, "images_generations", sessionId)
+    }
+
+    /** [omegabot 1.0.7] Agnes takes reference images inside /images/generations
+     *  (`extra_body.image`, data URIs) and has no /images/edits. */
+    private suspend fun genOrEdit(
+        openAI: com.openminis.app.provider.openai.OpenAIProvider,
+        prompt: String,
+        inputImages: List<LLMMessage.ImagePart>,
+        cfg: ImageGenConfig,
+    ): com.openminis.app.data.model.LLMResponse = when {
+        inputImages.isEmpty() -> openAI.generateImage(prompt, cfg.n, cfg.size, cfg.quality)
+        openAI.isAgnesImageModel() -> openAI.generateImage(
+            prompt, cfg.n, cfg.size, cfg.quality,
+            referenceImageDataUris = inputImages.map {
+                "data:${it.mimeType};base64," + android.util.Base64.encodeToString(it.data, android.util.Base64.NO_WRAP)
+            },
+        )
+        else -> openAI.editImage(prompt, inputImages, cfg.n, cfg.size, cfg.quality)
     }
 
     /**
@@ -1292,7 +1328,11 @@ class ModelUseOffloadHandler(
             put("text", response.text)
             put("image_endpoint", endpointUsed)
             if (outputPath != null) put("output_file", outputPath)
-            if (mediaFiles.length() > 0) put("media_files", mediaFiles)
+            if (mediaFiles.length() > 0) {
+                put("media_files", mediaFiles)
+                // [omegabot 1.0.7] Ready-to-paste markdown so the agent shows the image.
+                put("markdown", markdownFor(mediaFiles))
+            }
         }
         return NativeOffloadResult(0, body.toString(2) + "\n")
     }
@@ -1303,6 +1343,17 @@ class ModelUseOffloadHandler(
      * reason), and no file written — so neither the exit code nor the disk
      * suggests an image exists.
      */
+    private fun markdownFor(files: JSONArray): String = buildString {
+        for (i in 0 until files.length()) {
+            val f = files.optJSONObject(i) ?: continue
+            val path = f.optString("path")
+            if (!path.startsWith("/var/minis/")) continue
+            val rel = path.removePrefix("/var/minis/").split('/').joinToString("/") { android.net.Uri.encode(it) }
+            if (isNotEmpty()) append('\n')
+            append("![生成的图片](minis://").append(rel).append(')')
+        }
+    }
+
     private fun noMediaResult(
         entry: ModelEntry,
         text: String,
@@ -1438,7 +1489,7 @@ class ModelUseOffloadHandler(
     // ─── Helpers ────────────────────────────────────────────────────────────
 
     private fun resolveEntry(idOrName: String, providerFilter: String? = null): ModelEntry? {
-        val all = providerRepository.resolvedAgentLoopEntries()
+        val all = providerRepository.resolvedModelUseEntries()
 
         // Apply --provider filter first: match against instance label (case-insensitive)
         // OR instance UUID. Restricts the lookup pool so the same model_id under
@@ -1749,7 +1800,7 @@ class ModelUseOffloadHandler(
     companion object {
         private const val TAG = "ModelUseOffload"
         private const val NO_MODELS_HINT =
-            "No models available. Go to Settings > Model Groups to add models that the agent can use."
+            "No models available. The user adds a provider and its models in OmegaBot: 我的 › 模型与服务商 — give them the link [去配置](minis://settings/providers). Do not invent model names."
 
         /** Appended to non-empty list/search results so the agent knows how to invoke a model.
          *  Three forms are supported by `run --model`:

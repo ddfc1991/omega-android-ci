@@ -18,7 +18,7 @@ import org.json.JSONObject
 object ModelUseManager {
 
     private const val NO_MODELS_HINT =
-        "No models available. Go to Settings > Model Groups > Available Models in Agent Loop to expose models to the agent."
+        "No models available. Add a provider and its models in OmegaBot: 我的 › 模型与服务商 ([去配置](minis://settings/providers))."
 
     /**
      * List the agent-loop-visible models, optionally filtered by a free-text

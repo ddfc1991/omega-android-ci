@@ -5,6 +5,7 @@ import com.openminis.app.R
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.NoteAdd
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Groups
@@ -60,6 +61,7 @@ internal fun toolAccentColor(toolName: String): Color = when (toolName) {
     "file_edit" -> com.omegabot.ui.OmegaTokens.warn
     "browser_use" -> com.omegabot.ui.OmegaTokens.accent
     "read_image" -> com.omegabot.ui.OmegaTokens.accent2
+    "image_generate" -> com.omegabot.ui.OmegaTokens.accent
     "memory_write", "memory_get" -> Color(0xFFFF2D55)
     "web_search" -> com.omegabot.ui.OmegaTokens.accent2    // iOS: .cyan for search
     // [T-sub-agents-v1] Current name + the pre-rename one still in shipped transcripts.
@@ -75,6 +77,7 @@ internal fun toolIconFor(toolName: String) = when (toolName) {
     "file_edit" -> Icons.Default.EditNote             // iOS: square.and.pencil
     "browser_use" -> Icons.Default.Language            // iOS: globe
     "read_image" -> Icons.Default.Image                // iOS: photo
+    "image_generate" -> Icons.Default.Brush
     "memory_write", "memory_get" -> Icons.Default.Psychology // iOS: brain.head.profile
     "web_search" -> Icons.Default.Search               // iOS: magnifyingglass
     "subagent_task", "delegate_task", "agent_status" -> Icons.Default.Groups  // iOS: person.2.wave.2
@@ -94,7 +97,7 @@ internal fun toolIconResFor(toolName: String?): Int = when (toolName) {
     "file_write" -> R.drawable.ic_tool_note_add
     "file_edit" -> R.drawable.ic_tool_edit_note
     "browser_use" -> R.drawable.ic_tool_globe
-    "read_image" -> R.drawable.ic_tool_image
+    "read_image", "image_generate" -> R.drawable.ic_tool_image
     "memory_write", "memory_get" -> R.drawable.ic_tool_psychology
     "web_search" -> R.drawable.ic_tool_search
     "subagent_task", "delegate_task", "agent_status" -> R.drawable.ic_tool_groups
@@ -110,7 +113,7 @@ internal fun toolAccentColorInt(toolName: String?): Int = when (toolName) {
     "file_write" -> 0xFF007AFF.toInt()
     "file_edit" -> 0xFFFF9500.toInt()
     "browser_use" -> 0xFF007AFF.toInt()
-    "read_image" -> 0xFFAF52DE.toInt()
+    "read_image", "image_generate" -> 0xFFAF52DE.toInt()
     "memory_write", "memory_get" -> 0xFFFF2D55.toInt()
     "web_search" -> 0xFF32ADE6.toInt()
     "subagent_task", "delegate_task", "agent_status" -> 0xFFAF52DE.toInt()
@@ -137,6 +140,7 @@ internal fun friendlyToolTitleFor(toolName: String?): String = when (toolName) {
     "file_edit" -> "编辑文件"
     "browser_use" -> "浏览网页"
     "read_image" -> "查看图片"
+    "image_generate" -> "生成图片"
     "memory_write" -> "写入记忆"
     "memory_get" -> "读取记忆"
     "web_search" -> "搜索网页"
@@ -154,6 +158,7 @@ internal fun toolDisplayName(toolName: String): String = when (toolName) {
     "file_edit" -> "文件编辑"
     "browser_use" -> "浏览器"
     "read_image" -> "图片查看"
+    "image_generate" -> "生图"
     "memory_write" -> "记忆"
     "memory_get" -> "记忆"
     "web_search" -> "搜索"
@@ -171,6 +176,7 @@ internal fun toolTitleLabel(toolName: String): String = when (toolName) {
     "file_edit" -> "Omega 正在编辑文件"
     "browser_use" -> "Omega 正在使用浏览器"
     "read_image" -> "Omega 正在查看图片"
+    "image_generate" -> "Omega 正在生成图片"
     "memory_write", "memory_get" -> "Omega 正在使用记忆"
     "web_search" -> "Omega 正在搜索"
     "subagent_task", "delegate_task", "agent_status" -> "Omega 正在调用伙伴"

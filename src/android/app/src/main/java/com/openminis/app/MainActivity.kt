@@ -903,6 +903,22 @@ class MainActivity : ComponentActivity() {
             com.omegabot.ui.OmegaPrefs.init(this); com.omegabot.ui.OmegaChatColorPrefs.init(this)
             com.omegabot.ui.OmegaChatColorPrefs.set(this, com.omegabot.ui.OmegaChatColor.byId(it))
         }
+        // [omegabot 1.0.7] Image-generation self test against a local mock Agnes endpoint;
+        // seeds a "生图演示" chat with the decoded image and opens it.
+        if (intent.getBooleanExtra("ci_image_demo", false)) {
+            val repo = (application as? MinisApp)?.chatRepositoryOrNull
+            if (repo != null) lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    com.omegabot.core.OmegaImageGenDemo.run(
+                        this@MainActivity,
+                        createSession = { t -> repo.createSession(modelId = "demo", title = t, memoryEnabled = false).id },
+                        append = { sid, role, parts -> repo.appendMessage(sid, role, parts) },
+                    )
+                    kotlinx.coroutines.delay(400)
+                    com.omegabot.ui.OmegaShellDebug.openChat.value = true
+                }.onFailure { android.util.Log.e("OmegaImageCI", "FAIL demo crashed: ${it.message}", it) }
+            }
+        }
         // Seed three demo sessions (once, only into an empty list) so the drawer gallery has rows.
         if (intent.getBooleanExtra("ci_seed_sessions", false)) {
             val repo = (application as? MinisApp)?.chatRepositoryOrNull
