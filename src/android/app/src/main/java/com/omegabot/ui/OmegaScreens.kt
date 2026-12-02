@@ -129,7 +129,7 @@ private fun ToggleRow(title: String, sub: String?, value: Boolean, onChange: (Bo
             Text(title, style = OmegaType.Row, color = s.ink)
             if (sub != null) Text(sub, style = OmegaType.Caption, color = s.ink2)
         }
-        Switch(value, onChange, colors = SwitchDefaults.colors(checkedTrackColor = s.accent, checkedThumbColor = s.onAccent))
+        OmegaSwitch(value, onChange)
     }
 }
 

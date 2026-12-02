@@ -891,6 +891,10 @@ data class SelectionToolbarActions(
      * preselected). Null hides the action. It is the bar's LAST item, as on iOS.
      */
     val onShareChat: ((String?) -> Unit)? = null,
+    /** [omegabot 1.0.7] 重新生成 the reply that owns the selection (messageId). Null hides it. */
+    val onRegenerate: ((String) -> Unit)? = null,
+    /** [omegabot 1.0.7] 删除 the message that owns the selection (and what follows). Null hides it. */
+    val onDeleteMessage: ((String) -> Unit)? = null,
 )
 
 @Composable
@@ -1255,6 +1259,20 @@ fun MinisSelectionToolbarHost(
                         add(SelectionAction(labelCopyTableImage) {
                             tableActions.copyTableImage()
                             controller.clearSelection()
+                        })
+                    }
+                    // [omegabot 1.0.7] Whole-reply actions of the Omega chat: 重新生成 / 删除.
+                    val ownerId = controller.singleMessageId()
+                    if (actions?.onRegenerate != null && ownerId != null) {
+                        add(SelectionAction("重新生成") {
+                            controller.clearSelection()
+                            actions.onRegenerate.invoke(ownerId)
+                        })
+                    }
+                    if (actions?.onDeleteMessage != null && ownerId != null) {
+                        add(SelectionAction("删除") {
+                            controller.clearSelection()
+                            actions.onDeleteMessage.invoke(ownerId)
                         })
                     }
                     // [T-multi-select-share] "Share Chat…" is the bar's last item.

@@ -60,6 +60,8 @@ object OmegaEngine {
 
     /** CI / debug: force a status and unread count for screenshots (null = live). */
     private val _demo = MutableStateFlow<Pair<Status, Int>?>(null)
+    /** [omegabot 1.0.7] Pull-to-refresh: re-read model availability, counts and unread. */
+    fun refresh() { app?.let { recompute(it) } }
     fun setDemo(status: Status?, unread: Int = 0) { _demo.value = status?.let { it to unread }; app?.let { recompute(it) } }
 
     @Volatile private var started = false

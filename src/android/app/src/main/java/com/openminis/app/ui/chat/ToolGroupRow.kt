@@ -38,7 +38,9 @@ import com.openminis.app.ui.util.expandToggleClickable
  */
 @Composable
 internal fun ToolGroupRow(item: FlatChatItem.AssistantToolGroup, onToggle: () -> Unit) {
-    val title = stringResource(R.string.tool_fold_ran_n_tools, item.toolCount)
+    // [omegabot 1.0.7] OpenBot-style "N 个步骤 ›" summary (Omega UI is Chinese-first).
+    @Suppress("UNUSED_VARIABLE") val legacyTitle = stringResource(R.string.tool_fold_ran_n_tools, item.toolCount)
+    val title = "${item.toolCount} 个步骤"
     val failed = stringResource(R.string.tool_fold_n_failed, item.failedCount)
     val cancelled = stringResource(R.string.tool_fold_n_cancelled, item.cancelledCount)
     val duration = item.durationMs?.let(::formatToolDuration)

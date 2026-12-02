@@ -256,11 +256,15 @@ fun OmegaDisplaysTab(nav: NavController) {
         }
         if (screens.isEmpty() && shellUp) {
             item {
-                OmegaEmptyState(
+                // [omegabot 1.0.7] Illustrated empty state + CTA.
+                OmegaIllustratedEmpty(
                     title = "还没有虚拟屏",
                     body = "在虚拟屏里打开的应用在后台运行，不占你的主屏。最多 $maxScreens 块。",
-                    action = "选一个应用打开",
-                    onAction = { picker = true },
+                    cta = "选一个应用打开",
+                    onCta = { picker = true },
+                    badge = OmegaIcons.smartphone,
+                    faceShape = OmegaBlobShape.SQUIRCLE,
+                    faceColor = androidx.compose.ui.graphics.Color(0xFF2FB67C),
                 )
             }
         }

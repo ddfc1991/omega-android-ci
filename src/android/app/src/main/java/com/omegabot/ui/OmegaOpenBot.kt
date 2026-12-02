@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -363,7 +364,7 @@ private fun ListRowOB(avatar: @Composable () -> Unit, title: String, time: Strin
     Row(
         modifier.fillMaxWidth()
             .then(
-                if (onLongClick != null) Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                if (onLongClick != null) Modifier.pressableLong(onLongClick = onLongClick, onClick = onClick)
                 else Modifier.pressable(onClick = onClick),
             )
             .padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 10.dp),
@@ -395,7 +396,7 @@ private data class PinnedAgent(val name: String, val sub: String, val face: @Com
  * under folder headers, and a pill at the bottom that searches the list while you type
  * and starts a new chat with the text on 发送.
  */
-@OptIn(ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun OmegaAgentHome(
     nav: NavController,
@@ -409,7 +410,14 @@ fun OmegaAgentHome(
     val engine by OmegaEngine.state.collectAsState()
     val app = ctx.applicationContext as? MinisApp
     val flow = remember { app?.chatRepositoryOrNull?.dao?.observeSessionsSorted() ?: kotlinx.coroutines.flow.flowOf(emptyList()) }
-    val all by flow.collectAsState(initial = emptyList())
+    // [omegabot 1.0.7] null until Room answers → skeleton rows instead of an empty list flash.
+    val allN by flow.collectAsState(initial = null)
+    val all = allN.orEmpty()
+    val loading = allN == null
+    var pendingDelete by remember { mutableStateOf(setOf<String>()) }
+    var refreshing by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     remember(ctx) { OmegaSessionMeta.init(ctx); 0 }
     val archived by OmegaSessionMeta.archived.collectAsState()
     val unread by com.openminis.app.service.SessionUnreadStore.ids.collectAsState()
@@ -424,7 +432,7 @@ fun OmegaAgentHome(
     val omegaName = soul.name.ifBlank { "Omega" }
 
     val q = query.trim()
-    val chats = all.filter { !it.isChild && it.id !in archived && sessionKind(it) == SessionKind.CHAT }
+    val chats = all.filter { !it.isChild && it.id !in archived && it.id !in pendingDelete && sessionKind(it) == SessionKind.CHAT }
         .filter { q.isEmpty() || displayTitle(it).contains(q, true) || it.lastMessage.orEmpty().contains(q, true) }
         .sortedWith(compareByDescending<ChatSessionEntity> { it.pinnedAt ?: 0L }.thenByDescending { it.updatedAt })
         .take(60)
@@ -460,12 +468,22 @@ fun OmegaAgentHome(
             }
         }
 
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 12.dp)) {
+        // [omegabot 1.0.7] Pull to refresh (engine status, model availability, unread).
+        androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = {
+                refreshing = true
+                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                scope.launch { OmegaEngine.refresh(); kotlinx.coroutines.delay(650); refreshing = false }
+            },
+            modifier = Modifier.weight(1f).fillMaxWidth().testTag("omega_home_refresh"),
+        ) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 12.dp)) {
             item(key = "pinned") {
                 Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    pinned.forEach { a ->
+                    pinned.forEachIndexed { pi, a ->
                         Column(
-                            Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).pressable(onClick = a.onClick).padding(vertical = 6.dp),
+                            Modifier.weight(1f).staggerIn(pi, "pin" + a.name).clip(RoundedCornerShape(20.dp)).pressable(onClick = a.onClick).padding(vertical = 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Box(Modifier.size(70.dp), contentAlignment = Alignment.Center) { a.face() }
@@ -483,14 +501,37 @@ fun OmegaAgentHome(
             }
             item(key = "h-chats") { SectionHeader("对话", chats.count { it.id in unread }, chatsOpen, { chatsOpen = !chatsOpen }, onMore = onOpenDrawer) }
             if (chatsOpen) {
-                if (chats.isEmpty()) item(key = "chats-empty") {
+                if (loading) items(4, key = { "sk$it" }) { OmegaSkeletonRow() }
+                if (!loading && chats.isEmpty()) item(key = "chats-empty") {
                     Text(
                         if (q.isEmpty()) "还没有对话。在下面说第一句话，或点上面的 $omegaName。" else "没有找到「$q」",
                         style = OmegaType.Body, color = s.ink2, modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp),
                     )
                 }
-                items(chats, key = { "c" + it.id }) { se ->
-                    Box(Modifier.animateItem()) {
+                itemsIndexed(chats, key = { _, it -> "c" + it.id }) { idx, se ->
+                    val pinnedRow = se.pinnedAt != null
+                    val togglePin = {
+                        kotlinx.coroutines.MainScope().launch(kotlinx.coroutines.Dispatchers.IO) { repoH?.dao?.updatePinnedAt(se.id, if (pinnedRow) null else System.currentTimeMillis()) }
+                        OmegaToast.show(if (pinnedRow) "已取消置顶" else "已置顶", OmegaToastData.Tone.OK)
+                    }
+                    val archive = {
+                        OmegaSessionMeta.setArchived(ctx, listOf(se.id), true)
+                        OmegaToast.show(OmegaToastData("已归档", actionLabel = "撤销", onAction = { OmegaSessionMeta.setArchived(ctx, listOf(se.id), false) }, tone = OmegaToastData.Tone.OK))
+                    }
+                    val delete = {
+                        pendingDelete = pendingDelete + se.id
+                        OmegaToast.undo("已删除「${displayTitle(se)}」", undo = { pendingDelete = pendingDelete - se.id }, commit = {
+                            kotlinx.coroutines.MainScope().launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { repoH?.deleteSession(se.id) } }
+                        })
+                    }
+                    Box(Modifier.animateItem().then(if (idx < 8) Modifier.staggerIn(idx, "row" + se.id) else Modifier)) {
+                        OmegaSwipeRow(
+                            start = listOf(OmegaSwipeAction(if (pinnedRow) "取消置顶" else "置顶", OmegaIcons.pin, Color(0xFF1E7BF2)) { togglePin() }),
+                            end = listOf(
+                                OmegaSwipeAction("归档", OmegaIcons.folder, Color(0xFF8A8F98)) { archive() },
+                                OmegaSwipeAction("删除", OmegaIcons.trash, Color(0xFFE5484D)) { delete() },
+                            ),
+                        ) {
                         ListRowOB(
                             avatar = { OmegaThreadFace(se.id, 52.dp, unread = se.id in unread) },
                             title = displayTitle(se),
@@ -501,18 +542,11 @@ fun OmegaAgentHome(
                             onClick = { OmegaHomeChat.open(se.id) },
                             onLongClick = { rowMenu = se.id },
                         )
+                        }
                         DropdownMenu(expanded = rowMenu == se.id, onDismissRequest = { rowMenu = null }, containerColor = if (s.dark) s.surface2 else Color.White) {
-                            DropdownMenuItem(text = { Text(if (se.pinnedAt != null) "取消置顶" else "置顶", color = s.ink) }, onClick = {
-                                rowMenu = null
-                                val was = se.pinnedAt != null
-                                kotlinx.coroutines.MainScope().launch(kotlinx.coroutines.Dispatchers.IO) { repoH?.dao?.updatePinnedAt(se.id, if (was) null else System.currentTimeMillis()) }
-                                OmegaToast.show(if (was) "已取消置顶" else "已置顶", OmegaToastData.Tone.OK)
-                            })
-                            DropdownMenuItem(text = { Text("归档", color = s.ink) }, onClick = {
-                                rowMenu = null
-                                OmegaSessionMeta.setArchived(ctx, listOf(se.id), true)
-                                OmegaToast.show(OmegaToastData("已归档", actionLabel = "撤销", onAction = { OmegaSessionMeta.setArchived(ctx, listOf(se.id), false) }, tone = OmegaToastData.Tone.OK))
-                            })
+                            DropdownMenuItem(text = { Text(if (pinnedRow) "取消置顶" else "置顶", color = s.ink) }, onClick = { rowMenu = null; togglePin() })
+                            DropdownMenuItem(text = { Text("归档", color = s.ink) }, onClick = { rowMenu = null; archive() })
+                            DropdownMenuItem(text = { Text("删除", color = s.bad) }, onClick = { rowMenu = null; delete() })
                             DropdownMenuItem(text = { Text("重命名、删除、多选…", color = s.ink) }, onClick = { rowMenu = null; onOpenDrawer() })
                         }
                     }
@@ -552,8 +586,10 @@ fun OmegaAgentHome(
             }
         }
 
+        } // PullToRefreshBox
+
         // [omegabot 1.0.6] Bottom: rounded search field + a separate round "new chat" button (OpenBot mobile).
-        val send = { val t = query.trim(); if (t.isNotEmpty()) { query = ""; OmegaHomeChat.newChat(prefillText = t) } }
+        val send = { val t = query.trim(); if (t.isNotEmpty()) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm); query = ""; OmegaHomeChat.newChat(prefillText = t) } }
         val imeOpen = androidx.compose.foundation.layout.WindowInsets.isImeVisible
         Row(
             Modifier.imePadding().navigationBarsPadding()
@@ -576,7 +612,12 @@ fun OmegaAgentHome(
                     modifier = Modifier.weight(1f),
                     decorationBox = { inner -> Box { if (query.isEmpty()) Text("搜索，或发消息给 $omegaName", style = OmegaType.Body.copy(fontSize = 16.sp), color = s.ink2, maxLines = 1); inner() } },
                 )
-                if (query.isNotBlank()) {
+                // [omegabot 1.0.7] Send button pops in/out instead of appearing abruptly.
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = query.isNotBlank(),
+                    enter = androidx.compose.animation.scaleIn(initialScale = 0.6f) + androidx.compose.animation.fadeIn(),
+                    exit = androidx.compose.animation.scaleOut(targetScale = 0.6f) + androidx.compose.animation.fadeOut(),
+                ) {
                     Box(Modifier.size(40.dp).clip(CircleShape).background(s.accent).pressable { send() }, contentAlignment = Alignment.Center) {
                         OmegaGlyph(OmegaIcons.arrowUp, "发送", tint = s.onAccent, size = 20.dp)
                     }

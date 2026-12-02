@@ -422,11 +422,15 @@ private fun TasksTab(nav: NavController) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = OmegaNavBarHeight + 60.dp)) {
                 if (steps.isEmpty() && active.isEmpty() && recent.isEmpty()) {
                     item {
-                        OmegaEmptyState(
-                            title = "没有任务",
-                            body = "说一个目标，Omega 先拆成步骤给你看，确认后再执行。",
-                            action = "新计划",
-                            onAction = newPlan,
+                        // [omegabot 1.0.7] Illustrated empty state + CTA.
+                        OmegaIllustratedEmpty(
+                            title = "还没有任务",
+                            body = "说一个目标，Omega 先拆成步骤给你看，确认后再执行。也可以在对话里说「每天早上 8 点提醒我…」建定时任务。",
+                            cta = "新建计划",
+                            onCta = newPlan,
+                            badge = OmegaIcons.tasks,
+                            faceShape = OmegaBlobShape.CLOUD,
+                            faceColor = androidx.compose.ui.graphics.Color(0xFF6D7CF5),
                         )
                     }
                 }

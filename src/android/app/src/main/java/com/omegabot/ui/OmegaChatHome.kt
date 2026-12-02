@@ -1,5 +1,6 @@
 package com.omegabot.ui
 
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -116,14 +117,42 @@ fun OmegaChatHomeTab(nav: NavController, bottomInset: Dp, onOpenDrawer: () -> Un
     val app = ctx.applicationContext as? MinisApp
     val chatRepo = app?.chatRepositoryOrNull
     val provRepo = app?.providerRepositoryOrNull
-    val sid by OmegaHomeChat.sessionId.collectAsState()
+    val sid0 by OmegaHomeChat.sessionId.collectAsState()
     val inChat by OmegaHomeChat.inChat.collectAsState()
-    if (!inChat) {
-        OmegaAgentHome(nav, bottomInset = bottomInset, onOpenDrawer = onOpenDrawer, onOpenEngine = onOpenEngine, onTab = onTab)
-        return
+    // [omegabot 1.0.7] Home ⇄ chat is a shared-axis X transition. The chat that is leaving keeps
+    // its own session id while it slides out (showHome() already swapped in a fresh draft id).
+    val lastSid = remember { androidx.compose.runtime.mutableStateOf(sid0) }
+    if (inChat && lastSid.value != sid0) lastSid.value = sid0
+    val reduce = LocalReduceMotion.current
+    androidx.compose.animation.AnimatedContent(
+        targetState = inChat,
+        transitionSpec = {
+            if (reduce) androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+            else if (targetState) (androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(300)) { it / 8 } +
+                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, delayMillis = 60))) togetherWith
+                (androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(240)) { -it / 16 } +
+                    androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)))
+            else (androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(300)) { -it / 16 } +
+                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, delayMillis = 60))) togetherWith
+                (androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(240)) { it / 8 } +
+                    androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)))
+        },
+        label = "omegaHomeChat",
+    ) { chat ->
+        if (!chat) OmegaAgentHome(nav, bottomInset = bottomInset, onOpenDrawer = onOpenDrawer, onOpenEngine = onOpenEngine, onTab = onTab)
+        else OmegaChatContent(nav, lastSid.value, onOpenDrawer, onOpenEngine)
     }
+}
+
+@Composable
+private fun OmegaChatContent(nav: NavController, sid: String, onOpenDrawer: () -> Unit, onOpenEngine: () -> Unit) {
+    remember(sid) { OmegaEnterMemo.arm(); 0 }
+    val ctx = LocalContext.current
+    val app = ctx.applicationContext as? MinisApp
+    val chatRepo = app?.chatRepositoryOrNull
+    val provRepo = app?.providerRepositoryOrNull
     // [omegabot 1.0.5] Inside a chat the shell hides the tab bar, so the composer sits on the system bar.
-    val hooks = remember(bottomInset) {
+    val hooks = remember {
         OmegaChatHooks(
             topBar = { info -> OmegaChatTopBarOB(info, onBack = { OmegaHomeChat.showHome() }, onOpenEngine = onOpenEngine, onNewChat = { OmegaHomeChat.newChat() }, onConfigure = { nav.navigate(Routes.PROVIDER_LIST) }) },
             emptyState = { fill -> OmegaChatEmptyState(fill) },
@@ -261,8 +290,10 @@ fun OmegaComposerChips(thinkingOn: Boolean, thinkingSupported: Boolean, onThinki
     var web by remember { mutableStateOf(AgentToolSwitch.BROWSER.isEnabled(ctx)) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Spacer(Modifier.width(0.dp))
+        val hap = androidx.compose.ui.platform.LocalHapticFeedback.current
         ComposerChip("联网", OmegaIcons.globe, on = web) {
             web = !web
+            hap.performHapticFeedback(if (web) androidx.compose.ui.hapticfeedback.HapticFeedbackType.ToggleOn else androidx.compose.ui.hapticfeedback.HapticFeedbackType.ToggleOff)
             AgentToolSwitch.BROWSER.setEnabled(ctx, web)
             OmegaToast.show(if (web) "联网已开：Omega 可以打开网页查资料" else "联网已关：本轮只用已有知识和本机工具")
         }

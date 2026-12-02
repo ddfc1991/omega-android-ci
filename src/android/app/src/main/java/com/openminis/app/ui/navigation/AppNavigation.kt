@@ -524,30 +524,33 @@ fun AppNavigation(
         // flashes; the slightly longer enter spec (300ms vs 220ms) is
         // covered by the same guard.
         enterTransition = {
-            if (mibotOn) androidx.compose.animation.fadeIn(tween(220, delayMillis = 90)) +
-                androidx.compose.animation.scaleIn(tween(220, delayMillis = 90), initialScale = 0.97f)
+            // [omegabot 1.0.7] Omega: Material shared-axis X (short slide + fade), not a plain fade.
+            if (mibotOn) androidx.compose.animation.slideInHorizontally(tween(300, easing = EmphasizedDecelerate)) { it / 10 } +
+                androidx.compose.animation.fadeIn(tween(240, delayMillis = 60))
             else slideIntoContainer(
                 AnimatedContentTransitionScope.SlideDirection.Start,
                 animationSpec = tween(300, easing = EmphasizedDecelerate),
             ) + fadeIn(animationSpec = tween(300, easing = EmphasizedDecelerate))
         },
         exitTransition = {
-            if (mibotOn) androidx.compose.animation.fadeOut(tween(90))
+            if (mibotOn) androidx.compose.animation.slideOutHorizontally(tween(220, easing = EmphasizedAccelerate)) { -it / 16 } +
+                androidx.compose.animation.fadeOut(tween(120))
             else slideOutOfContainer(
                 AnimatedContentTransitionScope.SlideDirection.Start,
                 animationSpec = tween(200, easing = EmphasizedAccelerate),
             ) + fadeOut(animationSpec = tween(200, easing = EmphasizedAccelerate))
         },
         popEnterTransition = {
-            if (mibotOn) androidx.compose.animation.fadeIn(tween(220, delayMillis = 90)) +
-                androidx.compose.animation.scaleIn(tween(220, delayMillis = 90), initialScale = 0.97f)
+            if (mibotOn) androidx.compose.animation.slideInHorizontally(tween(300, easing = EmphasizedDecelerate)) { -it / 16 } +
+                androidx.compose.animation.fadeIn(tween(240, delayMillis = 60))
             else slideIntoContainer(
                 AnimatedContentTransitionScope.SlideDirection.End,
                 animationSpec = tween(300, easing = EmphasizedDecelerate),
             ) + fadeIn(animationSpec = tween(300, easing = EmphasizedDecelerate))
         },
         popExitTransition = {
-            if (mibotOn) androidx.compose.animation.fadeOut(tween(90))
+            if (mibotOn) androidx.compose.animation.slideOutHorizontally(tween(220, easing = EmphasizedAccelerate)) { it / 10 } +
+                androidx.compose.animation.fadeOut(tween(120))
             else slideOutOfContainer(
                 AnimatedContentTransitionScope.SlideDirection.End,
                 animationSpec = tween(200, easing = EmphasizedAccelerate),

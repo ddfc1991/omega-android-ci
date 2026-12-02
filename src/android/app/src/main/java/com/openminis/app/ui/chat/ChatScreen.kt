@@ -201,6 +201,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import com.omegabot.ui.omegaMessageEnter
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.clip
@@ -4890,6 +4892,12 @@ fun ChatScreen(
                                     },
                                 )
                                 .alpha(rowAlpha)
+                                // [omegabot 1.0.7] A newly sent message / new reply rises in.
+                                .then(
+                                    if (omegaHooks != null && (item is FlatChatItem.UserBubble || item is FlatChatItem.AssistantHeader)) {
+                                        Modifier.omegaMessageEnter(item.key)
+                                    } else Modifier,
+                                )
                                 .then(
                                     if (isNewestItem) {
                                         Modifier.onPlaced {
@@ -5461,6 +5469,18 @@ fun ChatScreen(
                         },
                         // [T-multi-select-share] Last item of the selection bar.
                         onShareChat = { messageId -> openSharePicker(messageId) },
+                        // [omegabot 1.0.7] Long-press a reply → 复制 · 重新生成 · 删除 · 分享.
+                        onRegenerate = if (omegaHooks == null || isStreaming) null else { mid ->
+                            val list = viewModel.messages.value
+                            val i = list.indexOfFirst { it.id == mid }
+                            val uid = if (i < 0) null else list.subList(0, i + 1).lastOrNull { it.role == "user" }?.id
+                            if (uid != null) viewModel.retryFromMessage(uid)
+                            else com.omegabot.ui.OmegaToast.show("这条回复前面没有可以重发的消息")
+                        },
+                        onDeleteMessage = if (omegaHooks == null || isStreaming) null else { mid ->
+                            viewModel.deleteFromMessage(mid)
+                            com.omegabot.ui.OmegaToast.show("已删除这条及之后的消息")
+                        },
                     ),
                 )
                 // iOS-style selection handle dots, one at each endpoint.
@@ -5721,8 +5741,16 @@ fun ChatScreen(
                     }
                 }
 
-                if (userScrolledAway && contentOverflows.value && messages.isNotEmpty()) {
-                    val fabBottomPadding = if (lastToolBlocks.isNotEmpty()) 80.dp else 8.dp
+                // [omegabot 1.0.7] Scroll-to-bottom FAB scales/fades in and out instead of popping.
+                val fabBottomPadding = if (lastToolBlocks.isNotEmpty()) 80.dp else 8.dp
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = userScrolledAway && contentOverflows.value && messages.isNotEmpty(),
+                    enter = androidx.compose.animation.scaleIn(initialScale = 0.5f) + androidx.compose.animation.fadeIn(),
+                    exit = androidx.compose.animation.scaleOut(targetScale = 0.5f) + androidx.compose.animation.fadeOut(),
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 12.dp + fabEndInset, bottom = fabBottomPadding),
+                ) {
                     androidx.compose.material3.FilledIconButton(
                         onClick = {
                             // [T-android-scroll-fab-down-stuck] Clear the
@@ -5752,10 +5780,9 @@ fun ChatScreen(
                             }
                         },
                         modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(end = 12.dp + fabEndInset, bottom = fabBottomPadding)
                             .shadow(4.dp, CircleShape)
-                            .size(36.dp),
+                            .size(36.dp)
+                            .testTag("omega_scroll_bottom"),
                         colors = androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(
                             containerColor = ChatColors.inputBg,
                             contentColor = ChatColors.primaryText,
@@ -5763,7 +5790,7 @@ fun ChatScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.KeyboardArrowDown,
-                            contentDescription = "Scroll to bottom",
+                            contentDescription = "回到底部",
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -6387,6 +6414,7 @@ fun ChatScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .then(if (omegaHooks != null) Modifier.padding(start = 50.dp) else Modifier)
                         // [T-in-chat-search] Hidden while searching but kept in
                         // the layout (iOS ChatSearchComposerHider), so the list's
                         // bottom inset does not jump; no touches, no a11y.
@@ -6743,6 +6771,7 @@ fun ChatScreen(
                     // text is already delta-appended into `inputText` by the
                     // mic button's callback, so when recording ends the field
                     // shows the full recognized string automatically.
+                    com.omegabot.ui.OmegaInlineComposer(inline = omegaHooks != null) {
                     val recSttState by com.openminis.app.speech.SpeechRecognitionManager
                         .state.collectAsState()
                     val recIsRecording = recSttState == com.openminis.app.speech.RecognitionState.RECORDING ||
@@ -7389,12 +7418,12 @@ fun ChatScreen(
                             // T185: 12dp horizontal lines the +/slash and
                             // mic/send icon-button column up with the
                             // attachment row + textfield + Move-to popup.
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                            .padding(horizontal = if (omegaHooks != null) 6.dp else 12.dp, vertical = if (omegaHooks != null) 6.dp else 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         // Left: + button (iOS: 34×34 circle, secondary bg)
                         Box {
-                            InputCircleButton(
+                            if (omegaHooks == null) InputCircleButton(
                                 onClick = { showAttachMenu = true },
                             ) {
                                 Icon(
@@ -7408,6 +7437,15 @@ fun ChatScreen(
                                 expanded = showAttachMenu,
                                 onDismissRequest = { showAttachMenu = false },
                             ) {
+                                // [omegabot 1.0.7] Composer toggles moved here from the card.
+                                if (omegaHooks != null) {
+                                    val thinkingMenuState by viewModel.thinkingLevel.collectAsState()
+                                    com.omegabot.ui.OmegaComposerMenuToggles(
+                                        thinkingOn = thinkingMenuState.isEnabled,
+                                        thinkingSupported = viewModel.availableThinkingLevels.isNotEmpty() && viewModel.currentModelSupportsReasoning,
+                                        onThinking = { showAttachMenu = false; showThinkingLevelSheet = true },
+                                    )
+                                }
                                 // iOS parity: Take Photo / Choose Photos & Videos / Add File
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.chat_attach_take_photo)) },
@@ -7458,11 +7496,11 @@ fun ChatScreen(
                         // the "/" button (typing "/" still opens the command menu).
                         if (omegaHooks != null) {
                             val thinkingChipState by viewModel.thinkingLevel.collectAsState()
-                            com.omegabot.ui.OmegaComposerChips(
-                                thinkingOn = thinkingChipState.isEnabled,
-                                thinkingSupported = viewModel.availableThinkingLevels.isNotEmpty() && viewModel.currentModelSupportsReasoning,
-                                onThinking = { showThinkingLevelSheet = true },
-                            )
+                            // [omegabot 1.0.7] 联网 / 深度思考 live in the + sheet now (single-line pill).
+
+
+
+
                         } else
                         // Left: "/" slash command button (iOS: italic /, bold)
                         InputCircleButton(onClick = {
@@ -7907,7 +7945,11 @@ fun ChatScreen(
                         // RECOVERABLE states, explained inside the panel with a
                         // link to the relevant settings rather than by silently
                         // removing the control.
-                        if (com.openminis.app.speech.SpeechRecognitionManager.hasMicrophoneHardware) {
+                        if (com.openminis.app.speech.SpeechRecognitionManager.hasMicrophoneHardware &&
+                            !(omegaHooks != null && (inputText.isNotBlank() || attachments.isNotEmpty()) &&
+                                sttState == com.openminis.app.speech.RecognitionState.IDLE && !com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive)
+                        ) {
+                            Box(Modifier.then(if (omegaHooks != null) com.omegabot.ui.OmegaPopInModifier("mic") else Modifier)) {
                             MicButton(
                                 isRecording = !com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive &&
                                     (sttState == com.openminis.app.speech.RecognitionState.RECORDING ||
@@ -7917,6 +7959,7 @@ fun ChatScreen(
                                 onLongClick = { showLangSheet = true },
                                 isVoiceActive = com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive,
                             )
+                            }
                         }
 
                         Spacer(modifier = Modifier.width(8.dp))
@@ -8061,8 +8104,11 @@ fun ChatScreen(
                                     },
                                 )
                             }
+                        } else if (omegaHooks != null && !hasContent && com.openminis.app.speech.SpeechRecognitionManager.hasMicrophoneHardware) {
+                            // [omegabot 1.0.7] mic ↔ send morph: empty composer shows only the mic.
                         } else {
                             // Streaming with content → Send-into-queue; Idle with content → Send.
+                            Box(Modifier.then(if (omegaHooks != null) com.omegabot.ui.OmegaPopInModifier("send") else Modifier)) {
                             // Idle without text or attachments → disabled.
                             val canActivate = hasContent
                             // [T-send-longpress-return-mode] Extracted to
@@ -8089,8 +8135,17 @@ fun ChatScreen(
                                     performSendOrEnqueue(inputText)
                                 },
                             )
+                            }
                         }
                     }
+                    } // OmegaInlineComposer
+                }
+                // [omegabot 1.0.7] OpenBot composer: the + attachment button sits OUTSIDE the pill.
+                if (omegaHooks != null && !chatSearch.isActive) {
+                    com.omegabot.ui.OmegaComposerPlus(
+                        modifier = Modifier.align(Alignment.BottomStart).padding(bottom = 4.dp),
+                        onClick = { showAttachMenu = true },
+                    )
                 }
                 // [T-in-chat-search] The search bar, in the composer's place,
                 // over the hidden card (same Box, so the same height slot).

@@ -47,19 +47,32 @@ object OmegaImageGenDemo {
             runCatching {
                 server.soTimeout = 30_000
                 server.accept().use { sock ->
-                    val inp = sock.getInputStream().bufferedReader(Charsets.UTF_8)
-                    val first = inp.readLine().orEmpty()
+                    // [1.0.7 fix] Read the request as BYTES: Content-Length counts bytes, and the
+                    // Chinese prompt is multi-byte, so a char reader waited for chars that never came
+                    // (the client then waited for our reply → the CI step timed out with no log).
+                    sock.soTimeout = 20_000
+                    val raw = sock.getInputStream()
+                    fun line(): String? {
+                        val b = java.io.ByteArrayOutputStream()
+                        while (true) {
+                            val c = raw.read()
+                            if (c < 0) return if (b.size() == 0) null else b.toString("UTF-8")
+                            if (c == '\n'.code) return b.toString("UTF-8").trimEnd('\r')
+                            b.write(c)
+                        }
+                    }
+                    val first = line().orEmpty()
                     seenPath = first.split(' ').getOrNull(1).orEmpty()
                     var len = 0
                     while (true) {
-                        val l = inp.readLine() ?: break
+                        val l = line() ?: break
                         if (l.isEmpty()) break
                         if (l.lowercase().startsWith("content-length:")) len = l.substringAfter(':').trim().toInt()
                     }
-                    val buf = CharArray(len)
+                    val buf = ByteArray(len)
                     var off = 0
-                    while (off < len) { val n = inp.read(buf, off, len - off); if (n < 0) break; off += n }
-                    seenBody = String(buf, 0, off)
+                    while (off < len) { val n = raw.read(buf, off, len - off); if (n < 0) break; off += n }
+                    seenBody = String(buf, 0, off, Charsets.UTF_8)
                     val body = JSONObject().put("created", System.currentTimeMillis() / 1000)
                         .put("data", JSONArray().put(JSONObject().put("url", JSONObject.NULL).put("b64_json", b64)
                             .put("revised_prompt", JSONObject.NULL))).toString().toByteArray()

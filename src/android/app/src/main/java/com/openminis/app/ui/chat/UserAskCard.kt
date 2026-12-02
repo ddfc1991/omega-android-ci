@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -561,9 +563,25 @@ private fun OptionsBody(
 @Composable
 private fun ConfirmBody(q: UserAskQuestion, answer: UserAskAnswer, tint: Color, t: UserAskTypography, onInput: (InputKind) -> Unit) {
     q.impact?.takeIf { it.isNotEmpty() }?.let { impact ->
-        Row(modifier = Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(Icons.Default.Warning, null, tint = tint, modifier = Modifier.size(14.dp).padding(top = 2.dp))
-            Text(impact, fontSize = t.secondary.tsp, color = ChatColors.primaryText)
+        // [omegabot 1.0.7] Approval card: what will run sits in its own monospace block
+        // (risk-tinted edge, scrolls sideways for long commands) under a small risk label.
+        Row(modifier = Modifier.padding(top = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(Icons.Default.Warning, null, tint = tint, modifier = Modifier.size(13.dp))
+            Text(
+                when (q.risk) { UserAskRisk.HIGH -> "高风险操作"; UserAskRisk.LOW -> "将执行"; else -> "需要你同意" },
+                fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = tint,
+            )
+        }
+        Box(
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(ChatColors.primaryText.copy(alpha = 0.06f))
+                .border(0.8.dp, tint.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp, vertical = 10.dp)
+                .testTag("omega_approval_command"),
+        ) {
+            Text(impact, fontSize = 13.sp, lineHeight = 18.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, color = ChatColors.primaryText)
         }
     }
     val reason = answer.note?.trim().orEmpty()
@@ -647,20 +665,29 @@ private fun ActionBar(
         UserAskQuestionType.CONFIRM -> {
             // Cancel first: the safe choice sits where the thumb lands. Allow
             // acts on one tap, so Previous is kept apart on the left.
+            // [omegabot 1.0.7] Deny = quiet outlined pill, Allow = filled pill, both full-width halves.
+            val hap = androidx.compose.ui.platform.LocalHapticFeedback.current
             val cancel: @Composable () -> Unit = {
-                CapsuleButton(stringResource(R.string.user_ask_cancel), UserAskTint.muted, primary = true, t = t) {
+                CapsuleButton(stringResource(R.string.user_ask_cancel), UserAskTint.muted, primary = false, t = t, modifier = Modifier.fillMaxWidth().testTag("omega_approval_deny")) {
+                    hap.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Reject)
                     UserAskCenter.confirm(ask.requestId, index, UserAskConfirmChoice.DENY, answer.note)
                     onTap(false)
                 }
             }
             val allow: @Composable () -> Unit = {
-                CapsuleButton(stringResource(R.string.user_ask_allow), tint, primary = false, t = t) {
+                CapsuleButton(stringResource(R.string.user_ask_allow), tint, primary = true, t = t, modifier = Modifier.fillMaxWidth().testTag("omega_approval_allow")) {
+                    hap.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm)
                     UserAskCenter.confirm(ask.requestId, index, UserAskConfirmChoice.APPROVE)
                     onTap(q.risk == UserAskRisk.HIGH)
                 }
             }
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                if (!showsPrevious || maxWidth >= 300.dp) {
+                if (!showsPrevious) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.weight(1f)) { cancel() }
+                        Box(Modifier.weight(1f)) { allow() }
+                    }
+                } else if (maxWidth >= 300.dp) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (showsPrevious) previous(Modifier)
                         Spacer(Modifier.weight(1f))

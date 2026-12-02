@@ -176,8 +176,14 @@ fun OmegaSegmented(
 @Composable
 fun OmegaSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val s = LocalOmegaSkin.current
+    // [omegabot 1.0.7] Toggle haptic (ToggleOn / ToggleOff) on every Omega switch.
+    val h = androidx.compose.ui.platform.LocalHapticFeedback.current
     Switch(
-        checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled,
+        checked = checked, modifier = modifier, enabled = enabled,
+        onCheckedChange = { v ->
+            h.performHapticFeedback(if (v) androidx.compose.ui.hapticfeedback.HapticFeedbackType.ToggleOn else androidx.compose.ui.hapticfeedback.HapticFeedbackType.ToggleOff)
+            onCheckedChange(v)
+        },
         colors = SwitchDefaults.colors(
             checkedTrackColor = s.accent, checkedThumbColor = s.onAccent, checkedBorderColor = Color.Transparent,
             uncheckedTrackColor = if (s.dark) s.surface2 else Color.Black.copy(alpha = 0.08f), uncheckedThumbColor = s.ink2,

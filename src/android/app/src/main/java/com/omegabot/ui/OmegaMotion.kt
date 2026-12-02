@@ -4,9 +4,11 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.material3.ColorScheme
@@ -23,6 +25,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import kotlinx.coroutines.delay
+import androidx.compose.ui.unit.dp
 
 /** Color tween for a skin switch (crossfade of every role). */
 @Composable
@@ -58,22 +61,65 @@ fun animatedSkin(s: OmegaSkin): OmegaSkin {
     )
 }
 
-/** Spring press-scale + light haptic on tap. */
+/**
+ * Spring press-scale + ripple + light haptic on tap.
+ * [omegabot 1.0.7] Ripple added (was indication = null): every card, row, pinned agent and
+ * round button now shows a bounded ripple inside its clip plus the 0.96 spring scale.
+ * Scale is skipped when the system "remove animations" setting is on (LocalReduceMotion).
+ */
 fun Modifier.pressable(enabled: Boolean = true, haptic: Boolean = true, onClick: () -> Unit): Modifier = composed {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val reduce = LocalReduceMotion.current
     val scale by animateFloatAsState(
-        if (pressed && !reduce) 0.95f else 1f,
+        if (pressed && !reduce) 0.96f else 1f,
         spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow), label = "press",
     )
     val h = LocalHapticFeedback.current
     this
         .graphicsLayer { scaleX = scale; scaleY = scale }
-        .clickable(interactionSource = interaction, indication = null, enabled = enabled) {
+        .clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), enabled = enabled) {
             if (haptic) h.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             onClick()
         }
+}
+
+/** [omegabot 1.0.7] [pressable] with a long-press (LongPress haptic) — rows with a menu. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+fun Modifier.pressableLong(onLongClick: () -> Unit, onClick: () -> Unit): Modifier = composed {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val reduce = LocalReduceMotion.current
+    val scale by animateFloatAsState(
+        if (pressed && !reduce) 0.975f else 1f,
+        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow), label = "pressL",
+    )
+    val h = LocalHapticFeedback.current
+    this
+        .graphicsLayer { scaleX = scale; scaleY = scale }
+        .combinedClickable(
+            interactionSource = interaction, indication = androidx.compose.material3.ripple(),
+            onLongClick = { h.performHapticFeedback(HapticFeedbackType.LongPress); onLongClick() },
+            onClick = { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() },
+        )
+}
+
+/** [omegabot 1.0.7] Moving highlight for skeletons and the "正在思考" label; static when motion is reduced. */
+@Composable
+fun rememberShimmerBrush(base: Color, highlight: Color, widthPx: Float = 600f): androidx.compose.ui.graphics.Brush {
+    val reduce = LocalReduceMotion.current
+    if (reduce) return androidx.compose.ui.graphics.SolidColor(base)
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "shimmer")
+    val x by t.animateFloat(
+        initialValue = -widthPx, targetValue = widthPx * 2,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(tween(1300, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "shimmerX",
+    )
+    return androidx.compose.ui.graphics.Brush.linearGradient(
+        colors = listOf(base, highlight, base),
+        start = androidx.compose.ui.geometry.Offset(x, 0f),
+        end = androidx.compose.ui.geometry.Offset(x + widthPx, 0f),
+    )
 }
 
 /** List item stagger-in: fades + rises in, delayed by its index. */
@@ -98,3 +144,33 @@ fun Modifier.staggerIn(index: Int, key: Any? = Unit): Modifier = composed {
 @Composable
 private fun ac(c: Color, spec: androidx.compose.animation.core.AnimationSpec<Color>, label: String): Color =
     animateColorAsState(c, spec, label = label).value
+
+/**
+ * [omegabot 1.0.7] New-message enter animation (rise 14dp + fade + 0.98→1 scale).
+ * Rows composed during the first 700 ms after a chat opens are the history being
+ * loaded — those are remembered but never animated; later rows (a sent message, a new
+ * reply) animate once. Off when the system "remove animations" setting is on.
+ */
+object OmegaEnterMemo {
+    internal val seen = java.util.Collections.synchronizedSet(HashSet<String>())
+    @Volatile internal var armedAt = 0L
+    fun arm() { armedAt = android.os.SystemClock.uptimeMillis() + 700 }
+}
+
+fun Modifier.omegaMessageEnter(key: String): Modifier = composed {
+    val reduce = LocalReduceMotion.current
+    val animate = remember(key) {
+        val fresh = OmegaEnterMemo.seen.add(key)
+        fresh && !reduce && android.os.SystemClock.uptimeMillis() > OmegaEnterMemo.armedAt
+    }
+    if (!animate) return@composed this
+    val p = remember(key) { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(key) { p.animateTo(1f, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)) }
+    this.graphicsLayer {
+        val v = p.value
+        alpha = v
+        translationY = (1f - v) * 14.dp.toPx()
+        val sc = 0.98f + 0.02f * v
+        scaleX = sc; scaleY = sc
+    }
+}

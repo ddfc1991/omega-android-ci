@@ -396,6 +396,10 @@ internal fun ModelPickerSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        // [omegabot 1.0.7] Real-phone report: the sheet's top edge sat on the chat header
+        // (back ○ / capsule half visible). Darker scrim + a lower cap (below) keep the header
+        // clearly behind the sheet instead of peeking through above it.
+        scrimColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f),
         // Match the slim drag handle used by StandardChatSheet (6dp top / 4dp
         // bottom) so the title sits flush with the indicator instead of the
         // Material default's ~44dp whitespace gap above it.
@@ -421,7 +425,7 @@ internal fun ModelPickerSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.9f)
+                .fillMaxHeight(0.8f)
                 // [T-android-model-picker-polish] navigationBarsPadding ALONE.
                 //
                 // This also carried a fixed `padding(bottom = 32.dp)`, so the

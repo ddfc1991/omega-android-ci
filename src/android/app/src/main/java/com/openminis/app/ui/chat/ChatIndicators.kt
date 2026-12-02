@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
@@ -220,10 +221,14 @@ internal fun TypingIndicator(
                 RetryBadge(attempt = retryAttempt, maxAttempts = retryMax, onClick = onRetryBadgeClick)
             }
         }
+        // [omegabot 1.0.7] Shimmering "正在思考" label (static when animations are off).
+        val shimmer = com.omegabot.ui.rememberShimmerBrush(
+            ChatColors.tertiaryText, com.omegabot.ui.OmegaTokens.ink, widthPx = 260f,
+        )
         Text(
             text = stringResource(R.string.chat_typing_indicator, soulName),
-            fontSize = 15.sp,
-            color = ChatColors.tertiaryText,
+            style = androidx.compose.ui.text.TextStyle(fontSize = 15.sp, brush = shimmer),
+            modifier = Modifier.testTag("omega_typing"),
         )
         // Animated bouncing dots
         val dots = listOf(".", ".", ".")
