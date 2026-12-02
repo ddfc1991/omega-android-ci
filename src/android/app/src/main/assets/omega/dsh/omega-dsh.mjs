@@ -52,6 +52,48 @@ function profileDeps() {
   try { return JSON.parse(fs.readFileSync(path.join(PROFILE_DIR, 'package.json'), 'utf8')).dependencies ?? {} } catch { return {} }
 }
 
+function forgetDeps(keep) {
+  const f = path.join(PROFILE_DIR, 'package.json')
+  try {
+    const m = JSON.parse(fs.readFileSync(f, 'utf8'))
+    const deps = m.dependencies ?? {}
+    const extra = Object.keys(deps).filter((k) => !(k in keep))
+    if (!extra.length) return
+    for (const k of extra) delete deps[k]
+    m.dependencies = deps
+    fs.writeFileSync(f, JSON.stringify(m, null, 2) + '\n')
+  } catch {}
+}
+
+/** Required (non-optional) peers of [pkg]'s direct dependencies that nothing in the
+ *  profile provides. @deepseek-ai/* come from DSH itself, and React is the one DSH's web client
+ *  shares with plugin UIs, so a second copy is never installed into the profile. */
+function missingPeers(pkg) {
+  const nm = path.join(PROFILE_DIR, 'node_modules')
+  const read = (dir) => { try { return JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')) } catch { return null } }
+  const top = read(path.join(nm, pkg))
+  if (!top) return []
+  const want = new Map()
+  const visit = (dir, meta) => {
+    for (const [name, range] of Object.entries(meta?.peerDependencies ?? {})) {
+      if (name.startsWith('@deepseek-ai/') || name === 'react' || name === 'react-dom' || meta.peerDependenciesMeta?.[name]?.optional) continue
+      if (fs.existsSync(path.join(nm, name, 'package.json')) || fs.existsSync(path.join(dir, 'node_modules', name, 'package.json'))) continue
+      if (fs.existsSync(path.join(ROOT, 'node_modules', name, 'package.json'))) continue
+      if (!want.has(name)) want.set(name, range)
+    }
+  }
+  const topDir = path.join(nm, pkg)
+  // The plugin's own peers are what it expects DSH to host (cordis, schemastery, …); only peers
+  // of the libraries it depends on are filled in.
+  const own = new Set(Object.keys(top.peerDependencies ?? {}))
+  for (const dep of Object.keys(top.dependencies ?? {})) {
+    const d = [path.join(topDir, 'node_modules', dep), path.join(nm, dep)].find((x) => fs.existsSync(path.join(x, 'package.json')))
+    if (d) visit(d, read(d))
+  }
+  for (const n of own) want.delete(n)
+  return [...want].map(([n, r]) => `${n}@${r}`)
+}
+
 async function ensureProfile() {
   if (fs.existsSync(path.join(PROFILE_DIR, 'package.json'))) return null
   const r = await run(['--profile', PROFILE, '--from-default-profile', 'web', '--dump-config'], 300_000)
@@ -94,6 +136,25 @@ async function compatibleVersion(name, registry, exclude) {
     const meta = await npmView([`${name}@${v}`, 'peerDependencies', 'engines'], registry)
     if (meta && acceptsRuntime(meta, semver)) return v
   }
+  return null
+}
+
+/** npm publication of a GitHub `#path:` sub-package, matched by directory name and by the
+ *  package's own repository / homepage / bugs pointing at the same GitHub owner. */
+async function movedSubpackage(spec, registry) {
+  const m = /^github:([^/#]+)\/[^#]+#path:\/?(.+?)\/?$/.exec(spec)
+  if (!m) return null
+  const owner = m[1].toLowerCase(), base = m[2].split('/').pop()
+  const reg = String(registry).replace(/\/+$/, '')
+  try {
+    const res = await fetch(`${reg}/-/v1/search?text=${encodeURIComponent(base)}&size=20`, { signal: AbortSignal.timeout(30_000) })
+    const names = ((await res.json())?.objects ?? []).map((o) => o?.package?.name).filter((n) => n === base || String(n).endsWith('/' + base))
+    for (const n of names) {
+      const meta = await (await fetch(`${reg}/${n.replace('/', '%2F')}/latest`, { signal: AbortSignal.timeout(30_000) })).json()
+      const urls = [meta?.repository?.url ?? meta?.repository, meta?.homepage, meta?.bugs?.url ?? meta?.bugs].filter(Boolean).map((u) => String(u).toLowerCase())
+      if (urls.some((u) => u.includes(`github.com/${owner}/`))) return `${n}@${meta.version}`
+    }
+  } catch {}
   return null
 }
 
@@ -144,6 +205,10 @@ async function opAdd() {
     if (typeof v === 'string') { target = `${npmName}@${v}`; notes.push(`使用 npm 已发布的 ${target}`) }
   }
   for (let attempt = 0; attempt < 6; attempt++) {
+    // A refused attempt (ignored builds, exotic sub-deps) can leave the package in the profile's
+    // dependencies; DSH only selects packages that are new to the manifest after `pnpm add`, so
+    // drop what the refused attempt left behind before retrying (exemptions etc. are kept).
+    if (attempt > 0) forgetDeps(before)
     r = await run(['plugin', '--profile', PROFILE, 'add', target, `--registry=${registry}`])
     if (r.code === 0) break
     // Version rejection on a registry package: install the newest version this runtime supports.
@@ -151,6 +216,12 @@ async function opAdd() {
     if (rej && !notes.some((n) => n.startsWith('兼容版本'))) {
       const v = await compatibleVersion(rej[1], registry, rej[2])
       if (v) { target = `${rej[1]}@${v}`; notes.push(`兼容版本：${rej[1]}@${rej[2]} 要求更新的 DSH，改装 ${v}`); continue }
+    }
+    // A monorepo sub-package that moved out of its GitHub repo (pnpm: "not a valid sub-directory")
+    // installs from its npm publication when exactly that repo owner published it.
+    if (target === spec && /ERR_PNPM_INVALID_PATH/.test(r.out)) {
+      const moved = await movedSubpackage(spec, registry)
+      if (moved) { target = moved; notes.push(`该子包已不在 GitHub 仓库中，改装 npm 上同一作者发布的 ${moved}`); continue }
     }
     needs = consentNeeds(r.out)
     if (!needs.length || !consent) break
@@ -162,7 +233,18 @@ async function opAdd() {
   const after = profileDeps()
   const added = Object.keys(after).filter((k) => !(k in before))
   const pkg = added[0] ?? Object.keys(after).find((k) => spec === k || spec.startsWith(k + '@')) ?? null
-  if (r.code === 0) return result({ op: 'add', ok: true, pkg, spec: after[pkg] ?? target, applied, notes })
+  if (r.code === 0) {
+    // DSH profiles turn pnpm's autoInstallPeers off, so a required peer of the plugin or of one of
+    // its own dependencies (tongflow → zustand) is never installed and the import fails at boot.
+    const peers = pkg ? missingPeers(pkg) : []
+    if (peers.length) {
+      const keep = profileDeps()
+      const pr = await run(['plugin', '--profile', PROFILE, 'add', ...peers, `--registry=${registry}`])
+      if (pr.code === 0) notes.push('补装插件依赖库声明的必需依赖：' + peers.join(', '))
+      else { forgetDeps(keep); notes.push('未能补装依赖库声明的 ' + peers.join(', ')) }
+    }
+    return result({ op: 'add', ok: true, pkg, spec: after[pkg] ?? target, applied, notes })
+  }
   const tail = r.out.trim().split('\n').filter((l) => /ERR_|error|Error|rejected|failed|×|╰/.test(l)).slice(-4).join(' ').slice(0, 600)
   result({ op: 'add', ok: false, pkg, consent: needs, applied, notes, error: tail || r.out.trim().split('\n').slice(-3).join(' ').slice(0, 600) })
 }

@@ -41,7 +41,9 @@ struct ashmem_pin { __u32 offset; __u32 len; };
 #define ASHMEM_PURGE_ALL_CACHES _IO(__ASHMEMIOC, 10)
 #endif
 H
-if C_INCLUDE_PATH=/tmp/inc make -C /tmp/proot/src -j4 > "$OUT/proot-build.log" 2>&1 && [ -x /tmp/proot/src/proot ]; then
+# HAS_LOADER_32BIT= : the fork's arch.h asks for a 32-bit (-m32) loader on aarch64, which the
+# host gcc cannot build; the Alpine aarch64 rootfs never runs 32-bit code, so build without it.
+if C_INCLUDE_PATH=/tmp/inc make -C /tmp/proot/src -j4 HAS_LOADER_32BIT= > "$OUT/proot-build.log" 2>&1 && [ -x /tmp/proot/src/proot ]; then
   P=/tmp/proot/src/proot; note "INFO proot: OpenMinis fork $(git -C /tmp/proot rev-parse --short HEAD) built for linux-arm64"
 else
   grep -E "error|Error" "$OUT/proot-build.log" | head -20

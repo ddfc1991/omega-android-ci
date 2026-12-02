@@ -25,6 +25,13 @@ if ! node_ok; then
   exit 1
 fi
 command -v git >/dev/null 2>&1 || { echo "SETUP_FAIL 没装上 git（apk add git 失败），检查网络后重试"; exit 1; }
+# Alpine's nodejs uses the system ICU; its default data (icu-data-en) has no legacy encodings, so
+# plugins that decode GBK / Big5 / Shift_JIS (TextDecoder('gbk')) need the full ICU data.
+if ! node -e 'new TextDecoder("gbk")' >/dev/null 2>&1; then
+  echo "PROGRESS 安装完整 ICU 数据（GBK 等编码）…"
+  apk add --no-cache icu-data-full >/dev/null 2>&1 || apk add --no-cache icu-data-full 2>&1 | tail -n 3
+  node -e 'new TextDecoder("gbk")' >/dev/null 2>&1 || { echo "SETUP_FAIL 没装上完整 ICU 数据（apk add icu-data-full 失败），检查网络后重试"; exit 1; }
+fi
 
 have=$(node -e 'try{console.log(require("./node_modules/@deepseek-ai/dsh/package.json").version)}catch{}' 2>/dev/null)
 if [ "$have" != "$VER" ]; then
