@@ -81,6 +81,7 @@ object FileWriteTool {
             // /var/minis/browser/... land in this session's host dir
             // rather than the global bind-mount map (which is overwritten
             // every time another session boots its shell, last-writer-wins).
+            PRootKernel.ensureRootfsForFiles(context, path)?.let { return ToolExecutionResult(it, false, toolTitle = toolTitle) }
             val file = PRootKernel.resolveSessionHostPath(sessionId, path, context)
                 ?: return ToolExecutionResult("Error: Cannot resolve path: $path", false, toolTitle = toolTitle)
 

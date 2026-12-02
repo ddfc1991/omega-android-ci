@@ -187,6 +187,7 @@ object DshAgentTools {
         return when (r.state) {
             "PENDING" -> "Plugin $label cannot run in Omega yet: it needs services Omega does not provide (${r.missing.joinToString().ifEmpty { "unknown" }}). Tell the user; do not retry."
             "BLOCKED" -> "Plugin $label is not supported in Omega: ${r.error ?: "blocked"}. Do not retry."
+            "CONSENT" -> "Plugin $label needs the user's approval before it can be installed (${r.missing.joinToString("; ")}). Ask the user to open the plugin page and tap 允许并安装; never approve it yourself."
             "SKILLS" -> "Plugin $label only provides skills (already imported); it has no running tools."
             else -> "Plugin $label failed to start: ${r.error ?: r.state}. The user can see the log on the plugin page."
         }

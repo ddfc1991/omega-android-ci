@@ -792,6 +792,27 @@ object PRootKernel {
      * Falls back to [resolveHostPath] for paths outside `/var/minis/` or for the
      * shared subdirs (memory/skills/shared) which don't depend on sessionId.
      */
+    /**
+     * [omega 1.0.5] File tools (file_read / file_write / file_edit / read_image) resolve
+     * Linux paths against the real rootfs. Before this, a failed boot left the rootfs
+     * half-installed: writes landed in a directory the next boot attempt wiped, and
+     * /etc/os-release never existed. Boots (installs the rootfs) when needed; returns a
+     * user-facing Chinese error when the rootfs cannot be set up, null when it is ready.
+     * Per-session /var/minis/{workspace,…} paths never need the rootfs.
+     */
+    fun ensureRootfsForFiles(context: Context, linuxPath: String): String? {
+        if (linuxPath.startsWith("/var/minis/") && isPerSessionPath(linuxPath)) return null
+        if (::rootfsManager.isInitialized && rootfsManager.isInstalled) return null
+        val onMain = android.os.Looper.myLooper() == android.os.Looper.getMainLooper()
+        val err = if (onMain) null else runCatching { kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) { boot(context.applicationContext) } }.exceptionOrNull()
+        val rm = RootfsManager.getInstance(context.applicationContext)
+        if (rm.isInstalled) {
+            if (!::rootfsManager.isInitialized) rootfsManager = rm
+            return null
+        }
+        return "Error: " + (err?.message ?: "Linux 沙箱尚未就绪")
+    }
+
     fun resolveSessionHostPath(sessionId: String, linuxPath: String, context: Context): File? {
         if (!linuxPath.startsWith("/var/minis/")) return resolveHostPath(linuxPath)
         val rest = linuxPath.removePrefix("/var/minis/")

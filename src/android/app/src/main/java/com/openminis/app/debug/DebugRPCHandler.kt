@@ -222,6 +222,15 @@ class DebugRPCHandler(private val context: Context) {
             // SessionsOffloadHandler — parallels debug.modelUse.exec so test
             // harnesses can verify minis-sessions-cli (list / search /
             // messages, incl. --full) end-to-end without an in-shell prompt.
+            // [omega 1.0.5] CI smoke: run the agent's own tools (shell / file / browser).
+            "debug.tool.exec" -> {
+                if (!BuildConfig.DEV_TOOLS) throw RPCException(-32601, "Method not found: $method")
+                ToolSmokeDebugMethods.exec(context, params)
+            }
+            "debug.dsh.exec" -> {
+                if (!BuildConfig.DEV_TOOLS) throw RPCException(-32601, "Method not found: $method")
+                DshDebugMethods.exec(context, params)
+            }
             "debug.sessions.exec" -> {
                 if (!BuildConfig.DEV_TOOLS) {
                     throw RPCException(-32601, "Method not found: $method. Call 'rpc.discover' to list available methods.")

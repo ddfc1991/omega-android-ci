@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# OmegaBot emulator smoke test (1.0.4).
+# OmegaBot emulator smoke test (1.0.5).
 # Usage: smoke-omega.sh <apk> <outdir>
 #
 # Checks (any failure exits non-zero):
@@ -355,6 +355,55 @@ if [ "${SDK:-0}" -ge 31 ]; then
     else note "WARN helper process not seen after usb-start.sh"; fi
   else note "INFO usb-start.sh not written on this image; helper e2e skipped"; fi
 else note "INFO API $SDK < 31: built-in helper is Android 12+ only; e2e skipped"; fi
+
+# 9) [1.0.5] The agent's own tools on the device image, via the debug-only RPC (127.0.0.1:5321,
+#    adb forward): shell echo, file write → read (and again after a cold restart), browser
+#    navigate + find_elements. These are hard checks: shell / files / browser must work.
+adb forward tcp:5321 tcp:5321 >/dev/null 2>&1 || true
+rpc() { # rpc <method> <params-json> <timeout-s>
+  curl -s -m "${3:-200}" -X POST -H 'Content-Type: application/json' \
+    --data "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"$1\",\"params\":$2}" http://127.0.0.1:5321/ 2>/dev/null
+}
+jget() { python3 -c 'import json,sys
+try: d=json.loads(sys.stdin.read() or "{}")
+except Exception: print(""); sys.exit()
+r=d.get("result") if isinstance(d.get("result"),dict) else {}
+v=r.get(sys.argv[1]) if sys.argv[1] in r else (d.get("error") or {}).get("message","")
+print(json.dumps(v,ensure_ascii=False) if not isinstance(v,str) else v)' "$1"; }
+for k in $(seq 1 20); do rpc rpc.discover '{}' 10 | grep -q result && break; sleep 3; done
+R=$(rpc debug.tool.exec '{"tool":"shell_execute","args":{"command":"echo omega-shell-$((6*7)) && uname -m && cat /etc/alpine-release"}}' 240)
+echo "$R" > "$OUT/tool-shell.json"
+if echo "$R" | jget output | grep -q "omega-shell-42"; then note "PASS shell_execute echo ($(echo "$R" | jget output | tr '\n' ' ' | cut -c1-80))"
+else bad "shell_execute echo failed: $(echo "$R" | jget output | tr '\n' ' ' | cut -c1-300)"; fi
+TOKEN="omega-file-$RANDOM$RANDOM"
+R=$(rpc debug.tool.exec "{\"tool\":\"file_write\",\"args\":{\"path\":\"/root/ci-smoke/persist.txt\",\"content\":\"$TOKEN\",\"create_dirs\":true}}" 120); echo "$R" > "$OUT/tool-file-write.json"
+R2=$(rpc debug.tool.exec '{"tool":"file_read","args":{"path":"/root/ci-smoke/persist.txt"}}' 120); echo "$R2" > "$OUT/tool-file-read.json"
+if echo "$R2" | jget output | grep -q "$TOKEN"; then note "PASS file_write → file_read round trip"
+else bad "file round trip failed: write=$(echo "$R" | jget output | cut -c1-160) read=$(echo "$R2" | jget output | cut -c1-160)"; fi
+R=$(rpc debug.tool.exec '{"tool":"browser_use","args":{"action":"navigate","url":"https://example.com/"}}' 150); echo "$R" > "$OUT/tool-browser-nav.json"
+if echo "$R" | jget ok | grep -q true; then note "PASS browser navigate ($(echo "$R" | jget pageURL))"; else bad "browser navigate failed: $(echo "$R" | jget output | tr '\n' ' ' | cut -c1-300)"; fi
+R=$(rpc debug.tool.exec '{"tool":"browser_use","args":{"action":"find_elements","selector":"h1, a"}}' 120); echo "$R" > "$OUT/tool-browser-find.json"
+if echo "$R" | jget ok | grep -q true && echo "$R" | jget output | grep -qi "example domain\|more information\|learn more"; then note "PASS browser find_elements"
+else bad "browser find_elements failed: $(echo "$R" | jget output | tr '\n' ' ' | cut -c1-300)"; fi
+# persistence: cold restart, read the same file again
+adb shell am force-stop "$PKG"; sleep 2; launch; sleep 8
+for k in $(seq 1 20); do rpc rpc.discover '{}' 10 | grep -q result && break; sleep 3; done
+R2=$(rpc debug.tool.exec '{"tool":"file_read","args":{"path":"/root/ci-smoke/persist.txt"}}' 180); echo "$R2" > "$OUT/tool-file-reread.json"
+if echo "$R2" | jget output | grep -q "$TOKEN"; then note "PASS file persists across an app restart"
+else bad "file did not persist across restart: $(echo "$R2" | jget output | cut -c1-200)"; fi
+
+# 10) [1.0.5] Real DSH inside the app's sandbox (informational on the emulator: Node 24 + DSH
+#     under ARM translation is slow; the gating DSH check is the dsh-catalog job on arm64).
+if [ "${OMEGA_SMOKE_DSH:-1}" = "1" ]; then
+  R=$(rpc debug.dsh.exec '{"op":"setup"}' 1200); echo "$R" > "$OUT/dsh-setup.json"
+  if echo "$R" | jget ok | grep -q true; then
+    note "PASS DSH runtime on device: Node $(echo "$R" | jget node)"
+    R=$(rpc debug.dsh.exec '{"op":"add","spec":"@furongjun1999/dsh-memory"}' 1300); echo "$R" > "$OUT/dsh-add.json"
+    R=$(rpc debug.dsh.exec '{"op":"probe","timeout_ms":300000}' 340); echo "$R" > "$OUT/dsh-probe.json"
+    if echo "$R" | python3 -c 'import json,sys; r=json.load(sys.stdin).get("result",{}); sys.exit(0 if any(p.get("pkg")=="@furongjun1999/dsh-memory" and p.get("ok") for p in r.get("plugins",[])) else 1)' 2>/dev/null; then note "PASS DSH on device loaded @furongjun1999/dsh-memory"
+    else note "WARN DSH on device: probe did not show dsh-memory ACTIVE (see dsh-probe.json)"; fi
+  else note "WARN DSH runtime setup on the emulator did not finish: $(echo "$R" | jget error | cut -c1-200)"; fi
+fi
 
 alive || bad "app died during the smoke test"
 exit $fail

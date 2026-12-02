@@ -1,0 +1,305 @@
+// Omega DSH host — drives the REAL DeepSeek Harness (@deepseek-ai/dsh, MIT) installed in the
+// Omega Linux sandbox. Nothing here re-implements DSH: plugins are installed with DSH's own
+// plugin manager (`dsh plugin --profile omega add <spec>`), booted by DSH's own profile boot
+// (`runProfile`), and judged by DSH's own loader fibers and plugin manager.
+//
+//   node omega-dsh.mjs add <spec> [--consent] [--registry <url>]   install one plugin into the profile
+//   node omega-dsh.mjs remove <package>                           remove it from the profile
+//   node omega-dsh.mjs probe [--timeout <ms>]                     boot once, print status, exit
+//   node omega-dsh.mjs serve [--port <n>]                         boot the web profile and stay up
+//
+// Environment: OMEGA_DSH_ROOT (dir holding node_modules/@deepseek-ai/dsh), HOME (DSH home is
+// $HOME/.dsh), OMEGA_DSH_PROFILE (default "omega").
+// Output: one `OMEGA_DSH {json}` line per op (add / remove / probe). `serve` speaks NDJSON
+// JSON-RPC 2.0 on stdout (notifications `hello`, `status`, `web`; requests `ping`, `status`,
+// `tools.list`, `tools.execute`, `shutdown`);
+// everything else DSH prints is plain log text.
+import fs from 'node:fs'
+import path from 'node:path'
+import readline from 'node:readline'
+import { spawn } from 'node:child_process'
+import { pathToFileURL } from 'node:url'
+import { createRequire } from 'node:module'
+
+const ROOT = process.env.OMEGA_DSH_ROOT || path.dirname(new URL(import.meta.url).pathname)
+const PROFILE = process.env.OMEGA_DSH_PROFILE || 'omega'
+const DSH_PKG = path.join(ROOT, 'node_modules/@deepseek-ai/dsh')
+const DSH_BIN = path.join(DSH_PKG, 'lib/bin.js')
+const HOME = process.env.HOME || '/root'
+const PROFILE_DIR = path.join(process.env.DSH_HOME || path.join(HOME, '.dsh'), 'profiles', PROFILE)
+const STATE = ['PENDING', 'LOADING', 'ACTIVE', 'FAILED', 'DISPOSED', 'UNLOADING']
+
+const argv = process.argv.slice(2)
+const op = argv[0]
+const flag = (n, d = null) => { const i = argv.indexOf(n); return i >= 0 ? (argv[i + 1] ?? true) : d }
+const result = (o) => process.stdout.write('OMEGA_DSH ' + JSON.stringify(o) + '\n')
+const dshVersion = () => { try { return JSON.parse(fs.readFileSync(path.join(DSH_PKG, 'package.json'), 'utf8')).version } catch { return null } }
+
+function run(args, timeoutMs = 900_000) {
+  return new Promise((resolve) => {
+    const p = spawn(process.execPath, [DSH_BIN, ...args], { cwd: ROOT, env: process.env, stdio: ['ignore', 'pipe', 'pipe'] })
+    let out = ''
+    const take = (b) => { const s = b.toString(); out += s; for (const l of s.split('\n')) if (l.trim()) process.stderr.write('[dsh] ' + l + '\n') }
+    p.stdout.on('data', take); p.stderr.on('data', take)
+    const t = setTimeout(() => { out += `\n[omega] timeout after ${timeoutMs} ms`; p.kill('SIGKILL') }, timeoutMs)
+    p.on('close', (code) => { clearTimeout(t); resolve({ code, out }) })
+  })
+}
+
+function profileDeps() {
+  try { return JSON.parse(fs.readFileSync(path.join(PROFILE_DIR, 'package.json'), 'utf8')).dependencies ?? {} } catch { return {} }
+}
+
+async function ensureProfile() {
+  if (fs.existsSync(path.join(PROFILE_DIR, 'package.json'))) return null
+  const r = await run(['--profile', PROFILE, '--from-default-profile', 'web', '--dump-config'], 300_000)
+  return fs.existsSync(path.join(PROFILE_DIR, 'package.json')) ? null : `创建 DSH 配置 ${PROFILE} 失败：` + r.out.trim().split('\n').slice(-3).join(' ')
+}
+
+// ---- registry helpers (npm, via the registry DSH's pnpm uses) ----------------------------------
+const requireRoot = createRequire(path.join(ROOT, 'package.json'))
+function npmView(args, registry) {
+  return new Promise((resolve) => {
+    const npmCli = (() => { try { return requireRoot.resolve('npm/bin/npm-cli.js') } catch { return null } })()
+    const cmd = npmCli ? process.execPath : 'npm'
+    const p = spawn(cmd, [...(npmCli ? [npmCli] : []), 'view', ...args, '--json', `--registry=${registry}`], { cwd: ROOT, env: process.env, stdio: ['ignore', 'pipe', 'ignore'] })
+    let out = ''
+    p.stdout.on('data', (b) => { out += b })
+    const t = setTimeout(() => p.kill('SIGKILL'), 30_000)
+    p.on('close', (code) => { clearTimeout(t); try { resolve(code === 0 ? JSON.parse(out) : null) } catch { resolve(null) } })
+    p.on('error', () => { clearTimeout(t); resolve(null) })
+  })
+}
+function installedVersion(name) { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'node_modules', name, 'package.json'), 'utf8')).version } catch { return null } }
+/** Does a published version's DSH requirement (engines / @deepseek-ai peers) accept this runtime? */
+function acceptsRuntime(meta, semver) {
+  const reqs = { ...(meta?.peerDependencies ?? {}) }
+  for (const [k, v] of Object.entries(meta?.engines ?? {})) if (k === 'dsh' || k.startsWith('@deepseek-ai/')) reqs[k === 'dsh' ? '@deepseek-ai/dsh' : k] = v
+  for (const [name, range] of Object.entries(reqs)) {
+    if (!name.startsWith('@deepseek-ai/')) continue
+    const have = name === '@deepseek-ai/dsh' ? dshVersion() : installedVersion(name)
+    if (!have) continue
+    try { if (!semver.satisfies(have, range, { includePrerelease: true })) return false } catch { return false }
+  }
+  return true
+}
+/** Newest published version of [name] whose DSH requirement this runtime meets (DSH's own advice on a version rejection). */
+async function compatibleVersion(name, registry, exclude) {
+  let semver; try { semver = requireRoot('semver') } catch { return null }
+  const versions = await npmView([name, 'versions'], registry)
+  const list = (Array.isArray(versions) ? versions : versions ? [versions] : []).filter((v) => v !== exclude).sort(semver.rcompare).slice(0, 25)
+  for (const v of list) {
+    const meta = await npmView([`${name}@${v}`, 'peerDependencies', 'engines'], registry)
+    if (meta && acceptsRuntime(meta, semver)) return v
+  }
+  return null
+}
+
+// ---- consent: what DSH / pnpm refuse until the person agrees ------------------------------
+function consentNeeds(out) {
+  const needs = []
+  const ver = /allow-version (\S+) --dsh-version (\S+) --accept-risk/.exec(out)
+  if (ver) {
+    const req = /requirements (\{.*?\})\. /s.exec(out)?.[1]
+    needs.push({ kind: 'version', key: ver[1], dsh: ver[2], text: `${ver[1]} 声明的 DSH 版本要求与 Omega 内置的 DSH ${ver[2]} 不一致${req ? '（' + req.slice(0, 160) + '）' : ''}，可能不稳定` })
+  }
+  const ign = /Ignored build scripts:\s*([^\n]+)/.exec(out)
+  if (ign) for (const k of ign[1].split(',').map((s) => s.trim()).filter(Boolean)) needs.push({ kind: 'build', key: k, text: `依赖 ${k} 需要在安装时运行构建脚本` })
+  const git = /allowBuilds:\s*\n([\s\S]*?): true/.exec(out)
+  if (git) { const k = git[1].replace(/\s*\n\s*/g, '').trim(); needs.push({ kind: 'build', key: k, text: `GitHub 源码包 ${k.split('@http')[0]} 需要在安装时构建（运行其 prepare 脚本）` }) }
+  if (/blockExoticSubdeps is enabled/.test(out)) needs.push({ kind: 'exotic', key: 'blockExoticSubdeps', text: '插件依赖了来自 Git/网址的子依赖，需要放行' })
+  return needs
+}
+
+function applyConsent(needs) {
+  const ws = path.join(PROFILE_DIR, 'pnpm-workspace.yaml')
+  let t = fs.existsSync(ws) ? fs.readFileSync(ws, 'utf8') : 'packages:\n  - .\n'
+  for (const n of needs) {
+    if (n.kind === 'exotic' && !/blockExoticSubdeps/.test(t)) t += '\nblockExoticSubdeps: false\n'
+    if (n.kind === 'build') {
+      if (!/^allowBuilds:/m.test(t)) t += '\nallowBuilds:\n'
+      const line = `  ${JSON.stringify(n.key)}: true\n`
+      if (!t.includes(line)) t = t.replace(/^allowBuilds:\n/m, 'allowBuilds:\n' + line)
+    }
+  }
+  fs.writeFileSync(ws, t)
+}
+
+async function opAdd() {
+  const spec = argv[1]
+  if (!spec) return result({ op: 'add', ok: false, error: '缺少安装来源' })
+  const registry = flag('--registry', 'https://registry.npmmirror.com')
+  const consent = argv.includes('--consent')
+  const perr = await ensureProfile(); if (perr) return result({ op: 'add', ok: false, error: perr })
+  const before = profileDeps()
+  let r, needs = [], applied = [], notes = []
+  let target = spec
+  // A GitHub source that is also published to npm installs from npm: the published package is
+  // already built, so no git `prepare` (a full monorepo install) has to run on the phone.
+  const npmName = flag('--npm-name')
+  if (typeof npmName === 'string' && /^(github:|git\+|https?:\/\/github)/.test(spec)) {
+    const v = await npmView([npmName, 'version'], registry)
+    if (typeof v === 'string') { target = `${npmName}@${v}`; notes.push(`使用 npm 已发布的 ${target}`) }
+  }
+  for (let attempt = 0; attempt < 6; attempt++) {
+    r = await run(['plugin', '--profile', PROFILE, 'add', target, `--registry=${registry}`])
+    if (r.code === 0) break
+    // Version rejection on a registry package: install the newest version this runtime supports.
+    const rej = /installation rejected: Plugin (\S+)@(\S+) is incompatible/.exec(r.out)
+    if (rej && !notes.some((n) => n.startsWith('兼容版本'))) {
+      const v = await compatibleVersion(rej[1], registry, rej[2])
+      if (v) { target = `${rej[1]}@${v}`; notes.push(`兼容版本：${rej[1]}@${rej[2]} 要求更新的 DSH，改装 ${v}`); continue }
+    }
+    needs = consentNeeds(r.out)
+    if (!needs.length || !consent) break
+    for (const n of needs) {
+      if (n.kind === 'version') await run(['plugin', '--profile', PROFILE, 'allow-version', n.key, '--dsh-version', n.dsh, '--accept-risk'], 120_000)
+    }
+    applyConsent(needs); applied.push(...needs); needs = []
+  }
+  const after = profileDeps()
+  const added = Object.keys(after).filter((k) => !(k in before))
+  const pkg = added[0] ?? Object.keys(after).find((k) => spec === k || spec.startsWith(k + '@')) ?? null
+  if (r.code === 0) return result({ op: 'add', ok: true, pkg, spec: after[pkg] ?? target, applied, notes })
+  const tail = r.out.trim().split('\n').filter((l) => /ERR_|error|Error|rejected|failed|×|╰/.test(l)).slice(-4).join(' ').slice(0, 600)
+  result({ op: 'add', ok: false, pkg, consent: needs, applied, notes, error: tail || r.out.trim().split('\n').slice(-3).join(' ').slice(0, 600) })
+}
+
+async function opRemove() {
+  const pkg = argv[1]
+  const r = await run(['plugin', '--profile', PROFILE, 'remove', pkg])
+  result({ op: 'remove', ok: r.code === 0, pkg, error: r.code === 0 ? null : r.out.trim().split('\n').slice(-3).join(' ').slice(0, 400) })
+}
+
+// ---- boot + status --------------------------------------------------------------------------
+async function boot(port) {
+  const perr = await ensureProfile(); if (perr) throw new Error(perr)
+  const { runProfile } = await import(pathToFileURL(path.join(DSH_PKG, 'lib/profile-boot.js')).href)
+  let env
+  try { env = (await import(pathToFileURL(path.join(ROOT, 'node_modules/@deepseek-ai/dsh-app-boot/lib/index.js')).href)).loadLayeredEnv('dsh') } catch {}
+  const { ctx } = await runProfile({ environment: env, profile: PROFILE, patchFiles: [], args: ['--no-open', '--host', '127.0.0.1', '--port', String(port)] })
+  return ctx
+}
+
+async function status(ctx) {
+  let pm = null
+  for (let i = 0; i < 20 && !pm; i++) { try { pm = ctx.get('pluginManager') } catch {} ; if (!pm) await new Promise((r) => setTimeout(r, 500)) }
+  const fibers = new Map()
+  for (const e of ctx.loader?.entries?.() ?? []) {
+    fibers.set(e.id, {
+      id: e.id, name: e.options?.name ?? null,
+      state: e.fiber ? (STATE[e.fiber.state] ?? String(e.fiber.state)) : (e.options?.disabled ? 'DISABLED' : 'NONE'),
+      error: e.fiber?.error ? String(e.fiber.error?.message || e.fiber.error).slice(0, 400) : null,
+    })
+  }
+  const deps = profileDeps()
+  let bundles = []
+  try { const b = await pm?.listBundles(); bundles = (b?.bundles ?? b ?? []) } catch (e) { bundles = []; }
+  const plugins = bundles.filter((b) => b && b.name in deps).map((b) => {
+    const ids = (b.rows ?? []).map((r) => r.entryId).filter(Boolean)
+    const rows = [...fibers.values()].filter((f) => ids.some((id) => f.id === id || f.id.startsWith(id + '/') || f.id.startsWith(id + ':')))
+    const bad = rows.filter((f) => f.state !== 'ACTIVE' && f.state !== 'DISABLED')
+    const err = b.error ? (b.error.message ?? b.error.code ?? JSON.stringify(b.error)) : null
+    return {
+      pkg: b.name, enabled: !!b.enabled,
+      ok: !err && ids.length > 0 && rows.some((f) => f.state === 'ACTIVE') && bad.length === 0,
+      error: err ?? (ids.length === 0 ? '插件没有可加载的条目' : bad.map((f) => `${f.id}: ${f.state}${f.error ? ' ' + f.error : ''}`).join('; ') || null),
+      rows: rows.map((f) => ({ id: f.id, state: f.state, error: f.error })),
+    }
+  })
+  const tools = pluginTools(ctx)
+  for (const p of plugins) p.tools = tools.filter((t) => t.pkg === p.pkg).map((t) => t.name)
+  return { dsh: dshVersion(), node: process.versions.node, profile: PROFILE, plugins, fibers: fibers.size }
+}
+
+// ---- plugin-owned tools ---------------------------------------------------------------------
+// DSH's ToolsService does not record which package registered a tool, so `serve` wraps
+// register() before boot and attributes each call to the profile package on its call stack.
+const toolOwners = new Map() // tool name -> package
+async function hookToolOwners() {
+  try {
+    const m = await import(pathToFileURL(path.join(ROOT, 'node_modules/@deepseek-ai/dsh-tools/lib/index.js')).href)
+    const S = m.ToolsService ?? m.default
+    if (!S?.prototype?.register || S.prototype.register.__omega) return false
+    const orig = S.prototype.register
+    const wrapped = function (definition, options) {
+      try {
+        const deps = profileDeps()
+        const hits = [...String(new Error().stack).matchAll(/node_modules\/((?:@[^/]+\/)?[^/]+)\//g)].map((x) => x[1]).filter((n) => n in deps)
+        if (hits.length && definition?.name) toolOwners.set(definition.name, hits[hits.length - 1])
+      } catch {}
+      return orig.call(this, definition, options)
+    }
+    wrapped.__omega = true
+    S.prototype.register = wrapped
+    return true
+  } catch { return false }
+}
+function pluginTools(ctx) {
+  let defs = []
+  try { defs = ctx.tools?.definitions?.() ?? [] } catch {}
+  return defs.filter((d) => toolOwners.has(d.name)).map((d) => ({
+    name: d.name, pkg: toolOwners.get(d.name), description: String(d.description ?? '').slice(0, 2000),
+    parameters: d.parameters ?? d.inputSchema ?? null,
+  }))
+}
+async function execTool(ctx, p) {
+  const def = (() => { try { return ctx.tools?.get?.(p.name) } catch { return undefined } })()
+  if (!def || !toolOwners.has(p.name)) return { ok: false, output: `DSH 中没有插件工具 ${p.name}` }
+  const ac = new AbortController()
+  const timeoutMs = Math.min(Number(p.timeoutMs) || 60000, 600000)
+  const t = setTimeout(() => ac.abort(), timeoutMs)
+  const run = { name: p.name, args: p.args ?? {}, callId: p.callId ?? `omega-${Date.now()}`, signal: ac.signal, deferContext() {}, concludeTurn() {} }
+  try {
+    const v = await def.execute(p.args ?? {}, run)
+    let text
+    try { const r = def.output?.render?.(v); text = typeof r === 'string' ? r : (r?.text ?? JSON.stringify(r ?? v)) } catch { text = typeof v === 'string' ? v : JSON.stringify(v) }
+    text = String(text ?? '')
+    return { ok: true, output: text.slice(0, 65536), truncated: text.length > 65536 }
+  } catch (e) {
+    return { ok: false, timeout: ac.signal.aborted, output: (ac.signal.aborted ? '超时：' : '') + String(e?.message || e).slice(0, 2000) }
+  } finally { clearTimeout(t) }
+}
+
+async function opProbe() {
+  const t = setTimeout(() => { result({ op: 'probe', ok: false, error: '启动超时' }); process.exit(3) }, Number(flag('--timeout', 120000)))
+  await hookToolOwners()
+  let ctx
+  try { ctx = await boot(0) } catch (e) { clearTimeout(t); result({ op: 'probe', ok: false, error: 'DSH 启动失败：' + String(e?.message || e).slice(0, 600) }); process.exit(2) }
+  await new Promise((r) => setTimeout(r, 2500))
+  const s = await status(ctx)
+  clearTimeout(t)
+  result({ op: 'probe', ok: true, ...s })
+  setTimeout(() => process.exit(0), 100)
+}
+
+async function opServe() {
+  const out = (o) => { try { fs.writeSync(1, JSON.stringify(o) + '\n') } catch {} }
+  const notify = (method, params) => out({ jsonrpc: '2.0', method, params })
+  notify('hello', { dsh: dshVersion(), node: process.versions.node, profile: PROFILE })
+  const hooked = await hookToolOwners()
+  if (!hooked) process.stderr.write('[omega] 无法识别插件工具归属（dsh-tools 未找到）\n')
+  let ctx = null, last = null, bootErr = null
+  const ready = boot(Number(flag('--port', 0))).then(async (c) => {
+    ctx = c
+    await new Promise((r) => setTimeout(r, 2500))
+    last = { phase: 'loaded', ...(await status(ctx)) }
+    notify('status', last)
+  }).catch((e) => { bootErr = String(e?.stack || e); last = { phase: 'failed', error: 'DSH 启动失败：' + String(e?.message || e).slice(0, 600), plugins: [] }; notify('status', last) })
+  readline.createInterface({ input: process.stdin }).on('line', async (line) => {
+    let m; try { m = JSON.parse(line) } catch { return }
+    if (!m || m.id == null) return
+    const reply = (result) => out({ jsonrpc: '2.0', id: m.id, result })
+    if (m.method === 'ping') return reply({ pong: true })
+    if (m.method === 'status') { await ready; if (ctx) last = { phase: 'loaded', ...(await status(ctx)) }; return reply(last) }
+    if (m.method === 'tools.list') { await ready; return reply(ctx ? pluginTools(ctx) : []) }
+    if (m.method === 'tools.execute') { await ready; return reply(ctx ? await execTool(ctx, m.params ?? {}) : { ok: false, output: last?.error ?? 'DSH 未启动' }) }
+    if (m.method === 'shutdown') { reply(true); try { await Promise.race([ctx?.registry?.dispose?.(), new Promise((r) => setTimeout(r, 3000))]) } catch {} ; setTimeout(() => process.exit(0), 50); return }
+    out({ jsonrpc: '2.0', id: m.id, error: { code: -32601, message: 'unknown method ' + m.method } })
+  }).on('close', () => setTimeout(() => process.exit(0), 100))
+}
+
+const ops = { add: opAdd, remove: opRemove, probe: opProbe, serve: opServe }
+if (!ops[op]) { result({ ok: false, error: 'usage: omega-dsh.mjs add|remove|probe|serve' }); process.exit(2) }
+if (!fs.existsSync(DSH_BIN)) { result({ op, ok: false, error: `DSH 未安装（${DSH_BIN}）` }); process.exit(2) }
+await ops[op]()

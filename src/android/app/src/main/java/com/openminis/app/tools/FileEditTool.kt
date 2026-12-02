@@ -66,6 +66,7 @@ object FileEditTool {
             }
 
             // T123: per-session resolver — see FileWriteTool for rationale.
+            PRootKernel.ensureRootfsForFiles(context, path)?.let { return ToolExecutionResult(it, false, toolTitle = toolTitle) }
             val file = PRootKernel.resolveSessionHostPath(sessionId, path, context)
                 ?: return ToolExecutionResult("Error: Cannot resolve path: $path", false, toolTitle = toolTitle)
 

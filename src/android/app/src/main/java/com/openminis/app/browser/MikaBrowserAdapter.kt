@@ -120,9 +120,10 @@ class MikaBrowserAdapter(
             BrowserAction.LIST_TABS -> listTabs(port)
             BrowserAction.FIND_ELEMENTS -> findElements(port, input)
             BrowserAction.GET_BACKBONE -> getBackbone(port, input)
+            BrowserAction.FETCH -> fetch(port, input)
             else -> BrowserActionResult.error(
                 "Mika browser: action '${input.action.value}' is not wired in this bridge yet " +
-                    "(pending = set_user_agent, set_viewport, get_cookies, set_cookies, fetch, scroll_and_collect, wait_for_dom_stable)"
+                    "(pending = set_user_agent, set_viewport, get_cookies, set_cookies, scroll_and_collect, wait_for_dom_stable)"
             )
         }
 
@@ -296,6 +297,82 @@ class MikaBrowserAdapter(
         return BrowserActionResult(text = sb.toString().ifBlank { "(empty)" }, pageURL = snap.web?.url)
     }
 
+    // ---------- fetch (download into the session workspace) ----------
+
+    /**
+     * [omega 1.0.5] Download [BrowserActionInput.url] with the browser's own cookies
+     * (CookieManager) and user agent, the current page as Referer. The bytes go back as
+     * fetchedFileData; the browser_use caller persists them to /var/minis/browser/<name>
+     * (the session's workspace bind mount) and appends a minis_url. Capped at [MAX_FETCH].
+     */
+    private suspend fun fetch(port: WebPort, input: BrowserActionInput): BrowserActionResult {
+        val raw = input.url?.trim().orEmpty()
+        if (raw.isEmpty()) return BrowserActionResult.error("fetch needs a url")
+        val pageUrl = runCatching { port.tabs().firstOrNull { it.current }?.url }.getOrNull()
+        val target = runCatching {
+            if (pageUrl != null && !raw.contains("://")) java.net.URL(java.net.URL(pageUrl), raw) else java.net.URL(raw)
+        }.getOrElse { return BrowserActionResult.error("fetch: bad url $raw") }
+        if (target.protocol != "http" && target.protocol != "https") return BrowserActionResult.error("fetch only supports http(s) urls")
+        val ua = withContext(Dispatchers.Main) { runCatching { android.webkit.WebSettings.getDefaultUserAgent(appContext) }.getOrNull() }
+        return withContext(Dispatchers.IO) {
+            var url = target
+            var hops = 0
+            while (true) {
+                val c = url.openConnection() as java.net.HttpURLConnection
+                try {
+                    c.instanceFollowRedirects = false
+                    c.connectTimeout = 15_000
+                    c.readTimeout = 30_000
+                    ua?.let { c.setRequestProperty("User-Agent", it) }
+                    pageUrl?.takeIf { it.startsWith("http") }?.let { c.setRequestProperty("Referer", it) }
+                    runCatching { android.webkit.CookieManager.getInstance().getCookie(url.toString()) }.getOrNull()
+                        ?.takeIf { it.isNotBlank() }?.let { c.setRequestProperty("Cookie", it) }
+                    val code = c.responseCode
+                    if (code in 300..399 && hops < 8) {
+                        val loc = c.getHeaderField("Location") ?: return@withContext BrowserActionResult.error("fetch: HTTP $code without Location")
+                        url = java.net.URL(url, loc); hops++; continue
+                    }
+                    if (code !in 200..299) return@withContext BrowserActionResult.error("fetch failed: HTTP $code for $url")
+                    val len = c.contentLengthLong
+                    if (len > MAX_FETCH) return@withContext BrowserActionResult.error("fetch: file is ${len / 1024 / 1024} MB, limit ${MAX_FETCH / 1024 / 1024} MB")
+                    val buf = ByteArrayOutputStream()
+                    c.inputStream.use { ins ->
+                        val b = ByteArray(64 * 1024)
+                        while (true) {
+                            val n = ins.read(b); if (n < 0) break
+                            buf.write(b, 0, n)
+                            if (buf.size() > MAX_FETCH) return@withContext BrowserActionResult.error("fetch: body exceeds ${MAX_FETCH / 1024 / 1024} MB")
+                        }
+                    }
+                    val bytes = buf.toByteArray()
+                    val mime = c.contentType?.substringBefore(';')?.trim().orEmpty()
+                    val name = fetchFileName(c.getHeaderField("Content-Disposition"), url, mime)
+                    val text = "Fetched $url\n  Status: $code\n  Content-Type: ${mime.ifBlank { "unknown" }}\n  Size: ${bytes.size} bytes\n  Saved: /var/minis/browser/$name"
+                    return@withContext BrowserActionResult(text = text, pageURL = pageUrl, fetchedFileData = bytes, fetchedFileName = name)
+                } catch (e: java.io.IOException) {
+                    return@withContext BrowserActionResult.error("fetch failed: ${e.javaClass.simpleName}: ${e.message}")
+                } finally { c.disconnect() }
+            }
+            @Suppress("UNREACHABLE_CODE") BrowserActionResult.error("fetch: unreachable")
+        }
+    }
+
+    private fun fetchFileName(disposition: String?, url: java.net.URL, mime: String): String {
+        val fromHeader = disposition?.let { d ->
+            Regex("filename\\*=(?:UTF-8'')?([^;]+)", RegexOption.IGNORE_CASE).find(d)?.groupValues?.get(1)?.let { runCatching { java.net.URLDecoder.decode(it.trim('"'), "UTF-8") }.getOrNull() }
+                ?: Regex("filename=\"?([^\";]+)\"?", RegexOption.IGNORE_CASE).find(d)?.groupValues?.get(1)
+        }
+        val fromPath = url.path.substringAfterLast('/').takeIf { it.isNotBlank() }?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrDefault(it) }
+        var name = (fromHeader ?: fromPath ?: "fetch_${System.currentTimeMillis()}")
+            .replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001f]"), "_").trim().trimStart('.').take(120)
+        if (name.isBlank()) name = "fetch_${System.currentTimeMillis()}"
+        if (!name.contains('.')) {
+            val ext = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(mime)
+            if (!ext.isNullOrBlank()) name = "$name.$ext"
+        }
+        return name
+    }
+
     // ---------- helpers ----------
 
     private fun resultOf(r: ActionResult, label: String): BrowserActionResult = when (r) {
@@ -312,5 +389,6 @@ class MikaBrowserAdapter(
 
     private companion object {
         const val MAX_TEXT = 20_000
+        const val MAX_FETCH = 50L * 1024 * 1024
     }
 }

@@ -15,7 +15,7 @@ import java.util.concurrent.atomic.AtomicLong
 /**
  * [fork/mibot-v5b4] One DSH host process (Node inside the PRoot sandbox) and its
  * NDJSON JSON-RPC 2.0 channel on stdin/stdout. The JS side is
- * assets/mibot/dsh-host/host.mjs. stderr and any stdout line that is not a JSON
+ * assets/omega/dsh/omega-dsh.mjs (`serve`). stderr and any stdout line that is not a JSON
  * object go to [onLog] as plain text.
  *
  * Kotlin → host: request(method, params) → result (JSONObject/JSONArray/primitive) or throws.

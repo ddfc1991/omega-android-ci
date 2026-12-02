@@ -52,6 +52,7 @@ object ReadImageTool {
                 "/var/minis/" + java.net.URLDecoder.decode(rawPath.removePrefix("minis://"), "UTF-8")
             } else rawPath
 
+            if (context != null) PRootKernel.ensureRootfsForFiles(context, path)?.let { return ToolExecutionResult(it, false, toolTitle = toolTitle) }
             val file = (
                 if (sessionId != null && context != null) {
                     PRootKernel.resolveSessionHostPath(sessionId, path, context)

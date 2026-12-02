@@ -18,20 +18,7 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
-/**
- * [fork/mibot-v5b4] DSH plugin host — stage 1 (see notes/dsh-host-design.md §8).
- *
- *  - Node 22 from Alpine (`apk add nodejs`) in the existing PRoot sandbox, installed on first use.
- *  - Host kit (assets/mibot/dsh-host: real @deepseek-ai/cordis + Mibot services) copied to
- *    /root/.mibot/dsh/kit; each plugin is staged as a DSH-style profile
- *    /root/.mibot/dsh/p/<id>/node_modules/<package>.
- *  - One Node process per plugin, JSON-RPC over stdio ([DshHostBridge]).
- *  - Services: logger, locale, config, commands (stage 1), tools (D1; mirrored into
- *    [DshToolRegistry] for the agent, D2). Anything else a plugin injects is
- *    reported as missing → 「待支持：<services>」.
- *  - Skill-only plugins (rows mounting @deepseek-ai/dsh-skill-filesystem) are imported as Mibot skills.
- *  - Block list ([DshPolicy]) → 「不支持」.
- */
+/** DSH plugins Omega refuses to run (see [DshHostManager] for how the rest run on the real DSH). */
 object DshPolicy {
     /** Reason this plugin must not run in Mibot, or null. Pure (unit-testable). */
     fun blockReason(fullName: String, pkgText: String?, patchText: String?): String? {
@@ -102,7 +89,7 @@ object DshPatch {
 
 /** What the host reported for a plugin (persisted on the store record). */
 data class HostResult(
-    /** RUNNING | SKILLS | PENDING | FAILED | BLOCKED */
+    /** RUNNING | SKILLS | CONSENT (waiting for 主人's approval; [missing] = what to approve) | FAILED | BLOCKED | STOPPED */
     val state: String,
     val missing: List<String>,
     val requested: List<String>,
@@ -110,15 +97,17 @@ data class HostResult(
     val skills: List<String>,
     val node: String?,
     val at: Long,
+    /** npm package name of the plugin inside Omega's DSH profile (null before the first install). */
+    val pkg: String? = null,
 ) {
     fun toJson(): JSONObject = JSONObject().put("state", state).put("missing", JSONArray(missing)).put("requested", JSONArray(requested))
-        .put("error", error ?: "").put("skills", JSONArray(skills)).put("node", node ?: "").put("at", at)
+        .put("error", error ?: "").put("skills", JSONArray(skills)).put("node", node ?: "").put("at", at).put("pkg", pkg ?: "")
 
     companion object {
         fun from(j: JSONObject?): HostResult? = j?.let {
             fun arr(k: String) = it.optJSONArray(k)?.let { a -> List(a.length()) { i -> a.optString(i) } } ?: emptyList()
             HostResult(it.optString("state"), arr("missing"), arr("requested"), it.optString("error").ifBlank { null }, arr("skills"),
-                it.optString("node").ifBlank { null }, it.optLong("at"))
+                it.optString("node").ifBlank { null }, it.optLong("at"), it.optString("pkg").ifBlank { null })
         }
     }
 }
@@ -127,6 +116,9 @@ data class HostResult(
 object DshMobileCatalog {
     private val state = MutableStateFlow<Set<String>>(emptySet())
     val entries: StateFlow<Set<String>> get() = state
+    /** "owner/name" (lowercase) → (DSH install spec, npm package or null), from plugins[].install / .npm. */
+    @Volatile var specs: Map<String, Pair<String, String?>> = emptyMap()
+        private set
     @Volatile private var loading = false
 
     fun contains(fullName: String) = fullName.lowercase() in state.value
@@ -144,7 +136,7 @@ object DshMobileCatalog {
             ).firstNotNullOfOrNull { u -> runCatching { get(u) }.getOrNull()?.takeIf { it.trimStart().startsWith("{") } }
                 ?.also { runCatching { f.writeText(it) } }
             ?: f.takeIf { it.exists() }?.readText()
-            if (text != null) state.value = parse(text)
+            if (text != null) { specs = parseSpecs(text); state.value = parse(text) }
         } finally { loading = false }
     }
 
@@ -159,6 +151,17 @@ object DshMobileCatalog {
         }.toSet()
     }.getOrDefault(emptySet())
 
+    /** plugins[].install ("dsh plugin --profile web add <spec>") → spec. Pure. */
+    fun parseSpecs(text: String): Map<String, Pair<String, String?>> = runCatching {
+        val a = JSONObject(text).optJSONArray("plugins") ?: JSONArray()
+        (0 until a.length()).mapNotNull { i ->
+            val o = a.optJSONObject(i) ?: return@mapNotNull null
+            val key = "${o.optString("owner")}/${o.optString("name")}".lowercase()
+            val spec = o.optString("install").substringAfter(" add ", "").trim().ifBlank { return@mapNotNull null }
+            key to (spec to o.optString("npm").ifBlank { null })
+        }.toMap()
+    }.getOrDefault(emptyMap())
+
     private fun get(u: String): String {
         val c = (URL(u).openConnection() as HttpURLConnection).apply {
             connectTimeout = 8_000; readTimeout = 15_000; instanceFollowRedirects = true
@@ -171,28 +174,54 @@ object DshMobileCatalog {
     }
 }
 
+/**
+ * [omega 1.0.5] DSH plugin host on the REAL DeepSeek Harness (@deepseek-ai/dsh, MIT).
+ *
+ *  - Runtime: assets/omega/dsh/{setup.sh,omega-dsh.mjs} are copied to [RT_IN] in the Alpine 3.23
+ *    sandbox; setup.sh installs Alpine's Node 24 + npm + git and @deepseek-ai/dsh [DSH_VERSION].
+ *  - Plugins are installed with DSH's own plugin manager into one profile ([PROFILE]):
+ *    `omega-dsh.mjs add <spec>`. Build scripts / version exemptions are never applied silently:
+ *    the first attempt runs without `--consent`; what DSH refuses comes back as state CONSENT
+ *    and the plugin page asks 主人, whose 「允许并安装」 re-runs the add with `--consent`.
+ *  - One `omega-dsh.mjs serve` process boots the profile (DSH's own runProfile) and serves the
+ *    DSH web UI on 127.0.0.1:[PORT]; its `status` reports each plugin's loader fibers and the
+ *    tools each plugin registered, which are mirrored into [DshToolRegistry] for the agent.
+ *  - 停止 removes the plugin from the DSH profile (its files stay installed in Omega);
+ *    启动 adds it again.
+ */
 object DshHostManager {
     private const val TAG = "DshHost"
-    private const val KIT_ASSET = "mibot/dsh-host"
-    private const val KIT_IN = "/root/.mibot/dsh/kit"
-    private const val MIN_NODE = 22
+    const val DSH_VERSION = "0.2.2-rc.5"
+    const val PROFILE = "omega"
+    const val PORT = 18790
+    private const val RT_ASSET = "omega/dsh"
+    const val RT_IN = "/root/.omega/dsh"
+    private const val REGISTRY = "https://registry.npmmirror.com"
+    /** Log key for the shared DSH process. */
+    const val SERVER_LOG = "DSH"
 
-    /** Live state of one plugin's host (UI). */
     data class Live(
-        /** 未启动 | 准备中 | 运行中 | 待支持 | 失败 | 不支持 */
         val phase: Phase,
         val progress: String? = null,
         val commands: List<String> = emptyList(),
+        /** What 主人 has to approve before the install can continue (phase CONSENT). */
+        val consent: List<String> = emptyList(),
     )
-    enum class Phase { IDLE, PREPARING, RUNNING, PENDING, FAILED, BLOCKED }
+    enum class Phase { IDLE, PREPARING, CONSENT, RUNNING, PENDING, FAILED, BLOCKED }
 
     private val _live = MutableStateFlow<Map<String, Live>>(emptyMap())
     val live: StateFlow<Map<String, Live>> get() = _live
     private val _logs = MutableStateFlow<Map<String, List<String>>>(emptyMap())
     val logs: StateFlow<Map<String, List<String>>> get() = _logs
-    private val bridges = java.util.concurrent.ConcurrentHashMap<String, DshHostBridge>()
-    private val nodeLock = Mutex()
-    @Volatile private var nodeVersion: String? = null
+    private val _webUrl = MutableStateFlow<String?>(null)
+    /** DSH web UI address (with its access token) while the DSH process runs. */
+    val webUrl: StateFlow<String?> get() = _webUrl
+
+    @Volatile private var server: DshHostBridge? = null
+    @Volatile private var runtimeVersion: String? = null
+    private val runtimeLock = Mutex()
+    private val serverLock = Mutex()
+    private val opLock = Mutex()
 
     private fun setLive(fullName: String, l: Live) { _live.value = _live.value + (fullName to l) }
 
@@ -205,7 +234,7 @@ object DshHostManager {
 
     fun logLines(ctx: Context, fullName: String): List<String> = _logs.value[fullName] ?: loadLog(ctx, fullName)
 
-    private fun logFile(ctx: Context, fullName: String) = File(PluginStore.storeDir(ctx), fullName.replace('/', '_').lowercase() + ".host.log")
+    private fun logFile(ctx: Context, fullName: String) = File(PluginStore.storeDir(ctx), fullName.replace('/', '_').replace('#', '_').lowercase() + ".host.log")
     private fun loadLog(ctx: Context, fullName: String): List<String> = runCatching {
         val f = logFile(ctx, fullName)
         if (f.length() > 256_000) { val keep = f.readLines().takeLast(400); f.writeText(keep.joinToString("\n", postfix = "\n")); keep }
@@ -214,7 +243,7 @@ object DshHostManager {
 
     fun clearLog(ctx: Context, fullName: String) { _logs.value = _logs.value + (fullName to emptyList()); runCatching { logFile(ctx, fullName).delete() } }
 
-    fun isRunning(fullName: String) = bridges[fullName]?.isAlive == true
+    fun isRunning(fullName: String) = server?.isAlive == true && _live.value[fullName]?.phase == Phase.RUNNING
 
     // ------------------------------------------------------------ static facts of an installed plugin
 
@@ -231,37 +260,45 @@ object DshHostManager {
 
     fun isDshPlugin(p: InstalledPlugin): Boolean = readLocal(p).pkg?.has("dsh") == true
 
+    /**
+     * DSH install spec for a plugin: the mobile catalog's own `install` line when listed, else the
+     * GitHub source (`owner/repo#sub/dir` → `github:owner/repo#path:/sub/dir`). Pure apart from the catalog cache.
+     */
+    fun specFor(fullName: String): Pair<String, String?> {
+        DshMobileCatalog.specs[fullName.lowercase()]?.let { return it }
+        val repo = fullName.substringBefore('#')
+        val sub = fullName.substringAfter('#', "").trim('/')
+        return (if (sub.isEmpty()) "github:$repo" else "github:$repo#path:/$sub") to null
+    }
+
     // ------------------------------------------------------------ start / stop
 
     /** Host work outlives the plugin page (leaving the page must not cancel a start). */
     private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
 
-    fun launchStart(ctx: Context, fullName: String, restart: Boolean = false) {
+    /** [consent] = 主人 tapped 「允许并安装」 for what the last attempt listed. */
+    fun launchStart(ctx: Context, fullName: String, restart: Boolean = false, consent: Boolean = false) {
         if (_live.value[fullName]?.phase == Phase.PREPARING) return
         setLive(fullName, Live(Phase.PREPARING, "准备中…"))
         val app = ctx.applicationContext
-        scope.launch {
-            if (restart) stop(app, fullName)
-            start(app, fullName)
-        }
+        scope.launch { start(app, fullName, consent = consent, reboot = restart) }
     }
 
     fun launchStop(ctx: Context, fullName: String) { val app = ctx.applicationContext; scope.launch { stop(app, fullName) } }
 
     /** Never throws. */
-    suspend fun start(ctx: Context, fullName: String): HostResult? = try {
-        startInner(ctx, fullName).also { if (it == null) setLive(fullName, Live(Phase.IDLE)) }
+    suspend fun start(ctx: Context, fullName: String, consent: Boolean = false, reboot: Boolean = false): HostResult? = try {
+        opLock.withLock { startInner(ctx, fullName, consent, reboot) }.also { if (it == null) setLive(fullName, Live(Phase.IDLE)) }
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
     } catch (e: Throwable) {
         Log.w(TAG, "start $fullName", e)
-        runCatching { bridges.remove(fullName)?.stop() }
         fail(ctx, fullName, "宿主异常：${e.javaClass.simpleName}: ${e.message}")
     }
 
-    private suspend fun startInner(ctx: Context, fullName: String): HostResult? = withContext(Dispatchers.IO) {
+    private suspend fun startInner(ctx: Context, fullName: String, consent: Boolean, reboot: Boolean): HostResult? = withContext(Dispatchers.IO) {
         val p = PluginStore.get(ctx, fullName) ?: return@withContext null
-        if (isRunning(fullName)) return@withContext p.host
+        if (isRunning(fullName) && !reboot) return@withContext p.host
         val local = readLocal(p)
         DshPolicy.blockReason(fullName, local.pkgText, local.patchText)?.let { why ->
             log(ctx, fullName, "不支持：$why")
@@ -269,186 +306,120 @@ object DshHostManager {
         }
         val pkg = local.pkg
             ?: return@withContext finish(ctx, fullName, HostResult("FAILED", emptyList(), emptyList(), "缺少 package.json（不是 DSH 插件）", emptyList(), null, now()))
-        val pkgName = pkg.optString("name").ifBlank { null }
-            ?: return@withContext finish(ctx, fullName, HostResult("FAILED", emptyList(), emptyList(), "package.json 没有 name", emptyList(), null, now()))
         if (pkg.optJSONObject("dsh") == null)
             return@withContext finish(ctx, fullName, HostResult("FAILED", emptyList(), emptyList(), "package.json 没有 dsh 清单，不是 DSH 插件", emptyList(), null, now()))
 
         fun prog(s: String) { setLive(fullName, Live(Phase.PREPARING, s)); log(ctx, fullName, s) }
-        prog("检查 Linux 沙箱 …")
-        val rf = RootfsManager.getInstance(ctx)
-        if (!rf.isInstalled) return@withContext fail(ctx, fullName, "Linux 沙箱未初始化：请先在「设置 → 沙箱」完成初始化")
-        if (!PRootKernel.isBooted) runCatching { PRootKernel.boot(ctx) }.onFailure { return@withContext fail(ctx, fullName, "沙箱启动失败：${it.message}") }
+        val node = ensureRuntime(ctx) { prog(it) } ?: return@withContext fail(ctx, fullName, runtimeError ?: "DSH 运行环境安装失败")
 
-        val node = ensureNode(ctx) { prog(it) } ?: return@withContext fail(ctx, fullName, nodeError ?: "Node 22 安装失败")
-        prog("准备宿主套件 …")
-        runCatching { installKit(ctx, rf) }.onFailure { return@withContext fail(ctx, fullName, "宿主套件安装失败：${it.message}") }
-
-        val profileIn = "/root/.mibot/dsh/p/${p.id}"
-        val profile = File(rf.rootfsDir, profileIn.removePrefix("/"))
-        prog("同步插件到 $profileIn …")
-        runCatching {
-            val dest = File(profile, "node_modules/$pkgName")
-            dest.deleteRecursively(); dest.parentFile?.mkdirs()
-            File(p.dir).copyRecursively(dest, overwrite = true)
-            File(profile, ".data").mkdirs()
-            File(profile, "host.json").writeText(JSONObject().put("id", p.id).put("pkg", pkgName).put("profile", profileIn)
-                .put("dataDir", "$profileIn/.data").put("locale", appLocale(ctx)).toString())
-        }.onFailure { return@withContext fail(ctx, fullName, "同步失败：${it.message}") }
-
-        // Runtime deps for code plugins only (skill-only plugins need none). Never run install scripts.
-        val deps = pkg.optJSONObject("dependencies")?.keys()?.asSequence()?.filterNot { it.startsWith("@deepseek-ai/") }?.toList().orEmpty()
-        if (local.patch?.skillOnly != true && deps.isNotEmpty()) {
-            prog("安装依赖（npm --ignore-scripts，${deps.size} 个）…")
-            val reg = "https://registry.npmmirror.com/"
-            val r = ShellExecutor.execute(ctx, "cd ${shq("$profileIn/node_modules/$pkgName")} && (command -v npm >/dev/null || apk add --no-cache npm >/dev/null 2>&1) && " +
-                "npm install --omit=dev --omit=peer --ignore-scripts --no-audit --no-fund --registry=$reg 2>&1 | tail -n 6", 420_000) { log(ctx, fullName, "npm: $it") }
-            if (r.exitCode != 0) log(ctx, fullName, "依赖安装退出码 ${r.exitCode}（继续尝试加载）")
+        // Install into the DSH profile with DSH's own plugin manager (unless already there).
+        var dshPkg = p.host?.pkg?.takeIf { it in profileDeps(ctx) }
+        if (dshPkg == null) {
+            DshMobileCatalog.ensure(ctx)
+            val (spec, catalogNpm) = specFor(fullName)
+            val npmName = catalogNpm ?: pkg.optString("name").takeIf { it.isNotBlank() && !pkg.optBoolean("private") }
+            prog("用 DSH 插件管理器安装 $spec …")
+            val args = mutableListOf("add", spec, "--registry", REGISTRY)
+            if (npmName != null && spec.startsWith("github:")) args += listOf("--npm-name", npmName)
+            if (consent) args += "--consent"
+            val r = dshOp(ctx, fullName, args, 1_200_000)
+            r.optJSONArray("notes").strings().forEach { log(ctx, fullName, it) }
+            r.optJSONArray("applied")?.let { a -> for (i in 0 until a.length()) log(ctx, fullName, "已按 主人 的授权放行：" + a.optJSONObject(i)?.optString("text")) }
+            if (!r.optBoolean("ok")) {
+                val needs = r.optJSONArray("consent")?.let { a -> List(a.length()) { a.optJSONObject(it)?.optString("text").orEmpty() } }?.filter { it.isNotBlank() }.orEmpty()
+                if (needs.isNotEmpty() && !consent) {
+                    log(ctx, fullName, "需要 主人 授权：" + needs.joinToString("；"))
+                    val h = HostResult("CONSENT", needs, emptyList(), "安装需要授权", emptyList(), node, now())
+                    PluginStore.update(ctx, fullName) { it.copy(host = h, status = PluginStatus.IDLE, note = null) }
+                    setLive(fullName, Live(Phase.CONSENT, consent = needs))
+                    return@withContext h
+                }
+                return@withContext fail(ctx, fullName, "DSH 安装失败：" + (r.optString("error").ifBlank { "未知错误（见日志）" }))
+            }
+            dshPkg = r.optString("pkg").ifBlank { null } ?: return@withContext fail(ctx, fullName, "DSH 安装完成但没有找到插件包名")
+            log(ctx, fullName, "已装入 DSH 配置 $PROFILE：$dshPkg（${r.optString("spec")}）")
+            PluginStore.update(ctx, fullName) { it.copy(host = (it.host ?: HostResult("STOPPED", emptyList(), emptyList(), null, emptyList(), node, now())).copy(pkg = dshPkg)) }
         }
 
-        prog("启动 Node $node 宿主 …")
-        val statusLatch = kotlinx.coroutines.CompletableDeferred<JSONObject>()
-        val cmd = "cd ${shq(profileIn)} && export HOME=${shq("$profileIn/.data/home")} NODE_PATH=$KIT_IN/node_modules LANG=C.UTF-8 && mkdir -p \"\$HOME\" && " +
-            "exec node --import $KIT_IN/bootstrap.mjs $KIT_IN/host.mjs ${shq("$profileIn/host.json")}"
-        val bridge = runCatching {
-            DshHostBridge.spawn(ctx, cmd,
-                onNotify = { m, params ->
-                    when (m) {
-                        "log" -> log(ctx, fullName, "[${params?.optString("level")}] ${params?.optString("name")}: ${params?.optString("text")}")
-                        "hello" -> log(ctx, fullName, "宿主就绪：Node ${params?.optString("node")} · cordis ${params?.optString("cordis")}")
-                        "status" -> if (params != null) {
-                            if (params.optString("phase") != "starting") statusLatch.complete(params)
-                            val cmds = params.optJSONArray("commands")?.let { a -> List(a.length()) { a.optString(it) } } ?: emptyList()
-                            _live.value[fullName]?.let { if (it.phase == Phase.RUNNING) setLive(fullName, it.copy(commands = cmds)) }
-                            // D2: keep the agent-tool mirror's command list in step (descriptions kept by name).
-                            if (bridges.containsKey(fullName) && params.optString("phase") == "loaded") {
-                                val known = DshToolRegistry.commandsOf(fullName).associateBy { it.name }
-                                DshToolRegistry.updateCommands(fullName, cmds.filter { it.isNotBlank() }.map { known[it] ?: DshCommandSpec(it) })
-                            }
-                            Unit
-                        } else Unit
-                        // D2: the plugin's tool set changed (register / dispose / restrict).
-                        "tools/change" -> DshToolRegistry.updateTools(fullName, DshToolSpec.listFrom(params?.optJSONArray("tools")))
-                        else -> Unit
-                    }
-                },
-                onLog = { log(ctx, fullName, it) },
-                onExit = { code ->
-                    bridges.remove(fullName)
-                    DshToolRegistry.clear(fullName)
-                    log(ctx, fullName, "宿主进程退出（$code）")
-                    statusLatch.completeExceptionally(IllegalStateException("宿主进程退出（$code）"))
-                    val cur = _live.value[fullName]
-                    if (cur?.phase == Phase.RUNNING) setLive(fullName, Live(if (code == 0) Phase.IDLE else Phase.FAILED))
-                })
-        }.getOrElse { return@withContext fail(ctx, fullName, "无法启动宿主：${it.message}") }
-        bridges[fullName] = bridge
-
-        val st = runCatching { kotlinx.coroutines.withTimeout(90_000) { statusLatch.await() } }.getOrElse {
-            bridge.stop(); bridges.remove(fullName)
-            return@withContext fail(ctx, fullName, "宿主未返回状态：${it.message}")
+        prog("启动 DSH（Node $node）并加载插件 …")
+        val st = restartServer(ctx) ?: return@withContext fail(ctx, fullName, serverError ?: "DSH 没有返回状态")
+        val mine = st.optJSONArray("plugins").objects().firstOrNull { it.optString("pkg") == dshPkg }
+        if (st.optString("phase") == "failed") return@withContext fail(ctx, fullName, st.optString("error").ifBlank { "DSH 启动失败" })
+        if (mine == null) return@withContext fail(ctx, fullName, "DSH 插件管理器没有列出 $dshPkg")
+        val tools = mine.optJSONArray("tools").strings()
+        if (!mine.optBoolean("ok")) {
+            DshToolRegistry.clear(fullName)
+            return@withContext finish(ctx, fullName, HostResult("FAILED", emptyList(), tools, mine.optString("error").ifBlank { "加载失败（见日志）" }, emptyList(), node, now(), dshPkg))
         }
-        val missing = (st.optJSONArray("missing").strings() + st.optJSONArray("missingPackages").strings()).distinct()
-        val requested = st.optJSONArray("requested").strings()
-        val state = st.optString("state")
-        val error = st.optString("error").ifBlank { null }
-        log(ctx, fullName, "宿主报告：$state" + (if (missing.isNotEmpty()) " · 缺少 ${missing.joinToString()}" else ""))
-
-        // Skills → Mibot skill repository.
+        // Skill-only plugins: DSH mounts them itself; they are also imported as Omega skills.
         val imported = mutableListOf<String>()
-        st.optJSONArray("skills")?.let { a ->
-            for (i in 0 until a.length()) a.optJSONObject(i)?.optJSONArray("entries").strings().forEach { inPath ->
-                val hostDir = File(rf.rootfsDir, inPath.removePrefix("/"))
-                importSkill(ctx, p, hostDir)?.let { imported += it }
-            }
+        if (local.patch?.skillOnly == true) {
+            File(p.dir).walkTopDown().maxDepth(5).onEnter { it.name != "node_modules" && !it.name.startsWith(".") }
+                .filter { it.isFile && it.name == "SKILL.md" }.forEach { md -> importSkill(ctx, p, md.parentFile!!)?.let { imported += it } }
+            if (imported.isNotEmpty()) log(ctx, fullName, "已导入技能：${imported.joinToString()}")
         }
-        if (imported.isNotEmpty()) log(ctx, fullName, "已导入技能：${imported.joinToString()}")
-
-        val result = when (state) {
-            "SKILLS" -> {
-                bridge.stop(); bridges.remove(fullName) // nothing left to run once skills are imported
-                if (imported.isEmpty()) HostResult("FAILED", emptyList(), requested, "没有可导入的 SKILL.md", emptyList(), node, now())
-                else HostResult("SKILLS", emptyList(), requested, null, imported, node, now())
-            }
-            "ACTIVE" -> HostResult("RUNNING", emptyList(), requested, null, imported, node, now())
-            "PENDING" -> { bridge.stop(); bridges.remove(fullName); HostResult("PENDING", missing, requested, error, imported, node, now()) }
-            "BLOCKED" -> { bridge.stop(); bridges.remove(fullName); HostResult("BLOCKED", emptyList(), requested, error, emptyList(), node, now()) }
-            else -> { bridge.stop(); bridges.remove(fullName); HostResult("FAILED", missing, requested, error ?: "加载失败（见日志）", imported, node, now()) }
-        }
-        if (result.state == "RUNNING") seedTools(fullName, bridge) else DshToolRegistry.clear(fullName)
-        finish(ctx, fullName, result, st.optJSONArray("commands").strings())
+        log(ctx, fullName, "DSH 报告：已加载（${mine.optJSONArray("rows")?.length() ?: 0} 个条目 ACTIVE）" + if (tools.isNotEmpty()) " · 工具 ${tools.joinToString()}" else "")
+        finish(ctx, fullName, HostResult(if (imported.isNotEmpty() && tools.isEmpty()) "SKILLS" else "RUNNING", emptyList(), tools, null, imported, node, now(), dshPkg))
     }
 
-    /** D2: initial mirror of a running plugin's tools and commands (later changes arrive as tools/change). */
-    private suspend fun seedTools(fullName: String, bridge: DshHostBridge) {
-        runCatching { DshToolRegistry.updateTools(fullName, DshToolSpec.listFrom(bridge.request("tools.list", timeoutMs = 10_000) as? JSONArray)) }
-            .onFailure { Log.w(TAG, "tools.list $fullName: ${it.message}") }
-        runCatching { DshToolRegistry.updateCommands(fullName, DshCommandSpec.listFrom(bridge.request("commands.list", timeoutMs = 10_000) as? JSONArray)) }
-            .onFailure { Log.w(TAG, "commands.list $fullName: ${it.message}") }
-    }
-
-    /**
-     * D2: run one plugin tool in its host (`tools.execute`). Returns the host's reply
-     * `{ok, output (≤ 64 KB), images?, truncated?, denied?, timeout?}`. Policy, confirmation
-     * and starting a stopped host belong to the caller (D3).
-     */
+    /** D2: run one plugin tool inside DSH. Returns `{ok, output (≤ 64 KB), truncated?, timeout?}`. */
     suspend fun executeTool(fullName: String, tool: String, args: JSONObject, callId: String?, timeoutMs: Long = 60_000): JSONObject {
-        val b = bridges[fullName]?.takeIf { it.isAlive } ?: throw IllegalStateException("插件未运行")
+        val b = server?.takeIf { it.isAlive } ?: throw IllegalStateException("DSH 未运行")
         val params = JSONObject().put("name", tool).put("args", args).put("timeoutMs", timeoutMs)
         if (callId != null) params.put("callId", callId)
         return b.request("tools.execute", params, timeoutMs + 5_000) as? JSONObject
-            ?: JSONObject().put("ok", false).put("output", "宿主没有返回结果")
+            ?: JSONObject().put("ok", false).put("output", "DSH 没有返回结果")
     }
 
+    /** DSH plugin commands live in the DSH web UI (slash commands of its chat); Omega does not proxy them. */
+    suspend fun runCommand(fullName: String, name: String, args: JSONObject = JSONObject()): String =
+        throw IllegalStateException("DSH 插件命令请在「打开 DSH 界面」里使用")
+
     suspend fun stop(ctx: Context, fullName: String) = withContext(Dispatchers.IO) {
-        runCatching { bridges.remove(fullName)?.stop() }
-        DshToolRegistry.clear(fullName)
-        val p = PluginStore.get(ctx, fullName)
-        // Kill switch: imported skills are disabled (kept on disk; removed on uninstall).
-        val skills = p?.host?.skills.orEmpty()
-        skills.forEach { id -> runCatching { skillRepo(ctx)?.setEnabled(id, false) } }
-        if (skills.isNotEmpty()) log(ctx, fullName, "已停用技能：${skills.joinToString()}")
-        setLive(fullName, Live(Phase.IDLE))
-        PluginStore.update(ctx, fullName) { cur ->
-            val h = cur.host
-            cur.copy(status = PluginStatus.IDLE, note = null,
-                host = h?.copy(state = if (h.state == "RUNNING" || h.state == "SKILLS") "STOPPED" else h.state))
+        opLock.withLock {
+            DshToolRegistry.clear(fullName)
+            val p = PluginStore.get(ctx, fullName)
+            val pkg = p?.host?.pkg
+            if (pkg != null && runtimeReady(ctx)) {
+                val r = dshOp(ctx, fullName, listOf("remove", pkg), 300_000)
+                log(ctx, fullName, if (r.optBoolean("ok")) "已从 DSH 配置移除 $pkg" else "从 DSH 移除失败：${r.optString("error")}")
+            }
+            val skills = p?.host?.skills.orEmpty()
+            skills.forEach { id -> runCatching { skillRepo(ctx)?.setEnabled(id, false) } }
+            if (skills.isNotEmpty()) log(ctx, fullName, "已停用技能：${skills.joinToString()}")
+            setLive(fullName, Live(Phase.IDLE))
+            PluginStore.update(ctx, fullName) { cur ->
+                cur.copy(status = PluginStatus.IDLE, note = null, host = cur.host?.copy(state = "STOPPED", pkg = null))
+            }
+            // Reload DSH for whatever is still installed (or stop it when nothing is left running).
+            if (pkg != null) { if (_live.value.values.any { it.phase == Phase.RUNNING }) restartServer(ctx) else stopServer() }
+            log(ctx, fullName, "已停止")
         }
-        log(ctx, fullName, "已停止")
         com.openminis.app.mibot.feed.Feed.pluginEvent(ctx, fullName, "stopped")
     }
 
-    /** Uninstall hook: stop and delete imported skills + staged profile. */
+    /** Uninstall hook: remove from DSH, delete imported skills. */
     suspend fun forget(ctx: Context, fullName: String) = withContext(Dispatchers.IO) {
-        runCatching { bridges.remove(fullName)?.stop() }
-        DshToolRegistry.clear(fullName)
         val p = PluginStore.get(ctx, fullName) ?: return@withContext
+        if (p.host?.pkg != null) runCatching { stop(ctx, fullName) }
+        DshToolRegistry.clear(fullName)
         p.host?.skills.orEmpty().forEach { id -> runCatching { skillRepo(ctx)?.delete(id) } }
-        runCatching {
-            val rf = RootfsManager.getInstance(ctx)
-            if (rf.isInstalled) File(rf.rootfsDir, "root/.mibot/dsh/p/${p.id}").deleteRecursively()
-        }
         _live.value = _live.value - fullName
         clearLog(ctx, fullName)
     }
 
-    suspend fun runCommand(fullName: String, name: String, args: JSONObject = JSONObject()): String {
-        val b = bridges[fullName] ?: throw IllegalStateException("插件未运行")
-        val r = b.request("commands.run", JSONObject().put("name", name).put("args", args), 60_000)
-        return r?.toString() ?: "（无返回）"
-    }
-
-    private fun finish(ctx: Context, fullName: String, r: HostResult, commands: List<String> = emptyList()): HostResult {
+    private fun finish(ctx: Context, fullName: String, r: HostResult): HostResult {
         val phase = when (r.state) {
             "RUNNING", "SKILLS" -> Phase.RUNNING
             "PENDING" -> Phase.PENDING
+            "CONSENT" -> Phase.CONSENT
             "BLOCKED" -> Phase.BLOCKED
             else -> Phase.FAILED
         }
-        setLive(fullName, Live(phase, commands = commands))
+        setLive(fullName, Live(phase, consent = if (phase == Phase.CONSENT) r.missing else emptyList()))
         PluginStore.update(ctx, fullName) {
-            it.copy(host = r, status = if (phase == Phase.RUNNING) PluginStatus.RUNNING else PluginStatus.IDLE,
-                note = when (r.state) { "SKILLS" -> "运行中 · 已导入 ${r.skills.size} 个技能"; "RUNNING" -> null; else -> null })
+            it.copy(host = r.copy(pkg = r.pkg ?: it.host?.pkg), status = if (phase == Phase.RUNNING) PluginStatus.RUNNING else PluginStatus.IDLE,
+                note = if (r.state == "SKILLS") "运行中 · 已导入 ${r.skills.size} 个技能" else null)
         }
         com.openminis.app.mibot.feed.Feed.pluginHostState(ctx, fullName, r.state, r.error)
         return r
@@ -456,60 +427,156 @@ object DshHostManager {
 
     private fun fail(ctx: Context, fullName: String, why: String): HostResult {
         log(ctx, fullName, "失败：$why")
-        return finish(ctx, fullName, HostResult("FAILED", emptyList(), emptyList(), why, emptyList(), nodeVersion, now()))
+        return finish(ctx, fullName, HostResult("FAILED", emptyList(), emptyList(), why, emptyList(), runtimeVersion, now(),
+            PluginStore.get(ctx, fullName)?.host?.pkg))
     }
 
-    // ------------------------------------------------------------ node + kit
+    // ------------------------------------------------------------ runtime (Node 24 + DSH)
 
-    @Volatile private var nodeError: String? = null
+    @Volatile var runtimeError: String? = null
+        private set
 
-    /** Node ≥ 22 inside the sandbox; installs `nodejs` from Alpine on first use. Returns the version. */
-    private suspend fun ensureNode(ctx: Context, progress: (String) -> Unit): String? = nodeLock.withLock {
-        nodeVersion?.let { return it }
-        nodeError = null
-        fun parse(out: String) = Regex("""v(\d+)\.(\d+)\.(\d+)""").find(out)?.let { it.value.removePrefix("v") to it.groupValues[1].toInt() }
-        var v = parse(ShellExecutor.execute(ctx, "node --version 2>/dev/null", 30_000).output)
-        if (v == null || v.second < MIN_NODE) {
-            progress("首次使用：在沙箱安装 Node 22（约 17 MB）…")
-            val r = ShellExecutor.execute(ctx, "apk add --no-cache --progress nodejs 2>&1", 600_000) { line ->
-                val l = line.trim()
-                if (l.isNotEmpty()) progress("安装 Node：" + l.takeLast(60))
+    private fun runtimeReady(ctx: Context): Boolean = runCatching {
+        File(RootfsManager.getInstance(ctx).rootfsDir, "${RT_IN.removePrefix("/")}/node_modules/@deepseek-ai/dsh/package.json").isFile
+    }.getOrDefault(false)
+
+    /** Boots the sandbox, refreshes the host scripts and runs setup.sh. Returns the Node version or null ([runtimeError]). */
+    suspend fun ensureRuntime(ctx: Context, progress: (String) -> Unit): String? = runtimeLock.withLock {
+        runtimeError = null
+        progress("检查 Linux 沙箱 …")
+        val rf = RootfsManager.getInstance(ctx)
+        runCatching {
+            if (!rf.isInstalled) { progress("首次使用：解压内置 Alpine 3.23 沙箱 …"); rf.installIfNeeded() }
+            rf.installProotIfNeeded()
+            if (!PRootKernel.isBooted) PRootKernel.boot(ctx)
+        }.onFailure { runtimeError = "Linux 沙箱不可用：${it.message}"; return null }
+        runCatching {
+            val dest = File(rf.rootfsDir, RT_IN.removePrefix("/")).apply { mkdirs() }
+            for (n in ctx.assets.list(RT_ASSET).orEmpty()) ctx.assets.open("$RT_ASSET/$n").use { i -> File(dest, n).outputStream().use { o -> i.copyTo(o) } }
+        }.onFailure { runtimeError = "DSH 宿主脚本复制失败：${it.message}"; return null }
+        runtimeVersion?.takeIf { runtimeReady(ctx) }?.let { return it }
+        var ok: String? = null
+        var bad: String? = null
+        val r = ShellExecutor.execute(ctx, "sh $RT_IN/setup.sh $RT_IN $DSH_VERSION $REGISTRY 2>&1", 1_800_000) { line ->
+            val l = line.trim()
+            when {
+                l.startsWith("PROGRESS ") -> progress(l.removePrefix("PROGRESS "))
+                l.startsWith("SETUP_OK ") -> ok = l.removePrefix("SETUP_OK ")
+                l.startsWith("SETUP_FAIL ") -> bad = l.removePrefix("SETUP_FAIL ")
+                l.isNotEmpty() -> Log.d(TAG, "setup: $l")
             }
-            if (r.exitCode != 0) { nodeError = "apk add nodejs 失败（退出码 ${r.exitCode}）：" + r.output.trim().takeLast(200); return null }
-            v = parse(ShellExecutor.execute(ctx, "node --version 2>/dev/null", 30_000).output)
         }
-        if (v == null) { nodeError = "沙箱里没有可用的 node"; return null }
-        if (v.second < MIN_NODE) { nodeError = "沙箱的 Node 版本 ${v.first} 太旧（需要 ≥ 22）"; return null }
-        nodeVersion = v.first
-        v.first
+        if (ok == null) {
+            ok = Regex("""SETUP_OK (\S+) (\S+)""").find(r.output)?.groupValues?.let { "${it[1]} ${it[2]}" }
+            bad = bad ?: Regex("""SETUP_FAIL (.+)""").find(r.output)?.groupValues?.get(1)
+        }
+        val o = ok ?: run { runtimeError = bad ?: ("DSH 运行环境安装失败（退出码 ${r.exitCode}）：" + r.output.trim().takeLast(200)); return null }
+        runtimeVersion = o.substringBefore(' ').removePrefix("v")
+        progress("DSH 运行环境就绪：Node ${runtimeVersion} · DSH ${o.substringAfter(' ')}")
+        runtimeVersion
     }
 
-    private fun installKit(ctx: Context, rf: RootfsManager) {
-        val dest = File(rf.rootfsDir, KIT_IN.removePrefix("/"))
-        val stamp = File(dest, ".mibot-kit-stamp")
-        val want = "${com.openminis.app.BuildConfig.VERSION_CODE}:" + runCatching { ctx.assets.open("$KIT_ASSET/package.json").bufferedReader().readText().hashCode() }.getOrDefault(0)
-        if (stamp.isFile && stamp.readText() == want && File(dest, "host.mjs").isFile) return
-        dest.deleteRecursively(); dest.mkdirs()
-        copyAssets(ctx, KIT_ASSET, dest)
-        stamp.writeText(want)
+    private fun envPrefix() = "cd $RT_IN && export HOME=/root OMEGA_DSH_ROOT=$RT_IN OMEGA_DSH_PROFILE=$PROFILE LANG=C.UTF-8 NODE_OPTIONS=--max-old-space-size=1536 &&"
+
+    /** One `omega-dsh.mjs` op; returns its `OMEGA_DSH {json}` result (or `{ok:false,error}`). */
+    private suspend fun dshOp(ctx: Context, fullName: String, args: List<String>, timeoutMs: Long): JSONObject {
+        var res: JSONObject? = null
+        val r = ShellExecutor.execute(ctx, "${envPrefix()} node omega-dsh.mjs ${args.joinToString(" ") { shq(it) }} 2>&1", timeoutMs) { line ->
+            val l = line.trim()
+            if (l.startsWith("OMEGA_DSH ")) res = runCatching { JSONObject(l.removePrefix("OMEGA_DSH ")) }.getOrNull()
+            else if (l.isNotEmpty()) log(ctx, fullName, l.take(400))
+        }
+        if (res == null) res = r.output.lines().lastOrNull { it.startsWith("OMEGA_DSH ") }?.let { runCatching { JSONObject(it.removePrefix("OMEGA_DSH ")) }.getOrNull() }
+        return res ?: JSONObject().put("ok", false).put("error", "omega-dsh 没有结果（退出码 ${r.exitCode}）：" + r.output.trim().takeLast(300))
     }
 
-    private fun copyAssets(ctx: Context, path: String, dest: File) {
-        val kids = ctx.assets.list(path) ?: emptyArray()
-        if (kids.isEmpty()) {
-            dest.parentFile?.mkdirs()
-            ctx.assets.open(path).use { i -> dest.outputStream().use { o -> i.copyTo(o) } }
-            return
+    /** DEBUG (debug.dsh.exec): one raw omega-dsh.mjs op, logged under [SERVER_LOG]. */
+    suspend fun debugOp(ctx: Context, args: List<String>, timeoutMs: Long): JSONObject = opLock.withLock { dshOp(ctx, SERVER_LOG, args, timeoutMs) }
+
+    private fun profileDeps(ctx: Context): Set<String> = runCatching {
+        val f = File(RootfsManager.getInstance(ctx).rootfsDir, "root/.dsh/profiles/$PROFILE/package.json")
+        JSONObject(f.readText()).optJSONObject("dependencies")?.keys()?.asSequence()?.toSet().orEmpty()
+    }.getOrDefault(emptySet())
+
+    // ------------------------------------------------------------ the DSH process
+
+    @Volatile private var serverError: String? = null
+
+    private suspend fun stopServer() = serverLock.withLock {
+        runCatching { server?.stop() }
+        server = null
+        _webUrl.value = null
+    }
+
+    /** (Re)boots DSH on the profile and waits for its first status. Returns the status or null ([serverError]). */
+    private suspend fun restartServer(ctx: Context): JSONObject? = serverLock.withLock {
+        serverError = null
+        runCatching { server?.stop() }
+        server = null
+        _webUrl.value = null
+        val latch = kotlinx.coroutines.CompletableDeferred<JSONObject>()
+        val urlRe = Regex("""https?://127\.0\.0\.1:\d+/\S*token=[\w\-]+""")
+        val b = runCatching {
+            DshHostBridge.spawn(ctx, "${envPrefix()} exec node omega-dsh.mjs serve --port $PORT",
+                onNotify = { m, params ->
+                    when (m) {
+                        "hello" -> log(ctx, SERVER_LOG, "DSH ${params?.optString("dsh")} · Node ${params?.optString("node")} · 配置 ${params?.optString("profile")}")
+                        "status" -> if (params != null) { applyStatus(ctx, params); latch.complete(params) }
+                        else -> Unit
+                    }
+                },
+                onLog = { line ->
+                    urlRe.find(line)?.let { _webUrl.value = it.value }
+                    log(ctx, SERVER_LOG, line.take(400))
+                },
+                onExit = { code ->
+                    log(ctx, SERVER_LOG, "DSH 进程退出（$code）")
+                    latch.completeExceptionally(IllegalStateException("DSH 进程退出（$code）"))
+                    if (server?.isAlive != true) {
+                        _webUrl.value = null
+                        _live.value.filterValues { it.phase == Phase.RUNNING }.keys.forEach { fn ->
+                            DshToolRegistry.clear(fn)
+                            setLive(fn, Live(if (code == 0) Phase.IDLE else Phase.FAILED))
+                        }
+                    }
+                })
+        }.getOrElse { serverError = "无法启动 DSH：${it.message}"; return null }
+        server = b
+        runCatching { kotlinx.coroutines.withTimeout(300_000) { latch.await() } }.getOrElse {
+            serverError = "DSH 未返回状态：${it.message}"
+            runCatching { b.stop() }; server = null
+            return null
+        }.also { if (it.optString("phase") == "loaded") seedTools(ctx, b) }
+    }
+
+    /** Update every installed plugin from one DSH status (a restart re-loads them all). */
+    private fun applyStatus(ctx: Context, st: JSONObject) {
+        val byPkg = st.optJSONArray("plugins").objects().associateBy { it.optString("pkg") }
+        PluginStore.flow(ctx).value.values.forEach { p ->
+            val pkg = p.host?.pkg ?: return@forEach
+            val s = byPkg[pkg] ?: return@forEach
+            val cur = _live.value[p.fullName]?.phase
+            if (cur == Phase.PREPARING) return@forEach // its own start reports it
+            setLive(p.fullName, Live(if (s.optBoolean("ok")) Phase.RUNNING else Phase.FAILED))
         }
-        dest.mkdirs()
-        kids.forEach { copyAssets(ctx, "$path/$it", File(dest, it)) }
+    }
+
+    /** Mirror each running plugin's DSH tools into the agent's registry. */
+    private suspend fun seedTools(ctx: Context, b: DshHostBridge) {
+        val all = runCatching { b.request("tools.list", timeoutMs = 15_000) as? JSONArray }.getOrNull() ?: return
+        val byPkg = all.objects().groupBy { it.optString("pkg") }
+        PluginStore.flow(ctx).value.values.forEach { p ->
+            val pkg = p.host?.pkg ?: return@forEach
+            val specs = byPkg[pkg].orEmpty().mapNotNull { DshToolSpec.fromJson(it) }
+            if (specs.isEmpty()) DshToolRegistry.clear(p.fullName) else DshToolRegistry.updateTools(p.fullName, specs)
+        }
     }
 
     // ------------------------------------------------------------ skills
 
     private fun skillRepo(ctx: Context) = runCatching { (ctx.applicationContext as com.openminis.app.MinisApp).skillRepository }.getOrNull()
 
-    /** Import one SKILL.md directory as a Mibot skill (+ its sibling files). Returns the skill id. */
+    /** Import one SKILL.md directory as an Omega skill (+ its sibling files). Returns the skill id. */
     fun importSkill(ctx: Context, p: InstalledPlugin, dir: File): String? {
         val repo = skillRepo(ctx) ?: return null
         val md = File(dir, "SKILL.md").takeIf { it.isFile }?.readText() ?: return null
@@ -530,12 +597,8 @@ object DshHostManager {
         return skill.id
     }
 
-    private fun appLocale(ctx: Context): String = runCatching {
-        val l = ctx.resources.configuration.locales[0]
-        if (l.language == "zh") (if (l.country == "TW" || l.country == "HK" || l.script == "Hant") "zh-TW" else "zh-CN") else l.toLanguageTag()
-    }.getOrDefault("zh-CN")
-
     private fun JSONArray?.strings(): List<String> = this?.let { a -> List(a.length()) { a.optString(it) } }?.filter { it.isNotBlank() } ?: emptyList()
+    private fun JSONArray?.objects(): List<JSONObject> = this?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) } } ?: emptyList()
     private fun shq(s: String) = "'" + s.replace("'", "'\\''") + "'"
     private fun now() = System.currentTimeMillis()
 }

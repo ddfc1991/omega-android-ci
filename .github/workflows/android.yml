@@ -2,9 +2,11 @@
 # smoke-test it on an x86_64 emulator (API 30 + 31), uploading screenshots.
 #
 # Differences from the mibot workflow on main:
-#  - no native-deps build (proot / Alpine rootfs / rclone.aar): the OmegaBot
-#    tree carries the prebuilt jniLibs it needs and stubs rclone
-#    (com.openminis.rclone.gomobile), so Go / NDK / gomobile are not needed;
+#  - proot is built from source (deps/build_proot.sh, OpenMinis/proot, NDK r28) into
+#    jniLibs/arm64-v8a/libproot.so (+ loaders) — without it the sandbox cannot run even `echo`;
+#    the Alpine 3.23 aarch64 rootfs is a tracked asset; rclone stays stubbed (no Go / gomobile);
+#  - job dsh-catalog runs every dsh-mobile-plugin-catalog plugin through the shipped
+#    assets/omega/dsh/{setup.sh,omega-dsh.mjs} on the real DeepSeek Harness, in Alpine 3.23 on arm64;
 #  - builds :app:assembleGithubDebug only (no :mibot-life module in this tree);
 #  - drops the host-only `android.aapt2FromMavenOverride` from gradle.properties;
 #  - smoke script .github/ci/smoke-omega.sh checks the Omega shell, the phone
@@ -20,6 +22,9 @@ concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  NDK_VERSION: "28.2.13676358"
+
 jobs:
   build:
     name: Build OmegaBot debug APK
@@ -33,7 +38,7 @@ jobs:
       - name: Smoke script syntax
         run: |
           bash -n .github/ci/smoke-omega.sh
-          python3 -m py_compile .github/ci/tap.py .github/ci/en_subtitles.py
+          python3 -m py_compile .github/ci/tap.py .github/ci/en_subtitles.py .github/ci/dsh_catalog.py
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -41,11 +46,34 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Install SDK packages (platform 36, build-tools 35)
+      - name: Install SDK packages (platform 36, build-tools 35, NDK r28)
         run: |
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" --install "platforms;android-36" "build-tools;35.0.0" > /dev/null
+          "$SDKM" --install "platforms;android-36" "build-tools;35.0.0" "ndk;${NDK_VERSION}" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Build proot (libproot.so + loaders, arm64-v8a)
+        run: |
+          rm -rf deps/proot
+          git clone --depth 1 https://github.com/OpenMinis/proot.git deps/proot
+          echo "proot $(git -C deps/proot rev-parse HEAD)"
+          ./deps/build_proot.sh
+          J=src/android/app/src/main/jniLibs/arm64-v8a
+          for f in libproot.so libproot-loader.so libproot-loader32.so; do test -s "$J/$f" || { echo "::error::$f missing"; exit 1; }; done
+          file "$J/libproot.so"
+          # the app runs proot from nativeLibraryDir only; the asset copy is not needed in the APK
+          rm -f src/android/app/src/main/assets/proot-aarch64
+          mkdir -p native && cp "$J"/libproot.so "$J"/libproot-loader.so "$J"/libproot-loader32.so native/
+          (cd native && sha256sum *.so | tee SHA256SUMS)
+
+      - name: Upload proot natives
+        uses: actions/upload-artifact@v4
+        with:
+          name: omega-native-arm64
+          path: native/
+          retention-days: 30
 
       - name: Prepare tree for CI
         working-directory: src/android
@@ -109,7 +137,7 @@ jobs:
     name: Emulator smoke test (API ${{ matrix.api }})
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 110
     strategy:
       fail-fast: false
       matrix:
@@ -177,3 +205,34 @@ jobs:
           name: smoke-screenshots-api${{ matrix.api }}
           path: screens/
           retention-days: 14
+
+  dsh-catalog:
+    name: DSH catalog on real DSH (Alpine 3.23 arm64)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Run every catalog plugin through omega-dsh.mjs
+        run: |
+          mkdir -p dshout
+          docker run --rm -v "$PWD:/w" -w /w alpine:3.23 sh -c '
+            set -e
+            apk add --no-cache python3 >/dev/null
+            D=/w/src/android/app/src/main/assets/omega/dsh
+            sh $D/setup.sh /opt/dsh 0.2.2-rc.5 https://registry.npmmirror.com | tee /w/dshout/setup.log
+            grep -q "^SETUP_OK" /w/dshout/setup.log
+            cp $D/omega-dsh.mjs /opt/dsh/
+            export HOME=/root OMEGA_DSH_PAR=3
+            python3 /w/.github/ci/dsh_catalog.py /opt/dsh/omega-dsh.mjs /opt/dsh /w/dshout 2>&1 | tee /w/dshout/run.log
+          '
+          cat dshout/dsh-catalog.md >> "$GITHUB_STEP_SUMMARY"
+          tail -1 dshout/run.log >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload DSH catalog results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dsh-catalog
+          path: dshout/
+          retention-days: 30

@@ -23,6 +23,9 @@ import java.util.zip.GZIPInputStream
  * "progress" tracks asset-stream consumption (compressed bytes) instead of
  * HTTP transfer. The fraction semantics are identical from the UI's viewpoint.
  */
+/** [omega 1.0.5] Sandbox cannot be set up; [message] is user-facing Chinese. */
+class RootfsUnavailableException(message: String, cause: Throwable? = null) : IllegalStateException(message, cause)
+
 sealed class RootfsInstallState {
     object Idle : RootfsInstallState()
     object Preparing : RootfsInstallState()
@@ -82,14 +85,23 @@ class RootfsManager private constructor(private val context: Context) {
             }
             rootfsDir.mkdirs()
 
-            // Extract rootfs from assets.
-            // AAPT may decompress .tar.gz → .tar automatically, so try both names.
-            val assetName = try {
-                context.assets.open(ROOTFS_ASSET).close()
-                ROOTFS_ASSET
-            } catch (_: java.io.FileNotFoundException) {
-                ROOTFS_ASSET_TAR
+            // Extract rootfs from assets (bundled alpine-minirootfs.tar.gz; AAPT may
+            // store it as .tar). [omega 1.0.5] A build without the asset no longer fails
+            // with a bare "alpine-minirootfs.tar" FileNotFoundException: the rootfs is
+            // downloaded once from an Alpine mirror and its sha256 checked against the
+            // mirror's own .sha256 before anything is extracted.
+            val assetName = listOf(ROOTFS_ASSET, ROOTFS_ASSET_TAR).firstOrNull { name ->
+                runCatching { context.assets.open(name).close(); true }.getOrDefault(false)
             }
+            if (assetName == null) {
+                val f = downloadRootfs()
+                _installState.value = RootfsInstallState.Extracting(0f)
+                f.inputStream().buffered().use { raw ->
+                    val ps = ProgressInputStream(raw, f.length()) { _installState.value = RootfsInstallState.Extracting(it) }
+                    GZIPInputStream(ps).use { extractTar(it, rootfsDir) }
+                }
+                f.delete()
+            } else {
 
             // Asset size for progress calculation — compressed length (for .gz)
             // or uncompressed length (for .tar). openFd() fails for 0-length
@@ -102,9 +114,6 @@ class RootfsManager private constructor(private val context: Context) {
             _installState.value = RootfsInstallState.Extracting(0f)
 
             context.assets.open(assetName).use { rawAsset ->
-                // Wrap the ASSET stream (not the gzip stream) so progress tracks
-                // compressed bytes consumed — monotonic and matches the size we
-                // have a total for. Throttle updates to avoid flooding the StateFlow.
                 val progressStream = ProgressInputStream(rawAsset, assetTotal) { fraction ->
                     _installState.value = RootfsInstallState.Extracting(fraction)
                 }
@@ -115,6 +124,10 @@ class RootfsManager private constructor(private val context: Context) {
                 } else {
                     extractTar(progressStream, rootfsDir)
                 }
+            }
+            }
+            if (!File(rootfsDir, "bin/busybox").exists() && !File(rootfsDir, "bin/sh").exists()) {
+                throw RootfsUnavailableException("Linux 沙箱解压后缺少 /bin/sh，安装包可能损坏。请在「设置 → 沙箱」重置后重试。")
             }
 
             _installState.value = RootfsInstallState.Finalizing
@@ -150,10 +163,59 @@ class RootfsManager private constructor(private val context: Context) {
             Log.i(TAG, "Rootfs installation complete")
             _installState.value = RootfsInstallState.Installed
         } catch (t: Throwable) {
+            if (t is kotlinx.coroutines.CancellationException) { _installState.value = RootfsInstallState.Idle; throw t }
             Log.e(TAG, "Rootfs installation failed", t)
-            _installState.value = RootfsInstallState.Failed(t.message ?: t.javaClass.simpleName)
-            throw t
+            val msg = if (t is RootfsUnavailableException) t.message!! else "Linux 沙箱安装失败：${t.message ?: t.javaClass.simpleName}"
+            _installState.value = RootfsInstallState.Failed(msg)
+            if (t is RootfsUnavailableException) throw t
+            throw RootfsUnavailableException(msg, t)
         }
+    }
+
+    /**
+     * [omega 1.0.5] Fallback when the APK carries no rootfs asset: fetch the pinned Alpine
+     * aarch64 minirootfs from a mirror (TUNA, Aliyun, dl-cdn), verify sha256, return the file.
+     */
+    private fun downloadRootfs(): File {
+        val name = "alpine-minirootfs-$ALPINE_RELEASE-aarch64.tar.gz"
+        val mirrors = listOf(
+            "https://mirrors.tuna.tsinghua.edu.cn/alpine",
+            "https://mirrors.aliyun.com/alpine",
+            "https://dl-cdn.alpinelinux.org/alpine",
+        )
+        val out = File(context.cacheDir, name)
+        var last: String? = null
+        for (m in mirrors) {
+            val url = "$m/v$ALPINE_BRANCH/releases/aarch64/$name"
+            try {
+                _installState.value = RootfsInstallState.Extracting(0f)
+                val c = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 15_000; readTimeout = 30_000; instanceFollowRedirects = true
+                }
+                try {
+                    if (c.responseCode != 200) { last = "${java.net.URL(m).host} HTTP ${c.responseCode}"; continue }
+                    val total = c.contentLengthLong
+                    val md = java.security.MessageDigest.getInstance("SHA-256")
+                    out.outputStream().use { o ->
+                        c.inputStream.use { i ->
+                            val buf = ByteArray(64 * 1024); var done = 0L
+                            while (true) {
+                                val n = i.read(buf); if (n < 0) break
+                                o.write(buf, 0, n); md.update(buf, 0, n); done += n
+                                if (total > 0) _installState.value = RootfsInstallState.Extracting((done.toFloat() / total) * 0.5f)
+                            }
+                        }
+                    }
+                    val got = md.digest().joinToString("") { "%02x".format(it) }
+                    if (got != ALPINE_SHA256) { last = "${java.net.URL(m).host} 校验失败"; out.delete(); continue }
+                    return out
+                } finally { c.disconnect() }
+            } catch (e: Exception) {
+                last = "${runCatching { java.net.URL(m).host }.getOrDefault(m)}：${e.javaClass.simpleName}"
+                out.delete()
+            }
+        }
+        throw RootfsUnavailableException("下载 Linux 沙箱（Alpine $ALPINE_RELEASE，约 3.9 MB）失败，三个镜像都不可用（$last）。请检查网络后重试。")
     }
 
     /** Directory containing extracted native libraries (read-only, executable). */
@@ -164,9 +226,9 @@ class RootfsManager private constructor(private val context: Context) {
      */
     suspend fun installProotIfNeeded() = withContext(Dispatchers.IO) {
         if (!prootBinary.exists() || !prootBinary.canExecute()) {
-            throw IllegalStateException(
-                "PRoot binary not found at $prootBinary. " +
-                "It should be auto-extracted from jniLibs."
+            throw RootfsUnavailableException(
+                "Linux 沙箱组件 libproot.so 不在安装包里（$prootBinary），命令无法运行。" +
+                    "这是安装包不完整，请安装 Omega 的正式版本。"
             )
         }
 
@@ -751,6 +813,10 @@ class RootfsManager private constructor(private val context: Context) {
         private const val ARCH = "aarch64"
         private const val ROOTFS_ASSET = "alpine-minirootfs.tar.gz"
         private const val ROOTFS_ASSET_TAR = "alpine-minirootfs.tar"
+        private const val ALPINE_BRANCH = "3.23"
+        private const val ALPINE_RELEASE = "3.23.8"
+        /** sha256 of alpine-minirootfs-3.23.8-aarch64.tar.gz (dl-cdn latest-releases.yaml), same bytes as the bundled asset. */
+        private const val ALPINE_SHA256 = "3f1bd6811370264cc363bb991ff15ac67621b239ea6e25ff2eb22af3d0641473"
         private const val PROOT_ASSET = "proot-aarch64"
         private const val DEFAULT_MOUNT_ASSET = "default_mount"
 

@@ -869,15 +869,17 @@ private fun DshHostSection(p: MarketPlugin, inst: InstalledPlugin?, v: PluginCom
     var showLog by remember { mutableStateOf(false) }
     var cmdOut by remember { mutableStateOf<String?>(null) }
     val blocked = v.kind == PluginCompat.Fit.UNSUPPORTED
+    val webUrl by DshHostManager.webUrl.collectAsState()
     val (label, kind) = when {
         blocked -> "不支持" to ChipKind.ERR
         live?.phase == DshHostManager.Phase.PREPARING -> "准备中" to ChipKind.WARN
-        live?.phase == DshHostManager.Phase.RUNNING || (live == null && h?.state == "SKILLS") -> "运行中" to ChipKind.OK
-        live?.phase == DshHostManager.Phase.PENDING || (live == null && h?.state == "PENDING") -> "待支持" to ChipKind.WARN
+        live?.phase == DshHostManager.Phase.CONSENT || (live == null && h?.state == "CONSENT") -> "待授权" to ChipKind.WARN
+        live?.phase == DshHostManager.Phase.RUNNING -> "运行中" to ChipKind.OK
         live?.phase == DshHostManager.Phase.FAILED || (live == null && h?.state == "FAILED") -> "失败" to ChipKind.ERR
         else -> "未启动" to ChipKind.NEUTRAL
     }
-    MibotSectionHeader("DSH 宿主（实验）")
+    val consentNeeds = live?.consent?.ifEmpty { null } ?: h?.takeIf { it.state == "CONSENT" }?.missing.orEmpty()
+    MibotSectionHeader("DSH 插件")
     MibotCard(padding = PaddingValues(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             StatusChip(label, kind)
@@ -886,42 +888,51 @@ private fun DshHostSection(p: MarketPlugin, inst: InstalledPlugin?, v: PluginCom
                 when {
                     blocked -> v.reasons.firstOrNull() ?: "在 Omega 中不支持"
                     live?.phase == DshHostManager.Phase.PREPARING -> live?.progress ?: "准备中…"
-                    label == "运行中" && h?.skills?.isNotEmpty() == true -> "已导入 ${h?.skills?.size} 个技能：${h?.skills?.joinToString()}"
-                    label == "运行中" -> "插件已在 Node 宿主中加载（Cordis ACTIVE）"
-                    label == "待支持" -> "待支持：" + (h?.missing?.ifEmpty { null }?.joinToString(", ") ?: "宿主服务")
+                    label == "待授权" -> "主人，这个插件安装时需要您的授权"
+                    label == "运行中" && h?.skills?.isNotEmpty() == true -> "已在 DSH 中加载，并导入 ${h?.skills?.size} 个技能"
+                    label == "运行中" -> "已在 DeepSeek Harness 中加载"
                     label == "失败" -> h?.error?.lines()?.firstOrNull()?.take(160) ?: "加载失败"
                     inst == null -> "试装后可启动"
-                    else -> "未启动 · 点「启动」在沙箱 Node 22 中加载"
+                    else -> "未启动 · 点「启动」在沙箱里的 DeepSeek Harness（Node 24）中安装并加载"
                 },
                 fontSize = MibotType.Secondary, lineHeight = MibotType.SecondaryLine, color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
         }
-        if (h != null && h.requested.isNotEmpty()) Text("申请的宿主服务：" + h.requested.joinToString(", "), fontSize = MibotType.Caption,
+        if (label == "待授权" && consentNeeds.isNotEmpty()) {
+            consentNeeds.forEach { Text("· $it", fontSize = MibotType.Secondary, lineHeight = MibotType.SecondaryLine,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp)) }
+            Text("允许后会在沙箱里运行这些构建脚本，或放行版本要求。不允许则不安装。", fontSize = MibotType.Caption,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+        }
+        if (label == "运行中" && h?.requested?.isNotEmpty() == true) Text("插件工具：" + h.requested.joinToString(", "), fontSize = MibotType.Caption,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
-        if (h?.node != null) Text("Node ${h?.node} · 已提供：logger, locale, config, commands, tools", fontSize = MibotType.Caption,
+        if (h?.node != null) Text("Node ${h?.node} · DeepSeek Harness ${DshHostManager.DSH_VERSION}", fontSize = MibotType.Caption,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
         if (!blocked && inst != null) {
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 val preparing = live?.phase == DshHostManager.Phase.PREPARING
                 val active = label == "运行中"
-                if (active) MibotButton("停止", tonal = true, modifier = Modifier.weight(1f), onClick = { DshHostManager.launchStop(ctx, p.fullName) })
-                MibotButton(if (preparing) "启动中…" else if (active) "重新启动" else if (h != null) "重新加载" else "启动",
-                    enabled = !preparing, modifier = Modifier.weight(1f), onClick = { DshHostManager.launchStart(ctx, p.fullName, restart = active) })
+                when {
+                    label == "待授权" -> {
+                        MibotButton("不允许", tonal = true, modifier = Modifier.weight(1f), onClick = { DshHostManager.launchStop(ctx, p.fullName) })
+                        MibotButton("允许并安装", modifier = Modifier.weight(1f), onClick = { DshHostManager.launchStart(ctx, p.fullName, consent = true) })
+                    }
+                    else -> {
+                        if (active) MibotButton("停止", tonal = true, modifier = Modifier.weight(1f), onClick = { DshHostManager.launchStop(ctx, p.fullName) })
+                        MibotButton(if (preparing) "启动中…" else if (active) "重新加载" else "启动",
+                            enabled = !preparing, modifier = Modifier.weight(1f), onClick = { DshHostManager.launchStart(ctx, p.fullName, restart = active) })
+                    }
+                }
             }
+            if (label == "运行中" && webUrl != null) MibotButton("打开 DSH 界面", tonal = true, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), onClick = {
+                runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(webUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            })
         }
-        live?.commands?.takeIf { it.isNotEmpty() && label == "运行中" }?.let { cmds ->
-            Text("命令", fontSize = MibotType.Secondary, fontWeight = MibotType.Semi, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 10.dp))
-            cmds.forEach { c ->
-                Text("/$c  ▸ 运行", fontSize = MibotType.Secondary, color = MibotTokens.accent(), modifier = Modifier.padding(top = 4.dp).clickable {
-                    scope.launch { cmdOut = runCatching { DshHostManager.runCommand(p.fullName, c) }.getOrElse { "失败：${it.message}" } }
-                })
-            }
-            cmdOut?.let { Text(it.take(1200), fontSize = MibotType.Caption, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)) }
-        }
-        if (inst != null && !blocked) DshToolsPolicyBlock(inst, running = label == "运行中" && h?.state != "SKILLS")
+        if (inst != null && !blocked) DshToolsPolicyBlock(inst, running = label == "运行中")
         if (inst != null) {
-            val lines = logsMap[p.fullName] ?: remember(inst.installedAt, h?.at) { DshHostManager.logLines(ctx, p.fullName) }
+            val own = logsMap[p.fullName] ?: remember(inst.installedAt, h?.at) { DshHostManager.logLines(ctx, p.fullName) }
+            val lines = own
             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (showLog) "收起日志" else "查看日志（${lines.size}）", fontSize = MibotType.Secondary, color = MibotTokens.accent(),
                     modifier = Modifier.clickable { showLog = !showLog })
@@ -931,14 +942,14 @@ private fun DshHostSection(p: MarketPlugin, inst: InstalledPlugin?, v: PluginCom
                 }
             }
             if (showLog) Text(
-                if (lines.isEmpty()) "（暂无日志）" else lines.takeLast(200).joinToString("\n"),
+                if (lines.isEmpty()) "（暂无日志）" else (lines.takeLast(200) + (logsMap[DshHostManager.SERVER_LOG].orEmpty().takeLast(60).map { "[DSH] $it" })).joinToString("\n"),
                 fontSize = MibotType.Caption, lineHeight = MibotType.SecondaryLine, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp),
             )
         }
     }
-    MibotFootnote("实验：Omega 用沙箱里的 Node 22 + 真实 Cordis 内核加载 DSH 插件，每个插件一个进程。提供 logger / locale / config / commands / tools；插件工具会交给 AI 使用，权限按下方「工具」逐个设置；" +
-        "插件需要的其他宿主服务会列为「待支持」。技能插件会导入为 Omega 技能，停止时停用、卸载时删除。安装依赖时不执行 npm 脚本。")
+    MibotFootnote("Omega 在沙箱里运行真实的 DeepSeek Harness（Node 24），用它自己的插件管理器安装插件、用它自己的启动流程加载插件。" +
+        "插件注册的工具会交给 AI 使用，权限按「工具」逐个设置。安装需要运行构建脚本或放行版本要求时，会先问主人。停止会把插件从 DSH 移除，卸载会删除导入的技能。")
 }
 
 /**

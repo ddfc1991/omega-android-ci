@@ -145,7 +145,8 @@ object PluginCompat {
         store?.host?.let { h ->
             when (h.state) {
                 "SKILLS" -> return Verdict(Fit.PHONE, listOf("已导入为 Omega 技能"))
-                "RUNNING", "STOPPED" -> return Verdict(Fit.PHONE, listOf("DSH 宿主已加载"))
+                "RUNNING", "STOPPED" -> return Verdict(Fit.PHONE, listOf("DeepSeek Harness 已加载"))
+                "CONSENT" -> return Verdict(Fit.PENDING, listOf("待授权：" + h.missing.joinToString("；")))
                 "PENDING" -> return Verdict(Fit.PENDING, listOf("待支持：" + h.missing.ifEmpty { listOf("宿主服务") }.joinToString(", ")))
                 "BLOCKED" -> return Verdict(Fit.UNSUPPORTED, listOfNotNull(h.error ?: "不支持"))
                 else -> Unit // FAILED: fall through to the static verdict; the detail page shows the log
@@ -158,12 +159,14 @@ object PluginCompat {
         val text = desktopReasons(p)
         if (m == null) return if (text.isNotEmpty()) Verdict(Fit.DESKTOP, text) else Verdict(Fit.UNVERIFIED, listOf("清单未读取"))
         if (m.skillOnly) return Verdict(Fit.PHONE, listOf("技能插件：可导入为 Omega 技能"))
+        // [omega 1.0.5] DSH plugins run on the real DeepSeek Harness in the sandbox (界面插件 show in 「打开 DSH 界面」).
+        if (m.dshHost) return if (DshMobileCatalog.contains(p.fullName)) Verdict(Fit.PHONE, listOf("DSH 移动目录收录：在沙箱的 DeepSeek Harness 中运行"))
+            else Verdict(Fit.UNVERIFIED, listOf("DSH 插件：点「启动」由沙箱的 DeepSeek Harness 安装加载"))
         val r = buildList {
             addAll(m.desktop)
             if (p.categoryKey == "client" || p.categoryKey == "fun-dressup") add("改造 DSH 桌面/网页界面")
         }
         if (r.isNotEmpty()) return Verdict(Fit.DESKTOP, r.distinct())
-        if (m.dshHost) return Verdict(Fit.PENDING, listOf("待支持：DSH 宿主服务（试装后点「启动」可列出具体缺少的服务）"))
         if (!m.hasPackageJson && !m.hasRequirements) return Verdict(Fit.UNVERIFIED, listOf("仓库没有 package.json / requirements.txt"))
         return Verdict(Fit.PHONE, emptyList())
     }
@@ -519,7 +522,7 @@ object PluginInstaller {
  * models are registered in the gateway and probed with a real request).
  */
 object PluginRunner {
-    const val IDLE_NOTE = "未启动。DSH 插件点「启动」由 Omega 的 DSH 宿主（沙箱里的 Node 22）加载。"
+    const val IDLE_NOTE = "未启动。DSH 插件点「启动」后由沙箱里的 DeepSeek Harness（Node 24）安装并加载。"
 
     suspend fun start(ctx: Context, fullName: String) {
         val p = PluginStore.get(ctx, fullName) ?: return

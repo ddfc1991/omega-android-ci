@@ -124,7 +124,9 @@ data class MirrorTestResult(
 // ─── Mirror Definitions ──────────────────────────────────────────────────────
 
 object MirrorCatalog {
-    private const val ALPINE_PROBE = "v3.21/main/aarch64/APKINDEX.tar.gz"
+    // [omega 1.0.5] The bundled rootfs is Alpine 3.23 (nodejs 24 for the DSH host).
+    const val ALPINE_BRANCH = "v3.23"
+    private const val ALPINE_PROBE = "$ALPINE_BRANCH/main/aarch64/APKINDEX.tar.gz"
 
     private fun alpine(id: String, name: String, url: String, region: String, official: Boolean = false) =
         MirrorEntry("alpine.$id", name, url, url + ALPINE_PROBE, MirrorCategory.ALPINE, region, official)
@@ -444,7 +446,7 @@ object MirrorSpeedTestViewModel {
 
         val content = when (category) {
             MirrorCategory.ALPINE ->
-                "${mirror.baseURL}v3.21/main\n${mirror.baseURL}v3.21/community\n"
+                "${mirror.baseURL}${MirrorCatalog.ALPINE_BRANCH}/main\n${mirror.baseURL}${MirrorCatalog.ALPINE_BRANCH}/community\n"
             MirrorCategory.PIP -> {
                 val host = try { URI(mirror.baseURL).host ?: "" } catch (_: Exception) { "" }
                 """
