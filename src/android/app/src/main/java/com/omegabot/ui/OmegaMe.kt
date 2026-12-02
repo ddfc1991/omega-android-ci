@@ -100,11 +100,12 @@ fun OmegaMeTab(nav: NavController, navBarHeight: Dp) {
     )
 
     LazyColumn(
-        Modifier.fillMaxSize().testTag("omega_me"),
+        // statusBarsPadding on the list (not the header item) so scrolled rows clip below the status bar instead of sliding under its icons.
+        Modifier.fillMaxSize().statusBarsPadding().testTag("omega_me"),
         contentPadding = PaddingValues(bottom = navBarHeight + sysBottom + 28.dp),
     ) {
         item(key = "hdr") {
-            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 22.dp, end = 16.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 16.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("我的", style = OmegaType.Hero, color = s.ink, modifier = Modifier.weight(1f))
                 Box(Modifier.size(44.dp).clip(CircleShape).background(s.glass).pressable { go(Routes.SETTINGS) }, contentAlignment = Alignment.Center) {
                     OmegaGlyph(OmegaIcons.search, "搜索设置", tint = s.ink, size = 20.dp)
