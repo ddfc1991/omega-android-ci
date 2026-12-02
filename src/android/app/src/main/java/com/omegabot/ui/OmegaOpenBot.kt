@@ -202,7 +202,7 @@ fun DrawScope.drawOmegaScene(scene: OmegaScene, s: OmegaSkin) {
 // ───────────────────────── agent faces ─────────────────────────
 
 /** Body shapes for the pinned "agents" (Omega's own pebble stays [OmegaFace]). */
-enum class OmegaBlobShape { CLOUD, SQUIRCLE, TRIANGLE, PILL }
+enum class OmegaBlobShape { CLOUD, SQUIRCLE, TRIANGLE, PILL, /** [omegabot 1.0.6] Omega's own pebble (h = 0.86 w), for the plush pinned Omega. */ PEBBLE }
 
 /** A soft blob with two dark oval eyes, in the PebbleFace family. Static (list rows stay cheap). */
 @Composable
@@ -232,6 +232,10 @@ fun OmegaBlobFace(shape: OmegaBlobShape, color: Color, size: Dp, modifier: Modif
                     body.cubicTo(w * 0.62f, h * 0.12f, w * 0.92f, h * 0.20f, w * 0.86f, h * 0.46f)
                     body.cubicTo(w * 1.02f, h * 0.50f, w * 1.00f, h * 0.80f, w * 0.84f, h * 0.80f)
                     body.close(); eyeY = h * 0.46f
+                }
+                OmegaBlobShape.PEBBLE -> {
+                    body.addOval(androidx.compose.ui.geometry.Rect(w * 0.03f, h * 0.10f, w * 0.97f, h * 0.90f))
+                    eyeY = h * 0.38f
                 }
                 OmegaBlobShape.PILL -> {
                     body.addRoundRect(androidx.compose.ui.geometry.RoundRect(w * 0.02f, h * 0.22f, w * 0.98f, h * 0.78f, androidx.compose.ui.geometry.CornerRadius(h * 0.28f, h * 0.28f)))
@@ -297,8 +301,9 @@ private val threadPalette = listOf(
 
 @Composable
 fun OmegaThreadFace(id: String, size: Dp, unread: Boolean = false) {
-    val h = (id.hashCode() and 0x7fffffff)
-    val shape = OmegaBlobShape.entries[(h / 7) % OmegaBlobShape.entries.size]
+    val h = remember(id) { java.util.zip.CRC32().apply { update(id.toByteArray()) }.value.toInt() and 0x7fffffff }
+    val shapes = listOf(OmegaBlobShape.CLOUD, OmegaBlobShape.SQUIRCLE, OmegaBlobShape.TRIANGLE, OmegaBlobShape.PILL)
+    val shape = shapes[(h / threadPalette.size) % shapes.size]
     OmegaBlobFace(shape, threadPalette[h % threadPalette.size], size, dot = unread)
 }
 
@@ -427,7 +432,7 @@ fun OmegaAgentHome(
     val tasks = plans.filter { q.isEmpty() || it.goal.contains(q, true) }.take(6)
 
     val pinned = listOf(
-        PinnedAgent(omegaName, "陪你聊、帮你做", { OmegaFace(60.dp, online = engine.modelOk) }) { OmegaHomeChat.newChat() },
+        PinnedAgent(omegaName, "陪你聊、帮你做", { OmegaBlobFace(OmegaBlobShape.PEBBLE, OmegaFaceGrey, 64.dp) }) { OmegaHomeChat.newChat() },
         PinnedAgent("规划", "拆步骤再执行", { OmegaBlobFace(OmegaBlobShape.CLOUD, Color(0xFF6D7CF5), 66.dp) }) { nav.navigate(OmegaRoutes.plan()) },
         PinnedAgent("设备", "操控手机屏幕", { OmegaBlobFace(OmegaBlobShape.SQUIRCLE, Color(0xFF2FB67C), 62.dp) }) { onTab(OmegaTabs.DEVICES) },
         PinnedAgent("沙箱", "跑代码和脚本", { OmegaBlobFace(OmegaBlobShape.TRIANGLE, Color(0xFFF08A2C), 66.dp) }) { OmegaHomeChat.newChat(prefillText = "在沙箱里用 Python 帮我") },
