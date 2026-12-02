@@ -108,6 +108,25 @@ object OmegaNavPrefs {
         OmegaPrefs.p(ctx).edit().putString("nav_style", style.id).putBoolean("nav_migrated_104", true).putBoolean("nav_migrated_105", true).apply()
         _style.value = style
     }
+
+    /**
+     * [omegabot 1.0.6] OpenBot mobile has no bottom tab bar: home = pinned agents + list, everything
+     * else is in the sidebar. Off by default; 外观 › 导航栏 › 显示底部标签栏 brings the old bar back
+     * (any of the styles above). Read once per process like [style].
+     */
+    private val _tabBar = MutableStateFlow(false)
+    val tabBar: StateFlow<Boolean> = _tabBar.asStateFlow()
+    @Volatile private var tabLoaded = false
+    fun initTabBar(ctx: Context) {
+        if (tabLoaded) return
+        tabLoaded = true
+        _tabBar.value = OmegaPrefs.p(ctx).getBoolean("tab_bar_106", false)
+    }
+    fun setTabBar(ctx: Context, on: Boolean) {
+        tabLoaded = true
+        OmegaPrefs.p(ctx).edit().putBoolean("tab_bar_106", on).apply()
+        _tabBar.value = on
+    }
 }
 
 /**

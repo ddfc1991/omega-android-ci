@@ -125,13 +125,29 @@ tap text "跳过" || adb shell input keyevent KEYCODE_BACK
 sleep 3
 front || { launch; sleep 8; }
 
-# 4) [1.0.4] The 4 bottom tabs: 对话 · 任务 · 设备 · 我的.
+# 4) [1.0.6] OpenBot layout: no bottom tab bar. 对话 · 任务 · 设备 · 我的 open directly (ci_tab), and the
+#    sidebar reaches 任务 (checked below).
 i=2
 for t in 对话 任务 设备 我的; do
-  if tap bottom "$t"; then shot "0$i-tab-$t" 3; else bad "bottom tab $t not found"; fi
+  case "$t" in 对话) k=chat;; 任务) k=tasks;; 设备) k=devices;; *) k=me;; esac
+  launch --es ci_tab "$k"; shot "0$i-tab-$t" 3
   i=$((i+1))
 done
 has 05-tab-我的 "外观" || has 05-tab-我的 "人格" || bad "我的 tab shows neither 人格 nor 外观"
+python3 - "$OUT/xml/02-tab-对话.xml" <<'PY' && note "PASS no bottom tab bar on the home (OpenBot layout)" || note "WARN a bottom 我的 label is still on the home"
+import re,sys,xml.etree.ElementTree as ET
+r=ET.parse(sys.argv[1]).getroot()
+ys=[int(re.findall(r"\d+",n.get("bounds"))[1]) for n in r.iter("node") if n.get("text","").strip()=="我的" or n.get("content-desc","").strip()=="我的"]
+sys.exit(1 if any(y>2050 for y in ys) else 0)
+PY
+launch --es ci_tab chat; sleep 2
+if tap desc "会话列表"; then
+  sleep 2; dump 02b-drawer
+  if tap text "任务与计划"; then shot 02c-drawer-tasks 3
+    has 02c-drawer-tasks '"任务"' && has 02c-drawer-tasks 'content-desc="返回"' && note "PASS sidebar › 任务与计划 opens 任务 with a back button" || bad "sidebar › 任务与计划 did not open 任务"
+    adb shell input keyevent KEYCODE_BACK; sleep 2
+  else bad "sidebar has no 任务与计划"; fi
+else bad "sidebar button (会话列表) not found on the home"; fi
 for gone in 伙伴 多屏 更多; do
   python3 - "$OUT/xml/02-tab-对话.xml" "$gone" <<'PY' && bad "old bottom tab $gone still present"
 import re,sys,xml.etree.ElementTree as ET
@@ -143,7 +159,7 @@ done
 has 02-tab-对话 "omega_engine_orb" || has 02-tab-对话 "引擎" || note "WARN engine orb not found in 对话 dump"
 
 # 5) Settings (我的 › 全部设置) and 权限.
-tap bottom "我的" >/dev/null; sleep 2
+launch --es ci_tab me; sleep 3
 if tap desc "搜索设置" || { scroll_find "全部设置" 06-me-scroll && tap text "全部设置"; }; then
   shot 07-settings 3
   if scroll_find "权限" 07b-settings-scroll; then
@@ -162,14 +178,14 @@ adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE
 front || { launch; sleep 8; tap text "跳过" >/dev/null 2>&1; }
 
 # 6) 对话 tab is the chat: the composer placeholder must say Omega.
-if tap bottom "对话"; then
+if launch --es ci_tab chat; then
   shot 09-chat-home 3
   if grep -o 'text="[^"]*发消息给[^"]*"' "$OUT/xml/09-chat-home.xml" | head -1 | tee -a "$RES" | grep -q "Omega"; then note "PASS composer placeholder names Omega"
   else note "WARN composer placeholder not found in dump (checked for Mibot anyway)"; fi
 else note "WARN could not open 对话"; fi
 
 # 6b) 外观 › 导航栏 picker: switch to 极简深色, screenshot the home, switch back (best effort).
-if tap bottom "我的" && sleep 2 && scroll_find "外观" 10-me-appearance && tap text "外观"; then
+if launch --es ci_tab me && sleep 3 && scroll_find "外观" 10-me-appearance && tap text "外观"; then
   sleep 2
   if scroll_find "极简深色" 10-appearance-nav; then
     adb exec-out screencap -p > "$OUT/10-appearance-nav.png"; note "PASS 外观 shows the 导航栏 picker"
@@ -202,7 +218,7 @@ else note "INFO API $SDK < 31: built-in helper is Android 12+ only; e2e skipped"
 #    Mibot checks above still apply).
 gal() { sleep "${2:-3}"; alive || { bad "app died before gallery shot $1"; return 1; }; adb exec-out screencap -p > "$OUT/g-$1.png"; dump "g-$1"; note "GALLERY g-$1.png"; }
 deeplink() { adb shell am start -W -a android.intent.action.VIEW -d "$1" "$PKG" > /dev/null 2>&1 || note "WARN deep link $1 failed"; }
-home() { for k in 1 2 3; do adb shell input keyevent KEYCODE_BACK; sleep 1; done; front || launch; sleep 2; tap bottom "对话" >/dev/null 2>&1 || true; }
+home() { for k in 1 2 3; do adb shell input keyevent KEYCODE_BACK; sleep 1; done; front || launch; sleep 2; launch --es ci_tab chat; sleep 1; }
 route() { home; launch --es ci_route "$1"; gal "$2" "${3:-4}"; }
 # [1.0.4b] page check: the dump must show the page title and a back button (not the 我的 tab).
 expect_page() {  # $1 gallery name, $2 title
@@ -223,6 +239,7 @@ home
 # [1.0.5] OpenBot-style home (pinned agents + 对话 / 任务 lists + bottom pill) and chat screen.
 gal home-list 3
 has g-home-list "发消息给" && note "PASS home shows the bottom pill (发消息给 …)" || note "WARN home pill not found in dump"
+has g-home-list 'content-desc="新对话"' && note "PASS home has the separate new-chat button" || note "WARN new-chat button not in dump"
 has g-home-list '"规划"' && note "PASS home shows the pinned agents" || note "WARN pinned agents not found in dump"
 launch --ez ci_open_chat true; gal chat 4
 has g-chat 'content-desc="返回"' && note "PASS chat screen has the back button" || note "WARN chat back button not in dump"
@@ -231,8 +248,12 @@ launch --ez ci_open_drawer true; gal drawer 3
 home
 launch --ez ci_open_drawer true --ez ci_drawer_menu true; gal drawer-menu 4
 home
-tap bottom "设备" >/dev/null 2>&1 && gal devices 3
-tap bottom "我的" >/dev/null 2>&1 && gal me 3
+# [1.0.6] sidebar › 全部对话 (the full session list behind the menu), the home with the drawer open as a card.
+launch --ez ci_open_drawer true; sleep 2; tap text "全部对话" >/dev/null 2>&1 && gal drawer-sessions 2
+home
+launch --es ci_tab tasks; gal tasks 3
+launch --es ci_tab devices; gal devices 3
+launch --es ci_tab me; gal me 3
 adb shell input swipe 540 1700 540 700 300; gal me-scrolled 1
 route soul persona; expect_page persona "人格"
 route skills skills; expect_page skills "技能"
@@ -253,9 +274,8 @@ launch --es ci_scene none; sleep 1
 # [1.0.4b] 图标风格: home + nav in each of the six sets (Omega 签名 is the default and is restored last).
 for ic in lucide tabler phosphor material classic omega; do
   home; launch --es ci_icon_style "$ic"; sleep 2
-  tap bottom "对话" >/dev/null 2>&1 || true
-  gal "icons-$ic-home" 2
-  tap bottom "我的" >/dev/null 2>&1 && gal "icons-$ic-me" 3
+  launch --es ci_tab chat; gal "icons-$ic-home" 2
+  launch --es ci_tab me; gal "icons-$ic-me" 3
 done
 # [1.0.4b] Omega face: launcher icon (app drawer) + notification small icon (shade, while the engine demo runs).
 home; adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS > /dev/null 2>&1; launch --ez ci_demo_notification true; sleep 3
@@ -268,13 +288,13 @@ adb shell input swipe 540 1900 540 500 300; sleep 3
 adb exec-out screencap -p > "$OUT/g-launcher-drawer.png"; note "GALLERY g-launcher-drawer.png"
 adb shell input keyevent KEYCODE_HOME; sleep 1
 launch --es ci_engine_demo none; sleep 2
-home; tap bottom "我的" >/dev/null 2>&1 && gal me-font-standard 3
+home; launch --es ci_tab me; gal me-font-standard 3
+# The optional tab bar (外观 › 导航栏 › 显示底部标签栏) in each style, then back to the OpenBot layout (off).
 for st in openbot gradient_capsule glass minimal_dark floating_capsule sliding_line; do
-  home; launch --es ci_nav_style "$st"; sleep 2
-  tap bottom "对话" >/dev/null 2>&1 || true
-  gal "nav-$st" 2
+  home; launch --ez ci_tab_bar true --es ci_nav_style "$st"; sleep 2
+  launch --es ci_tab chat; gal "nav-$st" 2
 done
-launch --es ci_nav_style openbot; sleep 1
+launch --ez ci_tab_bar false --es ci_nav_style openbot; sleep 1
 home
 launch --ez ci_activity_demo true; gal activity-panel-home 3
 launch --ez ci_activity_demo false; sleep 1

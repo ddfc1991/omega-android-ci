@@ -235,7 +235,7 @@ fun OmegaChatEmptyState(fill: (String) -> Unit) {
                     pair.forEach { sg ->
                         val shape = RoundedCornerShape(OmegaRadius.Card)
                         Row(
-                            Modifier.weight(1f).clip(shape).background(if (s.dark) s.surface else Color.White).border(0.8.dp, s.edge, shape)
+                            Modifier.weight(1f).clip(shape).background(if (s.dark) s.surface2 else Color.White)
                                 .pressable { fill(sg.prompt) }.padding(horizontal = 14.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.Top,
                         ) {
@@ -272,20 +272,18 @@ fun OmegaComposerChips(thinkingOn: Boolean, thinkingSupported: Boolean, onThinki
     }
 }
 
+/** [omegabot 1.0.6] Icon-only round toggle (OpenBot composer has no text chips); the label is the a11y name. */
 @Composable
 private fun ComposerChip(label: String, glyph: OmegaGlyphDef, on: Boolean, onClick: () -> Unit) {
     val s = LocalOmegaSkin.current
-    val shape = RoundedCornerShape(50)
-    Row(
-        Modifier.height(36.dp).clip(shape)
-            .background(if (on) s.accent.copy(alpha = 0.16f) else Color.Transparent)
-            .border(0.8.dp, if (on) s.accent.copy(alpha = 0.6f) else s.edge, shape)
-            .pressable(onClick = onClick).padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Box(
+        Modifier.size(36.dp).clip(CircleShape)
+            .background(if (on) s.accent.copy(alpha = 0.18f) else Color.Transparent)
+            .border(0.8.dp, if (on) s.accent.copy(alpha = 0.55f) else s.edge.copy(alpha = 0.8f), CircleShape)
+            .pressable(onClick = onClick).testTag("omega_chip_" + label),
+        contentAlignment = Alignment.Center,
     ) {
-        OmegaGlyph(glyph, null, tint = if (on) s.accent else s.ink2, size = 17.dp)
-        Spacer(Modifier.width(6.dp))
-        Text(label, style = OmegaType.Body.copy(fontSize = 14.sp), color = if (on) s.ink else s.ink2, maxLines = 1)
+        OmegaGlyph(glyph, label + if (on) "（已开）" else "（已关）", tint = if (on) s.accent else s.ink2, size = 18.dp)
     }
 }
 

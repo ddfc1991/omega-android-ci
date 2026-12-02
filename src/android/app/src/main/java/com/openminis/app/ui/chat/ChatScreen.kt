@@ -4054,6 +4054,9 @@ fun ChatScreen(
                 // appear while following; see the flatten pass below.
                 val growRevealTracker = remember(sessionId) { StreamGrowRevealTracker() }
                 SideEffect { voiceScreenItems.items = flatItems }
+                // [omegabot 1.0.6] OpenBot: assistant text sits in grey bubbles. One bubble per text block,
+                // drawn across its markdown sub-block rows (first/last flags per row key).
+                val omegaSeg: Map<String, Int> = if (omegaHooks != null) remember(flatItems) { omegaReplySegments(flatItems) } else emptyMap()
                 // [T-android-coldload-offmain-parse] Composition-snapshot
                 // prewarmer (captures the markdown palette) used by the
                 // flatten effect below to warm the parse caches for the
@@ -5030,8 +5033,8 @@ fun ChatScreen(
                                 },
                             )
                             } // close UserBubble SideEffect + UserMessageBubble block
-                            is FlatChatItem.AssistantHeader -> AssistantHeader()
-                            is FlatChatItem.AssistantText -> BoundsTrackedBlock(
+                            is FlatChatItem.AssistantHeader -> AssistantHeader(omega = omegaHooks != null)
+                            is FlatChatItem.AssistantText -> com.omegabot.ui.OmegaReplyBubble(omegaSeg[item.key]) { BoundsTrackedBlock(
                                 messageId = item.messageId,
                                 slotKey = "text:${item.block.id}",
                                 markdown = item.messageMarkdown,
@@ -5056,8 +5059,8 @@ fun ChatScreen(
                                         ),
                                     )
                                 }
-                            }
-                            is FlatChatItem.AssistantMarkdownBlock -> BoundsTrackedBlock(
+                            } }
+                            is FlatChatItem.AssistantMarkdownBlock -> com.omegabot.ui.OmegaReplyBubble(omegaSeg[item.key]) { BoundsTrackedBlock(
                                 messageId = item.messageId,
                                 slotKey = "mdblock:${item.parentBlockId}:${item.blockIndex}",
                                 markdown = item.messageMarkdown,
@@ -5087,7 +5090,7 @@ fun ChatScreen(
                                     )
                                 }
                                 }
-                            }
+                            } }
                             is FlatChatItem.AssistantThinking -> {
                                 // T300: hide Deep Thinking block when the user
                                 // currently has thinking turned off — even if
@@ -6397,8 +6400,14 @@ fun ChatScreen(
                             } else Modifier,
                         )
                         .drawBehind {
-                            val radiusPx = 20.dp.toPx()
+                            // [omegabot 1.0.6] OpenBot composer: flat pill-ish card (26dp corners), no drop shadow.
+                            val radiusPx = (if (omegaHooks != null) 26.dp else 20.dp).toPx()
                             val canvas = drawContext.canvas.nativeCanvas
+                            if (omegaHooks != null) {
+                                shadowPaint.clearShadowLayer()
+                                canvas.drawRoundRect(0f, 0f, size.width, size.height, radiusPx, radiusPx, shadowPaint)
+                                return@drawBehind
+                            }
                             // Pass 1: symmetric ambient halo — small blur, low alpha.
                             shadowPaint.setShadowLayer(
                                 6.dp.toPx(), 0f, 0f,

@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -50,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -66,6 +69,7 @@ import com.omegabot.core.PlanState
 import com.openminis.app.MinisApp
 import com.openminis.app.data.db.ChatSessionEntity
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.text.SimpleDateFormat
@@ -202,7 +206,7 @@ enum class OmegaBlobShape { CLOUD, SQUIRCLE, TRIANGLE, PILL }
 
 /** A soft blob with two dark oval eyes, in the PebbleFace family. Static (list rows stay cheap). */
 @Composable
-fun OmegaBlobFace(shape: OmegaBlobShape, color: Color, size: Dp, modifier: Modifier = Modifier, badge: Int = 0) {
+fun OmegaBlobFace(shape: OmegaBlobShape, color: Color, size: Dp, modifier: Modifier = Modifier, badge: Int = 0, plush: Boolean = true, dot: Boolean = false) {
     val s = LocalOmegaSkin.current
     Box(modifier.size(size)) {
         Canvas(Modifier.fillMaxSize()) {
@@ -234,20 +238,68 @@ fun OmegaBlobFace(shape: OmegaBlobShape, color: Color, size: Dp, modifier: Modif
                     eyeY = h * 0.40f
                 }
             }
-            drawPath(body, Brush.verticalGradient(listOf(lighten(color, 0.12f), color, darken(color, 0.80f)), 0f, h))
+            if (plush) {
+                // [omegabot 1.0.6] Felt look (drawn, no bitmap): soft contact shadow, body gradient, a
+                // dashed "fur" rim, short fibre strokes inside, a top-left sheen. Static → cheap in lists.
+                drawOval(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.35f), Color.Transparent), Offset(w * 0.5f, h * 0.95f), w * 0.42f), Offset(w * 0.12f, h * 0.86f), Size(w * 0.76f, h * 0.16f))
+            }
+            drawPath(body, Brush.verticalGradient(listOf(lighten(color, 0.16f), color, darken(color, 0.74f)), 0f, h))
+            if (plush) {
+                val rnd = Random(color.hashCode() xor shape.ordinal)
+                clipPath(body) {
+                    repeat(150) {
+                        val x = rnd.nextFloat() * w; val y = rnd.nextFloat() * h
+                        val a = rnd.nextFloat() * 6.283f; val l = w * (0.025f + rnd.nextFloat() * 0.03f)
+                        val light = rnd.nextBoolean()
+                        drawLine(
+                            (if (light) lighten(color, 0.45f) else darken(color, 0.55f)).copy(alpha = 0.22f),
+                            Offset(x, y), Offset(x + kotlin.math.cos(a) * l, y + kotlin.math.sin(a) * l),
+                            strokeWidth = w * 0.012f, cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                        )
+                    }
+                    drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.26f), Color.Transparent), Offset(w * 0.32f, h * 0.26f), w * 0.45f), w * 0.45f, Offset(w * 0.32f, h * 0.26f))
+                    drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.18f)), h * 0.55f, h))
+                }
+                drawPath(
+                    body, lighten(color, 0.30f).copy(alpha = 0.55f),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(
+                        width = w * 0.045f, cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                        pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(w * 0.006f, w * 0.03f)),
+                    ),
+                )
+            }
             val ew = w * 0.10f; val eh = h * 0.15f; val gap = w * 0.06f
-            val eye = Color.Black.copy(alpha = 0.62f)
+            val eye = Color.Black.copy(alpha = 0.66f)
             drawOval(eye, Offset(w * 0.5f - gap - ew, eyeY), Size(ew, eh))
             drawOval(eye, Offset(w * 0.5f + gap, eyeY), Size(ew, eh))
+            // tiny catch-lights so the eyes read alive
+            drawCircle(Color.White.copy(alpha = 0.55f), ew * 0.18f, Offset(w * 0.5f - gap - ew * 0.38f, eyeY + eh * 0.28f))
+            drawCircle(Color.White.copy(alpha = 0.55f), ew * 0.18f, Offset(w * 0.5f + gap + ew * 0.62f, eyeY + eh * 0.28f))
+        }
+        if (dot) {
+            Box(Modifier.align(Alignment.BottomEnd).offset(x = 1.dp, y = 1.dp).size(15.dp).clip(CircleShape).background(omegaCanvasColor(s).let { if (it == Color.Black) Color(0xFF121214) else it }).padding(3.dp).clip(CircleShape).background(Color(0xFF1E7BF2)))
         }
         if (badge > 0) {
             Box(
-                Modifier.align(Alignment.BottomEnd).offset(x = 3.dp, y = 3.dp).size(18.dp).clip(CircleShape).background(s.bg).padding(2.dp)
+                Modifier.align(Alignment.BottomEnd).offset(x = 3.dp, y = 3.dp).size(20.dp).clip(CircleShape).background(omegaCanvasColor(s).let { if (it == Color.Black) Color(0xFF121214) else it }).padding(2.dp)
                     .clip(CircleShape).background(Color(0xFF4A2A63)),
                 contentAlignment = Alignment.Center,
             ) { Text(badgeText(badge), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, lineHeight = 10.sp, maxLines = 1) }
         }
     }
+}
+
+/** [omegabot 1.0.6] Each conversation gets its own plush face (stable per session id), like OpenBot's per-agent avatars. */
+private val threadPalette = listOf(
+    Color(0xFF6D7CF5), Color(0xFF2FB67C), Color(0xFFD94FC0), Color(0xFFF2B636),
+    Color(0xFFF08A2C), Color(0xFF3B8DF0), Color(0xFF2EC4B6), Color(0xFFE5574B),
+)
+
+@Composable
+fun OmegaThreadFace(id: String, size: Dp, unread: Boolean = false) {
+    val h = (id.hashCode() and 0x7fffffff)
+    val shape = OmegaBlobShape.entries[(h / 7) % OmegaBlobShape.entries.size]
+    OmegaBlobFace(shape, threadPalette[h % threadPalette.size], size, dot = unread)
 }
 
 private fun lighten(c: Color, f: Float) = Color(c.red + (1 - c.red) * f, c.green + (1 - c.green) * f, c.blue + (1 - c.blue) * f, c.alpha)
@@ -295,25 +347,35 @@ private fun shortTime(ts: Long, hm: SimpleDateFormat, md: SimpleDateFormat): Str
     return if (ts >= c.timeInMillis) hm.format(Date(ts)) else md.format(Date(ts))
 }
 
-/** One list row: avatar · bold title + time · two grey lines (OpenBot chat-list rhythm). */
+/**
+ * One list row, OpenBot anatomy: 52dp avatar · 14dp gap · title 16.5sp semibold + time 13sp on the right ·
+ * a grey description line · the latest message in near-white. ~78dp tall, 18dp side padding.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ListRowOB(avatar: @Composable () -> Unit, title: String, time: String, line1: String?, line2: String?, unread: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun ListRowOB(avatar: @Composable () -> Unit, title: String, time: String, line1: String?, line2: String?, unread: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null) {
     val s = LocalOmegaSkin.current
     Row(
-        modifier.fillMaxWidth().pressable(onClick = onClick).padding(horizontal = 18.dp, vertical = 10.dp),
+        modifier.fillMaxWidth()
+            .then(
+                if (onLongClick != null) Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                else Modifier.pressable(onClick = onClick),
+            )
+            .padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) { avatar() }
+        Box(Modifier.size(54.dp), contentAlignment = Alignment.Center) { avatar() }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (unread) { Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFF1E7BF2))); Spacer(Modifier.width(6.dp)) }
-                Text(title, style = OmegaType.Row.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold), color = s.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(title, style = OmegaType.Row.copy(fontSize = 16.5.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold), color = s.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 Spacer(Modifier.width(8.dp))
-                Text(time, style = OmegaType.Caption, color = s.ink2, maxLines = 1)
+                Text(time, style = OmegaType.Caption.copy(fontSize = 13.sp), color = s.ink2, maxLines = 1)
             }
-            if (!line1.isNullOrBlank()) Text(line1, style = OmegaType.Body.copy(fontSize = 13.5.sp, lineHeight = 18.sp), color = s.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (!line2.isNullOrBlank()) Text(line2, style = OmegaType.Body.copy(fontSize = 14.sp, lineHeight = 19.sp), color = s.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(2.dp))
+            if (!line1.isNullOrBlank()) Text(line1, style = OmegaType.Body.copy(fontSize = 14.sp, lineHeight = 19.sp), color = s.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!line2.isNullOrBlank()) Text(line2, style = OmegaType.Body.copy(fontSize = 14.sp, lineHeight = 19.sp), color = s.ink.copy(alpha = 0.86f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -365,45 +427,54 @@ fun OmegaAgentHome(
     val tasks = plans.filter { q.isEmpty() || it.goal.contains(q, true) }.take(6)
 
     val pinned = listOf(
-        PinnedAgent(omegaName, "陪你聊、帮你做", { OmegaFace(54.dp, online = engine.modelOk) }) { OmegaHomeChat.newChat() },
-        PinnedAgent("规划", "拆步骤再执行", { OmegaBlobFace(OmegaBlobShape.CLOUD, Color(0xFF6D7CF5), 56.dp) }) { nav.navigate(OmegaRoutes.plan()) },
-        PinnedAgent("设备", "操控手机屏幕", { OmegaBlobFace(OmegaBlobShape.SQUIRCLE, Color(0xFF2FB67C), 54.dp) }) { onTab(OmegaTabs.DEVICES) },
-        PinnedAgent("沙箱", "跑代码和脚本", { OmegaBlobFace(OmegaBlobShape.TRIANGLE, Color(0xFFF08A2C), 56.dp) }) { OmegaHomeChat.newChat(prefillText = "在沙箱里用 Python 帮我") },
+        PinnedAgent(omegaName, "陪你聊、帮你做", { OmegaFace(60.dp, online = engine.modelOk) }) { OmegaHomeChat.newChat() },
+        PinnedAgent("规划", "拆步骤再执行", { OmegaBlobFace(OmegaBlobShape.CLOUD, Color(0xFF6D7CF5), 66.dp) }) { nav.navigate(OmegaRoutes.plan()) },
+        PinnedAgent("设备", "操控手机屏幕", { OmegaBlobFace(OmegaBlobShape.SQUIRCLE, Color(0xFF2FB67C), 62.dp) }) { onTab(OmegaTabs.DEVICES) },
+        PinnedAgent("沙箱", "跑代码和脚本", { OmegaBlobFace(OmegaBlobShape.TRIANGLE, Color(0xFFF08A2C), 66.dp) }) { OmegaHomeChat.newChat(prefillText = "在沙箱里用 Python 帮我") },
     )
+    val repoH = remember { app?.chatRepositoryOrNull }
+    var rowMenu by remember { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxSize().testTag("omega_agent_home")) {
-        Row(Modifier.fillMaxWidth().statusBarsPadding().height(60.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Header (OpenBot): round sidebar button left · engine status + ⋮ on the right, all 44dp surface2 circles.
+        Row(Modifier.fillMaxWidth().statusBarsPadding().height(62.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             OmegaRoundButton(OmegaIcons.sidebar, "会话列表", Modifier.testTag("omega_open_drawer"), onClick = onOpenDrawer)
             Spacer(Modifier.weight(1f))
-            OmegaEngineOrb(engine, onClick = onOpenEngine)
-            Spacer(Modifier.width(8.dp))
+            OmegaEngineOrb(engine, onClick = onOpenEngine, modifier = Modifier.clip(CircleShape).background(s.surface2), orbSize = 18.dp)
+            Spacer(Modifier.width(10.dp))
             Box {
                 OmegaRoundButton(OmegaIcons.more, "更多选项") { menu = true }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = if (s.dark) s.surface2 else Color.White) {
                     DropdownMenuItem(text = { Text("新对话", color = s.ink) }, onClick = { menu = false; OmegaHomeChat.newChat() })
                     DropdownMenuItem(text = { Text("新计划", color = s.ink) }, onClick = { menu = false; nav.navigate(OmegaRoutes.plan()) })
+                    DropdownMenuItem(text = { Text("任务与计划", color = s.ink) }, onClick = { menu = false; onTab(OmegaTabs.TASKS) })
                     DropdownMenuItem(text = { Text("Omega 引擎", color = s.ink) }, onClick = { menu = false; onOpenEngine() })
                     DropdownMenuItem(text = { Text("外观", color = s.ink) }, onClick = { menu = false; nav.navigate(OmegaRoutes.APPEARANCE) })
+                    DropdownMenuItem(text = { Text("我的", color = s.ink) }, onClick = { menu = false; onTab(OmegaTabs.ME) })
                 }
             }
         }
-        if (!engine.modelOk) OmegaModelBanner(onConfigure = { nav.navigate(com.openminis.app.ui.navigation.Routes.PROVIDER_LIST) }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
 
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 12.dp)) {
             item(key = "pinned") {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                     pinned.forEach { a ->
                         Column(
-                            Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).pressable(onClick = a.onClick).padding(vertical = 6.dp),
+                            Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).pressable(onClick = a.onClick).padding(vertical = 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Box(Modifier.size(62.dp), contentAlignment = Alignment.Center) { a.face() }
-                            Spacer(Modifier.height(6.dp))
-                            Text(a.name, style = OmegaType.Body.copy(fontSize = 14.5.sp, fontWeight = FontWeight.Medium), color = s.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(a.sub, style = OmegaType.Caption.copy(fontSize = 11.5.sp), color = s.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                            Box(Modifier.size(70.dp), contentAlignment = Alignment.Center) { a.face() }
+                            Spacer(Modifier.height(8.dp))
+                            Text(a.name, style = OmegaType.Body.copy(fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium), color = s.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Spacer(Modifier.height(2.dp))
+                            Text(a.sub, style = OmegaType.Caption.copy(fontSize = 12.5.sp, lineHeight = 16.sp), color = s.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                         }
                     }
                 }
+            }
+            // [omegabot 1.0.6] "模型不可用" is a quiet one-line notice under the agents (was a big orange card on top).
+            if (!engine.modelOk) item(key = "model-notice") {
+                OmegaModelNotice(onConfigure = { nav.navigate(com.openminis.app.ui.navigation.Routes.PROVIDER_LIST) }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
             }
             item(key = "h-chats") { SectionHeader("对话", chats.count { it.id in unread }, chatsOpen, { chatsOpen = !chatsOpen }, onMore = onOpenDrawer) }
             if (chatsOpen) {
@@ -414,16 +485,32 @@ fun OmegaAgentHome(
                     )
                 }
                 items(chats, key = { "c" + it.id }) { se ->
-                    ListRowOB(
-                        avatar = { OmegaFace(46.dp) },
-                        title = displayTitle(se),
-                        time = shortTime(se.updatedAt, hm, md),
-                        line1 = if (se.pinnedAt != null) "已置顶 · $omegaName" else omegaName,
-                        line2 = se.lastMessage?.replace('\n', ' ')?.take(120),
-                        unread = se.id in unread,
-                        onClick = { OmegaHomeChat.open(se.id) },
-                        modifier = Modifier.animateItem(),
-                    )
+                    Box(Modifier.animateItem()) {
+                        ListRowOB(
+                            avatar = { OmegaThreadFace(se.id, 52.dp, unread = se.id in unread) },
+                            title = displayTitle(se),
+                            time = shortTime(se.updatedAt, hm, md),
+                            line1 = if (se.pinnedAt != null) "已置顶 · $omegaName" else omegaName,
+                            line2 = se.lastMessage?.replace('\n', ' ')?.take(120),
+                            unread = false,
+                            onClick = { OmegaHomeChat.open(se.id) },
+                            onLongClick = { rowMenu = se.id },
+                        )
+                        DropdownMenu(expanded = rowMenu == se.id, onDismissRequest = { rowMenu = null }, containerColor = if (s.dark) s.surface2 else Color.White) {
+                            DropdownMenuItem(text = { Text(if (se.pinnedAt != null) "取消置顶" else "置顶", color = s.ink) }, onClick = {
+                                rowMenu = null
+                                val was = se.pinnedAt != null
+                                kotlinx.coroutines.MainScope().launch(kotlinx.coroutines.Dispatchers.IO) { repoH?.dao?.updatePinnedAt(se.id, if (was) null else System.currentTimeMillis()) }
+                                OmegaToast.show(if (was) "已取消置顶" else "已置顶", OmegaToastData.Tone.OK)
+                            })
+                            DropdownMenuItem(text = { Text("归档", color = s.ink) }, onClick = {
+                                rowMenu = null
+                                OmegaSessionMeta.setArchived(ctx, listOf(se.id), true)
+                                OmegaToast.show(OmegaToastData("已归档", actionLabel = "撤销", onAction = { OmegaSessionMeta.setArchived(ctx, listOf(se.id), false) }, tone = OmegaToastData.Tone.OK))
+                            })
+                            DropdownMenuItem(text = { Text("重命名、删除、多选…", color = s.ink) }, onClick = { rowMenu = null; onOpenDrawer() })
+                        }
+                    }
                 }
             }
             item(key = "h-tasks") { SectionHeader("任务", tasks.count { it.state == PlanState.FAILED }, tasksOpen, { tasksOpen = !tasksOpen }, onMore = { onTab(OmegaTabs.TASKS) }) }
@@ -460,36 +547,58 @@ fun OmegaAgentHome(
             }
         }
 
-        // Search / compose pill.
+        // [omegabot 1.0.6] Bottom: rounded search field + a separate round "new chat" button (OpenBot mobile).
         val send = { val t = query.trim(); if (t.isNotEmpty()) { query = ""; OmegaHomeChat.newChat(prefillText = t) } }
-        // The tab bar sits on the system bar (and hides while typing), so clear both.
         val imeOpen = androidx.compose.foundation.layout.WindowInsets.isImeVisible
         Row(
-            Modifier.imePadding().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = (if (imeOpen) 0.dp else bottomInset - 14.dp) + 6.dp).fillMaxWidth().height(52.dp)
-                .clip(RoundedCornerShape(26.dp)).background(s.surface2).border(0.6.dp, s.edge.copy(alpha = 0.7f), RoundedCornerShape(26.dp))
-                .padding(start = 16.dp, end = 6.dp).testTag("omega_home_pill"),
+            Modifier.imePadding().navigationBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = (if (imeOpen || bottomInset == 0.dp) 0.dp else bottomInset - 14.dp) + 10.dp)
+                .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            OmegaGlyph(OmegaIcons.search, null, tint = s.ink2, size = 19.dp)
-            Spacer(Modifier.width(10.dp))
-            BasicTextField(
-                value = query, onValueChange = { query = it }, singleLine = true,
-                textStyle = OmegaType.Body.copy(color = s.ink), cursorBrush = SolidColor(s.accent),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = { send() }),
-                modifier = Modifier.weight(1f),
-                decorationBox = { inner -> Box { if (query.isEmpty()) Text("发消息给 $omegaName，或搜索对话", style = OmegaType.Body, color = s.ink2, maxLines = 1); inner() } },
-            )
-            if (query.isNotBlank()) {
-                Box(Modifier.size(40.dp).clip(CircleShape).background(s.accent).pressable { send() }, contentAlignment = Alignment.Center) {
-                    OmegaGlyph(OmegaIcons.arrowUp, "发送", tint = s.onAccent, size = 20.dp)
-                }
-            } else {
-                Box(Modifier.size(40.dp).clip(CircleShape).pressable { OmegaHomeChat.newChat() }, contentAlignment = Alignment.Center) {
-                    OmegaGlyph(OmegaIcons.newChat, "新对话", tint = s.ink2, size = 20.dp)
+            Row(
+                Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(26.dp)).background(s.surface2)
+                    .padding(start = 18.dp, end = 6.dp).testTag("omega_home_pill"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OmegaGlyph(OmegaIcons.search, null, tint = s.ink2, size = 20.dp)
+                Spacer(Modifier.width(12.dp))
+                BasicTextField(
+                    value = query, onValueChange = { query = it }, singleLine = true,
+                    textStyle = OmegaType.Body.copy(fontSize = 16.sp, color = s.ink), cursorBrush = SolidColor(s.accent),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = { send() }),
+                    modifier = Modifier.weight(1f),
+                    decorationBox = { inner -> Box { if (query.isEmpty()) Text("搜索，或发消息给 $omegaName", style = OmegaType.Body.copy(fontSize = 16.sp), color = s.ink2, maxLines = 1); inner() } },
+                )
+                if (query.isNotBlank()) {
+                    Box(Modifier.size(40.dp).clip(CircleShape).background(s.accent).pressable { send() }, contentAlignment = Alignment.Center) {
+                        OmegaGlyph(OmegaIcons.arrowUp, "发送", tint = s.onAccent, size = 20.dp)
+                    }
                 }
             }
+            Spacer(Modifier.width(10.dp))
+            Box(Modifier.size(52.dp).clip(CircleShape).background(s.surface2).pressable { OmegaHomeChat.newChat() }.testTag("omega_home_new"), contentAlignment = Alignment.Center) {
+                OmegaGlyph(OmegaIcons.plus, "新对话", tint = s.ink, size = 22.dp)
+            }
         }
+    }
+}
+
+/** [omegabot 1.0.6] Quiet model notice: one 44dp row (warn dot · text · 去配置 ›) instead of the orange card. */
+@Composable
+fun OmegaModelNotice(onConfigure: () -> Unit, modifier: Modifier = Modifier) {
+    val s = LocalOmegaSkin.current
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(s.surface2.copy(alpha = 0.7f)).pressable(onClick = onConfigure)
+            .padding(start = 14.dp, end = 10.dp, top = 11.dp, bottom = 11.dp).testTag("omega_model_banner"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(s.warn))
+        Spacer(Modifier.width(10.dp))
+        Text("还没有可用的模型", style = OmegaType.Body.copy(fontSize = 14.sp), color = s.ink2, modifier = Modifier.weight(1f), maxLines = 1)
+        Text("去配置", style = OmegaType.Body.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), color = s.ink)
+        OmegaGlyph(OmegaIcons.chevRight, null, tint = s.ink2, size = 16.dp)
     }
 }
 
@@ -503,41 +612,92 @@ private fun TaskTile(glyph: OmegaGlyphDef, tint: Color) {
 
 // ───────────────────────── chat top bar ─────────────────────────
 
-/** Chat top bar, OpenBot layout: back · centred capsule (face, name, model ▾) · engine orb · new chat. */
+/** Chat top bar, OpenBot layout: back circle · centred capsule (face, name, model ▾ = model picker) · ⋮ circle (新对话 / 引擎 / 模型). */
 @Composable
 fun OmegaChatTopBarOB(info: OmegaChatModelInfo, onBack: () -> Unit, onOpenEngine: () -> Unit, onNewChat: () -> Unit, onConfigure: () -> Unit) {
     val s = LocalOmegaSkin.current
     val engine by OmegaEngine.state.collectAsState()
     val soul by com.openminis.app.agent.SoulStore.cachedMetadata.collectAsState()
+    var menu by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().statusBarsPadding()) {
-        Box(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 14.dp)) {
+        Box(Modifier.fillMaxWidth().height(62.dp).padding(horizontal = 16.dp)) {
             OmegaRoundButton(OmegaIcons.chevLeft, "返回", Modifier.align(Alignment.CenterStart).testTag("omega_chat_back"), onClick = onBack)
             Row(
-                Modifier.align(Alignment.Center).widthIn(max = 220.dp).clip(RoundedCornerShape(24.dp)).background(s.surface2)
-                    .pressable(onClick = info.openPicker).padding(start = 6.dp, end = 14.dp, top = 5.dp, bottom = 5.dp).testTag("omega_chat_capsule"),
+                Modifier.align(Alignment.Center).widthIn(max = 230.dp).height(48.dp).clip(RoundedCornerShape(24.dp)).background(s.surface2)
+                    .pressable(onClick = info.openPicker).padding(start = 8.dp, end = 16.dp).testTag("omega_chat_capsule"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                OmegaFace(30.dp, online = !info.noModel && engine.modelOk)
-                Spacer(Modifier.width(8.dp))
+                OmegaFace(32.dp, online = !info.noModel && engine.modelOk)
+                Spacer(Modifier.width(10.dp))
                 Column {
-                    Text(soul.name.ifBlank { "Omega" }, style = OmegaType.Row.copy(fontSize = 15.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold), color = s.ink, maxLines = 1)
+                    Text(soul.name.ifBlank { "Omega" }, style = OmegaType.Row.copy(fontSize = 16.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold), color = s.ink, maxLines = 1)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            if (info.noModel) "未配置模型" else info.label, style = OmegaType.Caption.copy(lineHeight = 15.sp), color = s.ink2,
+                            if (info.noModel) "未配置模型" else info.label, style = OmegaType.Caption.copy(fontSize = 12.5.sp, lineHeight = 15.sp), color = s.ink2,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                         )
+                        Spacer(Modifier.width(2.dp))
                         OmegaGlyph(OmegaIcons.chevDown, "选择模型", tint = s.ink2, size = 13.dp)
                     }
                 }
             }
-            Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
-                OmegaEngineOrb(engine, onClick = onOpenEngine)
-                Spacer(Modifier.width(6.dp))
-                OmegaRoundButton(OmegaIcons.newChat, "新对话", onClick = onNewChat)
+            Box(Modifier.align(Alignment.CenterEnd)) {
+                Box {
+                    OmegaRoundButton(OmegaIcons.more, "更多选项") { menu = true }
+                    if (engine.running || engine.unread > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = (-2).dp, y = 2.dp).size(10.dp).clip(CircleShape).background(if (engine.running) s.ok else Color(0xFF1E7BF2)))
+                }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = if (s.dark) s.surface2 else Color.White) {
+                    DropdownMenuItem(text = { Text("新对话", color = s.ink) }, onClick = { menu = false; onNewChat() })
+                    DropdownMenuItem(text = { Text("选择模型", color = s.ink) }, onClick = { menu = false; info.openPicker() })
+                    DropdownMenuItem(text = { Text("Omega 引擎 · ${engine.status.label}", color = s.ink) }, onClick = { menu = false; onOpenEngine() })
+                    DropdownMenuItem(text = { Text("模型与服务商", color = s.ink) }, onClick = { menu = false; onConfigure() })
+                }
             }
         }
         if (info.noModel || !engine.modelOk) {
-            OmegaModelBanner(onConfigure = onConfigure, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+            OmegaModelNotice(onConfigure = onConfigure, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         }
     }
+}
+
+// ───────────────────────── reply bubble ─────────────────────────
+
+/**
+ * [omegabot 1.0.6] OpenBot assistant bubble: surface2 card, 20dp corners, 16dp inner padding, leaves
+ * ~40dp on the right. A text block spans several list rows (one per markdown sub-block), so each row
+ * draws its slice: corners only at the block's first / last row, and the slice reaches 3dp into the
+ * list's 2dp row gap so the slices read as one card. [seg] = bits from omegaReplySegments (null =
+ * not an Omega chat → plain content).
+ */
+@Composable
+fun OmegaReplyBubble(seg: Int?, content: @Composable () -> Unit) {
+    if (seg == null) { content(); return }
+    val s = LocalOmegaSkin.current
+    val first = seg and 1 != 0
+    val last = seg and 2 != 0
+    val single = seg and 4 != 0
+    val fill = if (s.dark) s.surface2 else Color.Black.copy(alpha = 0.055f)
+    Box(
+        Modifier.padding(end = 40.dp)
+            .then(if (single) Modifier else Modifier.fillMaxWidth())
+            .drawBehind {
+                val r = 20.dp.toPx()
+                val ext = 3.dp.toPx()
+                val top = if (first) 0f else -ext
+                val bottom = if (last) size.height else size.height + ext
+                val path = Path().apply {
+                    addRoundRect(
+                        androidx.compose.ui.geometry.RoundRect(
+                            0f, top, size.width, bottom,
+                            topLeftCornerRadius = androidx.compose.ui.geometry.CornerRadius(if (first) r else 0f),
+                            topRightCornerRadius = androidx.compose.ui.geometry.CornerRadius(if (first) r else 0f),
+                            bottomRightCornerRadius = androidx.compose.ui.geometry.CornerRadius(if (last) r else 0f),
+                            bottomLeftCornerRadius = androidx.compose.ui.geometry.CornerRadius(if (last) r else 0f),
+                        ),
+                    )
+                }
+                drawPath(path, fill)
+            }
+            .padding(start = 16.dp, end = 16.dp, top = if (first) 12.dp else 0.dp, bottom = if (last) 12.dp else 0.dp),
+    ) { content() }
 }

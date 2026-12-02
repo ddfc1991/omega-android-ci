@@ -1149,3 +1149,25 @@ internal object ToolRepeatFold {
         return ta.isNotEmpty() && ta.equals(tb, ignoreCase = true)
     }
 }
+
+
+/**
+ * [omegabot 1.0.6] Bubble segments for the Omega (OpenBot-style) chat: for every assistant text row,
+ * bit 1 = first row of its text block, bit 2 = last row, bit 4 = the block is a single row.
+ * Rows of one text block are consecutive [FlatChatItem.AssistantMarkdownBlock]s with the same parent.
+ */
+internal fun omegaReplySegments(items: List<FlatChatItem>): Map<String, Int> {
+    val out = HashMap<String, Int>(items.size)
+    fun parentOf(i: Int): String? = when (val it = items.getOrNull(i)) {
+        is FlatChatItem.AssistantMarkdownBlock -> it.messageId + "/" + it.parentBlockId
+        is FlatChatItem.AssistantText -> it.messageId + "/" + it.block.id
+        else -> null
+    }
+    for (i in items.indices) {
+        val me = parentOf(i) ?: continue
+        val first = parentOf(i - 1) != me
+        val last = parentOf(i + 1) != me
+        out[items[i].key] = (if (first) 1 else 0) or (if (last) 2 else 0) or (if (first && last) 4 else 0)
+    }
+    return out
+}

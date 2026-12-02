@@ -74,6 +74,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -87,6 +88,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -151,6 +154,12 @@ private object OmegaPendingRemoval {
     fun hide(id: String) = ids.update { it + id }
     fun show(id: String) = ids.update { it - id }
 }
+
+/**
+ * [omegabot 1.0.6] Back to the home for 任务 / 设备 / 我的 when there is no tab bar
+ * (OpenBot layout: they open from the sidebar). Null while the tab bar is shown.
+ */
+val LocalOmegaTabBack = androidx.compose.runtime.staticCompositionLocalOf<(() -> Unit)?> { null }
 
 /** Height the floating nav bar takes above the system bar (content pads by this). */
 val OmegaNavBarHeight = 86.dp
@@ -217,8 +226,11 @@ fun OmegaShell(nav: NavController) {
         OmegaShellDebug.route.value = null
     }
     LaunchedEffect(dbgEngine) { if (dbgEngine) { tab = OmegaTabs.CHAT; engineSheet = true; OmegaShellDebug.openEngine.value = false } }
-    androidx.compose.runtime.remember(ctx) { OmegaNavPrefs.init(ctx); OmegaSessionMeta.init(ctx); 0 }
+    androidx.compose.runtime.remember(ctx) { OmegaNavPrefs.init(ctx); OmegaNavPrefs.initTabBar(ctx); OmegaSessionMeta.init(ctx); 0 }
     val navStyle by OmegaNavPrefs.style.collectAsState()
+    // [omegabot 1.0.6] OpenBot layout: no bottom tab bar unless 外观 turns it back on.
+    val tabBar by OmegaNavPrefs.tabBar.collectAsState()
+    val barInset = if (tabBar) OmegaNavBarHeight else 0.dp
     val badges by OmegaNavBadges.counts.collectAsState()
     val plansForBadge by OmegaPlanner.plans.collectAsState()
     val runsForBadge by remember { TaskRunQueue.get(ctx) }.runs.collectAsState()
@@ -239,7 +251,23 @@ fun OmegaShell(nav: NavController) {
         } else firstRowId = null
     }
 
-    Box(Modifier.fillMaxSize()) {
+    val skin = LocalOmegaSkin.current
+    val drawerP by androidx.compose.animation.core.animateFloatAsState(
+        if (drawer) 1f else 0f, if (reduce) tween(0) else tween(if (drawer) 260 else 220), label = "drawerPush",
+    )
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(omegaCanvasColor(skin).let { if (it == Color.Black) Color(0xFF0B0B0D) else it })) {
+    // [omegabot 1.0.6] OpenBot drawer: the page slides right as a rounded card next to the menu.
+    val drawerW = (maxWidth * 0.84f).coerceAtMost(360.dp)
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val drawerWpx = with(density) { drawerW.toPx() }
+    val cardR = with(density) { 30.dp.toPx() }
+    Box(
+        Modifier.fillMaxSize().graphicsLayer {
+            translationX = drawerWpx * drawerP
+            if (drawerP > 0f) { shape = RoundedCornerShape((cardR * drawerP).coerceAtLeast(0f)); clip = true }
+        }.then(if (drawerP > 0f) Modifier.border((0.8f * drawerP).dp, skin.edge.copy(alpha = 0.9f), RoundedCornerShape(30.dp * drawerP)) else Modifier),
+    ) {
+    CompositionLocalProvider(LocalOmegaTabBack provides (if (tabBar) null else ({ tab = OmegaTabs.CHAT }))) {
         OmegaBackdrop()
         AnimatedContent(
             targetState = tab,
@@ -254,12 +282,13 @@ fun OmegaShell(nav: NavController) {
             modifier = Modifier.fillMaxSize().then(if (postOpen) Modifier.blur(26.dp) else Modifier),
         ) { t ->
             when (t) {
-                OmegaTabs.CHAT -> OmegaChatHomeTab(nav, bottomInset = OmegaNavBarHeight, onOpenDrawer = { drawer = true }, onOpenEngine = { engineSheet = true }, onTab = { tab = it })
+                OmegaTabs.CHAT -> OmegaChatHomeTab(nav, bottomInset = barInset, onOpenDrawer = { drawer = true }, onOpenEngine = { engineSheet = true }, onTab = { tab = it })
                 OmegaTabs.TASKS -> TasksTab(nav)
                 OmegaTabs.DEVICES -> OmegaDisplaysTab(nav)
-                else -> OmegaMeTab(nav, OmegaNavBarHeight)
+                else -> OmegaMeTab(nav, barInset)
             }
         }
+    }
         OmegaPostPanel(
             visible = postOpen,
             onDismiss = { postOpen = false },
@@ -272,7 +301,7 @@ fun OmegaShell(nav: NavController) {
         )
         AnimatedVisibility(
             // [omegabot 1.0.5] No tab bar inside a chat (OpenBot chat screen: back button + composer).
-            visible = !imeOpen && !(tab == OmegaTabs.CHAT && inChat),
+            visible = tabBar && !imeOpen && !(tab == OmegaTabs.CHAT && inChat),
             enter = fadeIn(tween(160)), exit = fadeOut(tween(100)),
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
@@ -282,6 +311,7 @@ fun OmegaShell(nav: NavController) {
                 modifier = if (navStyle == OmegaNavStyle.OPENBOT) Modifier else Modifier.navigationBarsPadding().padding(bottom = 10.dp),
             )
         }
+    } // page card
         OmegaDrawer(
             visible = drawer,
             onClose = { drawer = false },
@@ -294,6 +324,7 @@ fun OmegaShell(nav: NavController) {
             onTab = { tab = it },
             onRoute = { r -> runCatching { nav.navigate(r) { launchSingleTop = true } } },
             demoMenuFor = firstRowId,
+            width = drawerW,
         )
     }
     if (engineSheet) {
@@ -309,7 +340,9 @@ fun OmegaShell(nav: NavController) {
 @Composable
 fun OmegaTabHeader(title: String, actions: @Composable () -> Unit = {}) {
     val s = LocalOmegaSkin.current
-    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 24.dp, end = 16.dp, top = 14.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    val back = LocalOmegaTabBack.current
+    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = if (back != null) 14.dp else 24.dp, end = 16.dp, top = 14.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (back != null) { OmegaRoundButton(OmegaIcons.chevLeft, "返回", onClick = back); Spacer(Modifier.width(12.dp)) }
         Text(title, style = OmegaType.Hero, color = s.ink, modifier = Modifier.weight(1f))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { actions() }
     }

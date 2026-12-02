@@ -856,6 +856,16 @@ class MainActivity : ComponentActivity() {
             com.omegabot.ui.OmegaNavPrefs.init(this)
             com.omegabot.ui.OmegaNavPrefs.set(this, com.omegabot.ui.OmegaNavStyle.byId(it))
         }
+        // [omegabot 1.0.6] No tab bar by default: CI opens 任务 / 设备 / 我的 directly, and can turn the bar on for the nav-style gallery.
+        if (intent.hasExtra("ci_tab_bar")) {
+            com.omegabot.ui.OmegaPrefs.init(this)
+            com.omegabot.ui.OmegaNavPrefs.setTabBar(this, intent.getBooleanExtra("ci_tab_bar", false))
+        }
+        intent.getStringExtra("ci_tab")?.let { name ->
+            val t = when (name) { "tasks" -> com.omegabot.ui.OmegaTabs.TASKS; "devices" -> com.omegabot.ui.OmegaTabs.DEVICES; "me" -> com.omegabot.ui.OmegaTabs.ME; else -> com.omegabot.ui.OmegaTabs.CHAT }
+            if (t == com.omegabot.ui.OmegaTabs.CHAT) com.omegabot.ui.OmegaHomeChat.showHome()
+            com.omegabot.ui.OmegaShellState.request(t)
+        }
         if (intent.hasExtra("ci_activity_demo")) com.omegabot.core.OmegaActivityFeed.setDemo(intent.getBooleanExtra("ci_activity_demo", false))
         // [omegabot 1.0.4] Gallery extras: engine orb state + unread badge, open the
         // engine sheet / the session drawer (optionally with the first row's menu).

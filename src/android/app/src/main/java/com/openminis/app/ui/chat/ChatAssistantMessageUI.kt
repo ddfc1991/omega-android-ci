@@ -280,7 +280,21 @@ import com.openminis.app.ui.components.decorativePhase
 import androidx.compose.ui.draw.drawWithCache
 
 @Composable
-internal fun AssistantHeader() {
+internal fun AssistantHeader(omega: Boolean = false) {
+    // [omegabot 1.0.6] OpenBot sender row: small face + name in grey above the reply bubble.
+    if (omega) {
+        val soulO by com.openminis.app.agent.SoulStore.cachedMetadata.collectAsState()
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 4.dp)) {
+            com.omegabot.ui.OmegaFace(20.dp)
+            Spacer(modifier = Modifier.width(7.dp))
+            Text(
+                text = soulO.name.ifBlank { com.openminis.app.agent.SoulMetadata.DEFAULT.name },
+                fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                color = com.omegabot.ui.LocalOmegaSkin.current.ink2,
+            )
+        }
+        return
+    }
     // [T-soul-md] Identity header = icon + SOUL.md-driven `name`.
     //
     // [T-android-soul-custom-icon] The icon is now the user-settable

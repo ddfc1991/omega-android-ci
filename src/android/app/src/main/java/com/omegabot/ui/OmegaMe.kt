@@ -105,7 +105,9 @@ fun OmegaMeTab(nav: NavController, navBarHeight: Dp) {
         contentPadding = PaddingValues(bottom = navBarHeight + sysBottom + 28.dp),
     ) {
         item(key = "hdr") {
-            Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 16.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            val back = LocalOmegaTabBack.current
+            Row(Modifier.fillMaxWidth().padding(start = if (back != null) 14.dp else 22.dp, end = 16.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (back != null) { OmegaRoundButton(OmegaIcons.chevLeft, "返回", onClick = back); Spacer(Modifier.width(12.dp)) }
                 Text("我的", style = OmegaType.Hero, color = s.ink, modifier = Modifier.weight(1f))
                 Box(Modifier.size(44.dp).clip(CircleShape).background(s.glass).pressable { go(Routes.SETTINGS) }, contentAlignment = Alignment.Center) {
                     OmegaGlyph(OmegaIcons.search, "搜索设置", tint = s.ink, size = 20.dp)

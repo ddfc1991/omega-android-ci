@@ -309,6 +309,18 @@ fun OmegaAppearancePage(onBack: () -> Unit, onMore: () -> Unit) {
 
             // ── 导航栏 ──
             OmegaSectionTitle("导航栏", Modifier.onGloballyPositioned { anchors["nav"] = it.positionInParent().y.toInt() })
+            // [omegabot 1.0.6] OpenBot layout: no tab bar by default (任务 · 设备 · 我的 live in the sidebar).
+            val tabBarOn by OmegaNavPrefs.tabBar.collectAsState()
+            OmegaCard(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("显示底部标签栏", style = OmegaType.Row, color = s.ink)
+                        Text(if (tabBarOn) "首页底部显示 对话 · 任务 · 设备 · 我的，样式见下" else "关闭（OpenBot 布局）：任务、设备、我的都在左上角侧边栏里", style = OmegaType.Caption, color = s.ink2)
+                    }
+                    OmegaSwitch(tabBarOn, { OmegaNavPrefs.setTabBar(ctx, it) })
+                }
+            }
+            Spacer(Modifier.height(10.dp))
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OmegaNavStyle.entries.forEach { st ->
                     val sel = st == curNav

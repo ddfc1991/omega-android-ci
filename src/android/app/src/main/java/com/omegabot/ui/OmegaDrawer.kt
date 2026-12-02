@@ -59,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
@@ -231,6 +232,7 @@ fun OmegaDrawer(
     onHome: () -> Unit = {},
     onTab: (Int) -> Unit = {},
     onRoute: (String) -> Unit = {},
+    width: androidx.compose.ui.unit.Dp? = null,
 ) {
     val ctx = LocalContext.current
     val s = LocalOmegaSkin.current
@@ -253,6 +255,10 @@ fun OmegaDrawer(
     var renaming by remember { mutableStateOf<ChatSessionEntity?>(null) }
     var confirmDelete by remember { mutableStateOf<List<String>?>(null) }
     var searching by rememberSaveable { mutableStateOf(false) }
+    // [omegabot 1.0.6] OpenBot drawer: a clean menu first; the full session list (filters, folders,
+    // swipe / long-press actions, 已归档) is one tap away under 全部对话.
+    var sessionsPage by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(demoMenuFor) { if (demoMenuFor != null) sessionsPage = true }
     val fmt = remember { SimpleDateFormat("MM-dd HH:mm", Locale.CHINA) }
     val hm = remember { SimpleDateFormat("HH:mm", Locale.CHINA) }
 
@@ -262,6 +268,7 @@ fun OmegaDrawer(
         when {
             selecting -> { selecting = false; selected = emptySet() }
             showArchived -> showArchived = false
+            sessionsPage -> { sessionsPage = false; searching = false; query = "" }
             else -> onClose()
         }
     }
@@ -301,7 +308,8 @@ fun OmegaDrawer(
 
     Box(Modifier.fillMaxSize()) {
         AnimatedVisibility(visible, enter = fadeIn(tween(200)), exit = fadeOut(tween(180))) {
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose))
+            // The home slides right as a rounded card (OmegaShell), so the scrim stays light.
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (width != null) 0.22f else 0.55f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose))
         }
         AnimatedVisibility(
             visible,
@@ -309,28 +317,53 @@ fun OmegaDrawer(
             exit = slideOutHorizontally(tween(220)) { -it },
         ) {
             BoxWithConstraints(Modifier.fillMaxHeight()) {
-                val w = (maxWidth * 0.82f).coerceAtMost(360.dp)
+                val w = width ?: (maxWidth * 0.82f).coerceAtMost(360.dp)
                 Column(
                     Modifier.width(w).fillMaxHeight().background(if (s.dark) omegaCanvasColor(s).let { if (it == Color.Black) Color(0xFF111114) else it } else s.surface)
                         .statusBarsPadding().navigationBarsPadding().testTag("omega_drawer"),
                 ) {
-                    // [omegabot 1.0.5] OpenBot-style workspace header: face tile · name ▾ · 本地 · N 个会话 · search toggle.
+                    // [omegabot 1.0.6] OpenBot workspace header: 52dp tile (face + online dot) · name 24sp bold ▾ · "本地 · N 个会话".
                     val soulH by com.openminis.app.agent.SoulStore.cachedMetadata.collectAsState()
-                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(s.surface2), contentAlignment = Alignment.Center) { OmegaFace(36.dp) }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).pressable { onSettings(); onClose() }) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(soulH.name.ifBlank { "Omega" }, style = OmegaType.Title.copy(fontSize = 23.sp, lineHeight = 27.sp), color = s.ink, maxLines = 1)
-                                Spacer(Modifier.width(4.dp))
-                                OmegaGlyph(OmegaIcons.chevDown, null, tint = s.ink2, size = 18.dp)
+                    val engineH by com.omegabot.core.OmegaEngine.state.collectAsState()
+                    if (!sessionsPage) {
+                        Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 12.dp, top = 16.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(54.dp)) {
+                                Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(Brush.verticalGradient(listOf(Color(0xFF3A3A40), Color(0xFF26262B)))), contentAlignment = Alignment.Center) { OmegaFace(36.dp) }
+                                Box(Modifier.align(Alignment.BottomEnd).size(16.dp).clip(CircleShape).background(omegaCanvasColor(s).let { if (it == Color.Black) Color(0xFF111114) else it }).padding(3.dp).clip(CircleShape).background(if (engineH.modelOk) s.ok else s.warn))
                             }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(7.dp).clip(CircleShape).background(s.ok))
-                                Spacer(Modifier.width(6.dp))
-                                Text("本地 · ${all.count { !it.isChild }} 个会话", style = OmegaType.Caption, color = s.ink2)
+                            Spacer(Modifier.width(14.dp))
+                            Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).pressable { onRoute(com.openminis.app.ui.navigation.Routes.SOUL); onClose() }) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(soulH.name.ifBlank { "Omega" }, style = OmegaType.Title.copy(fontSize = 25.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold), color = s.ink, maxLines = 1)
+                                    Spacer(Modifier.width(4.dp))
+                                    OmegaGlyph(OmegaIcons.chevDown, "人格", tint = s.ink2, size = 18.dp)
+                                }
+                                Text("本地 · ${all.count { !it.isChild }} 个会话", style = OmegaType.Caption.copy(fontSize = 13.5.sp), color = s.ink2, maxLines = 1)
                             }
                         }
+                        Spacer(Modifier.height(6.dp))
+                        val unreadChats = all.count { !it.isChild && it.id in unread && it.id !in archived }
+                        DrawerMenuItem(OmegaIcons.chat, "全部对话", badge = unreadChats, tag = "omega_drawer_all") { sessionsPage = true }
+                        DrawerMenuItem(OmegaIcons.newChat, "新对话") { onNewChat(); onClose() }
+                        DrawerMenuItem(OmegaIcons.tasks, "任务与计划") { onTab(OmegaTabs.TASKS); onClose() }
+                        DrawerMenuItem(OmegaIcons.clock, "定时任务") { onRoute(com.openminis.app.ui.navigation.Routes.SCHEDULED_TASKS); onClose() }
+                        DrawerMenuItem(OmegaIcons.devices, "操控手机") { onTab(OmegaTabs.DEVICES); onClose() }
+                        DrawerMenuItem(OmegaIcons.sparkles, "技能与智能体") { onSkills(); onClose() }
+                        DrawerMenuItem(OmegaIcons.brain, "记忆") { onRoute(com.openminis.app.ui.navigation.Routes.MEMORY); onClose() }
+                        DrawerMenuItem(OmegaIcons.plug, "MCP 集成") { onRoute(com.openminis.app.ui.navigation.Routes.MCP); onClose() }
+                        DrawerMenuItem(OmegaIcons.palette, "外观") { onRoute(OmegaRoutes.APPEARANCE); onClose() }
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            if (engineH.modelOk) "引擎 ${engineH.status.label} · 本地运行" else "模型未配置 · 在「我的」里添加",
+                            style = OmegaType.Caption.copy(fontSize = 13.sp), color = s.ink2,
+                            modifier = Modifier.padding(start = 20.dp, bottom = 6.dp),
+                        )
+                    } else {
+                    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 10.dp, top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(44.dp).clip(CircleShape).pressable { sessionsPage = false; searching = false; query = "" }, contentAlignment = Alignment.Center) {
+                            OmegaGlyph(OmegaIcons.chevLeft, "返回", tint = s.ink, size = 22.dp)
+                        }
+                        Text("全部对话", style = OmegaType.Title.copy(fontSize = 21.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold), color = s.ink, modifier = Modifier.weight(1f))
                         Box(Modifier.size(42.dp).clip(CircleShape).background(if (searching) s.surface2 else Color.Transparent).pressable { searching = !searching; if (!searching) query = "" }, contentAlignment = Alignment.Center) {
                             OmegaGlyph(OmegaIcons.search, "搜索会话", tint = s.ink, size = 20.dp)
                         }
@@ -366,17 +399,6 @@ fun OmegaDrawer(
                             Text("已归档", style = OmegaType.Row, color = s.ink)
                         }
                     } else {
-                        Spacer(Modifier.height(4.dp))
-                        // [omegabot 1.0.5] OpenBot-style plain menu: every OmegaBot area one tap away.
-                        DrawerMenuItem(OmegaIcons.chat, "对话") { onHome(); onClose() }
-                        DrawerMenuItem(OmegaIcons.newChat, "新对话") { onNewChat(); onClose() }
-                        DrawerMenuItem(OmegaIcons.tasks, "任务与计划") { onTab(OmegaTabs.TASKS); onClose() }
-                        DrawerMenuItem(OmegaIcons.devices, "操控手机") { onTab(OmegaTabs.DEVICES); onClose() }
-                        DrawerMenuItem(OmegaIcons.sparkles, "技能与智能体") { onSkills(); onClose() }
-                        DrawerMenuItem(OmegaIcons.brain, "记忆") { onRoute(com.openminis.app.ui.navigation.Routes.MEMORY); onClose() }
-                        DrawerMenuItem(OmegaIcons.plug, "MCP 集成") { onRoute(com.openminis.app.ui.navigation.Routes.MCP); onClose() }
-                        DrawerMenuItem(OmegaIcons.palette, "外观") { onRoute(OmegaRoutes.APPEARANCE); onClose() }
-                        Box(Modifier.padding(horizontal = 18.dp, vertical = 6.dp).fillMaxWidth().height(0.6.dp).background(s.edge))
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             DrawerFilter.entries.forEach { f ->
                                 val sel = f == filter
@@ -488,19 +510,18 @@ fun OmegaDrawer(
                             }
                         }
                     }
+                    } // sessionsPage
                     // Footer
-                    Box(Modifier.fillMaxWidth().height(0.6.dp).background(s.edge))
-                    // [omegabot 1.0.5] Account row at the bottom (OpenBot): avatar · 我的 · 账号与设置 · ›.
-                    Row(Modifier.fillMaxWidth().pressable { onSettings(); onClose() }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OmegaFace(40.dp, online = true)
+                    Box(Modifier.padding(horizontal = 18.dp).fillMaxWidth().height(0.6.dp).background(s.edge.copy(alpha = 0.6f)))
+                    // [omegabot 1.0.6] Account row (OpenBot): round avatar · 我的 (bold) · 账号、模型、保险库与设置 · ›.
+                    Row(Modifier.fillMaxWidth().pressable { onSettings(); onClose() }.padding(horizontal = 16.dp, vertical = 14.dp).testTag("omega_drawer_me"), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(42.dp).clip(CircleShape).background(s.surface2), contentAlignment = Alignment.Center) { OmegaFace(30.dp) }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("我的", style = OmegaType.Row, color = s.ink)
+                            Text("我的", style = OmegaType.Row.copy(fontWeight = FontWeight.Bold), color = s.ink)
                             Text("账号、模型、保险库与设置", style = OmegaType.Caption, color = s.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Box(Modifier.size(42.dp).clip(CircleShape).background(s.glass), contentAlignment = Alignment.Center) {
-                            OmegaGlyph(OmegaIcons.settings, "设置", tint = s.ink, size = 20.dp)
-                        }
+                        OmegaGlyph(OmegaIcons.chevRight, "设置", tint = s.ink2, size = 18.dp)
                     }
                 }
             }
@@ -536,13 +557,19 @@ fun OmegaDrawer(
     }
 }
 
+/** OpenBot drawer row: 22dp line glyph · 17sp label, ~48dp tall, no tile, optional count. */
 @Composable
-private fun DrawerMenuItem(glyph: OmegaGlyphDef, title: String, onClick: () -> Unit) {
+private fun DrawerMenuItem(glyph: OmegaGlyphDef, title: String, badge: Int = 0, tag: String? = null, onClick: () -> Unit) {
     val s = LocalOmegaSkin.current
-    Row(Modifier.fillMaxWidth().pressable(onClick = onClick).padding(horizontal = 22.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.padding(horizontal = 8.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).pressable(onClick = onClick)
+            .then(if (tag != null) Modifier.testTag(tag) else Modifier).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         OmegaGlyph(glyph, null, tint = s.ink, size = 22.dp)
         Spacer(Modifier.width(18.dp))
-        Text(title, style = OmegaType.Row.copy(fontSize = 16.5.sp, fontWeight = FontWeight.Medium), color = s.ink)
+        Text(title, style = OmegaType.Row.copy(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal), color = s.ink, modifier = Modifier.weight(1f))
+        if (badge > 0) OmegaBadge(badge)
     }
 }
 
