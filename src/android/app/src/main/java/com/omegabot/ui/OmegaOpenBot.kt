@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -150,7 +152,7 @@ fun DrawScope.drawOmegaScene(scene: OmegaScene, s: OmegaSkin) {
         OmegaScene.NONE -> Unit
         OmegaScene.DUNES -> {
             // Layered low-poly ridges, darker toward the front, faded into the canvas at the top.
-            val base = if (s.dark) 0.30f else 0.55f
+            val base = if (s.dark) 0.22f else 0.42f
             val layers = listOf(
                 Triple(0.62f, Color(0xFFB98F7A), 0.75f),
                 Triple(0.72f, Color(0xFF9C7462), 0.85f),
@@ -326,7 +328,7 @@ private data class PinnedAgent(val name: String, val sub: String, val face: @Com
  * under folder headers, and a pill at the bottom that searches the list while you type
  * and starts a new chat with the text on 发送.
  */
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun OmegaAgentHome(
     nav: NavController,
@@ -460,8 +462,10 @@ fun OmegaAgentHome(
 
         // Search / compose pill.
         val send = { val t = query.trim(); if (t.isNotEmpty()) { query = ""; OmegaHomeChat.newChat(prefillText = t) } }
+        // The tab bar sits on the system bar (and hides while typing), so clear both.
+        val imeOpen = androidx.compose.foundation.layout.WindowInsets.isImeVisible
         Row(
-            Modifier.imePadding().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = bottomInset + 6.dp).fillMaxWidth().height(52.dp)
+            Modifier.imePadding().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = (if (imeOpen) 0.dp else bottomInset - 14.dp) + 6.dp).fillMaxWidth().height(52.dp)
                 .clip(RoundedCornerShape(26.dp)).background(s.surface2).border(0.6.dp, s.edge.copy(alpha = 0.7f), RoundedCornerShape(26.dp))
                 .padding(start = 16.dp, end = 6.dp).testTag("omega_home_pill"),
             verticalAlignment = Alignment.CenterVertically,

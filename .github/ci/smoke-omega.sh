@@ -77,9 +77,9 @@ launch() {
   grep -qE '^Error|Exception|Status: (timeout|error)' "$OUT/start.txt" && { cat "$OUT/start.txt"; abort "launch rejected"; }
   return 0
 }
-scroll_find() {  # scroll down until text $1 is in the dump (max 6 swipes)
+scroll_find() {  # scroll down until text $1 is in the dump (max 10 swipes; 外观 grew in 1.0.5)
   local tag="$2"
-  for i in 1 2 3 4 5 6; do dump "$tag"; has "$tag" "$1" && return 0; adb shell input swipe 540 1700 540 900 350; sleep 1; done
+  for i in 1 2 3 4 5 6 7 8 9 10; do dump "$tag"; has "$tag" "$1" && return 0; adb shell input swipe 540 1700 540 900 350; sleep 1; done
   return 1
 }
 
