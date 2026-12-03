@@ -76,6 +76,9 @@ object AgentTools {
             // (VdTools) were removed with the mibot/phone stack; Mika cap.phone
             // is the sole phone stack and does not expose these yet.
             addAll(com.openminis.app.mibot.plugins.DshAgentTools.definitions()) // [fork/mibot-dsh-tools] D3
+            // [omegabot 1.0.8] 操控手机 (open → read → act on the user's own apps, virtual display by default) + 功能自检.
+            add(com.omegabot.core.OmegaPhoneApp.definition())
+            add(com.omegabot.core.OmegaSelfCheck.definition())
         }
         if (userAskExposed && !isHelper) add(com.openminis.app.agent.userask.UserAskPromptText.definition())
     }

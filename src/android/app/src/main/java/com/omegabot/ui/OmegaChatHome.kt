@@ -239,7 +239,7 @@ private val suggestions = listOf(
     Suggestion(OmegaIcons.pen, "帮我写一段", "周报 / 邮件 / 文案", "帮我写一段"),
     Suggestion(OmegaIcons.globe, "搜一搜最新", "新闻、价格、攻略", "帮我搜一搜最新的"),
     Suggestion(OmegaIcons.terminal, "在沙箱里跑代码", "Python / Shell", "在沙箱里用 Python 帮我"),
-    Suggestion(OmegaIcons.devices, "操控我的设备", "多屏协同、打开应用", "在虚拟屏上帮我打开"),
+    Suggestion(OmegaIcons.devices, "操控我的设备", "打开应用、读屏、点按", "帮我打开设置，看看手机还剩多少存储空间"),
 )
 
 /** Greeting + four suggestion cards (an empty chat). A tap fills the composer. */

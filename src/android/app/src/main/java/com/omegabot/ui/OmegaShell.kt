@@ -139,6 +139,11 @@ object OmegaRoutes {
     const val APP_ACCESS = "omega_app_access"
     /** [omegabot 1.0.4] 诊断 › 语音自检. */
     const val VOICE_TEST = "omega_voice_test"
+    /** [omegabot 1.0.8] 功能自检, 无障碍开启引导, 权限与自动化 hub, 连接电脑. */
+    const val SELF_CHECK = "omega_self_check"
+    const val A11Y_GUIDE = "omega_a11y_guide"
+    const val PERMS_HUB = "omega_perms_hub"
+    const val PC_LINK = "omega_pc_link"
     /** [omegabot 1.0.4] The stock pages behind the restyled 人格 / 技能 / 记忆 / MCP (高级). */
     const val LEGACY_SOUL = "omega_legacy_soul"
     const val LEGACY_SKILLS = "omega_legacy_skills"

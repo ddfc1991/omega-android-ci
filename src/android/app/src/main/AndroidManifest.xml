@@ -172,6 +172,11 @@
         <package android:name="org.telegram.messenger.web" />
         <package android:name="tech.butterfly.app" />
         <package android:name="tv.danmaku.bili" />
+        <!-- [omegabot 1.0.8] phone_app resolves 「打开微信」 by the launcher label of any installed app. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>

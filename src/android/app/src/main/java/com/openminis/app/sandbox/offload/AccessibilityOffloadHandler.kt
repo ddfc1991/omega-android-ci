@@ -197,6 +197,16 @@ First-run: enable "Omega" under Settings → Accessibility, then `service ping`.
         com.openminis.app.service.SessionActivityTracker.updateToolStatus(
             statusForSubAction(sub, args.positional.getOrNull(1), args),
         )
+        // [omegabot 1.0.8] 应用接入 takes effect: acting (tap/input/scroll/gesture) inside an app the user
+        // blocked in 「应用接入」 is refused. Reading is still allowed so the agent can explain why.
+        if (sub in setOf("tap", "input", "scroll", "gesture")) {
+            val fg = runCatching { com.openminis.app.accessibility.MinisAccessibilityService.getInstance()?.foregroundPackage()?.first }.getOrNull()
+            val denial = runCatching { (context.applicationContext as? com.openminis.app.MinisApp)?.appAccess?.current()?.denial(fg) }.getOrNull()
+            if (denial != null && fg != context.packageName) {
+                return err(args, "APP_BLOCKED",
+                    "The user blocked Omega from operating ${fg ?: "this app"} in 我的 › 权限与自动化 › 应用接入 (${denial.code}). Tell the user; do not work around it.")
+            }
+        }
         return try {
             when (sub) {
                 // [T-android-a11y-helper-mount] Resolve screenshots against the

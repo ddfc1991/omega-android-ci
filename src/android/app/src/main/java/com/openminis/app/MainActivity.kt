@@ -929,6 +929,21 @@ class MainActivity : ComponentActivity() {
                 }.onFailure { android.util.Log.e("OmegaImageCI", "FAIL demo crashed: ${it.message}", it) }
             }
         }
+        // [omegabot 1.0.8] phone_app self test on the emulator (real tool, no model): open 设置 → read → tap → back,
+        // then seed a "操控手机演示" chat with the outputs. Needs the accessibility service (CI enables it via adb).
+        if (intent.getBooleanExtra("ci_phone_demo", false)) {
+            val repo = (application as? MinisApp)?.chatRepositoryOrNull
+            if (repo != null) lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    kotlinx.coroutines.delay(2500)
+                    com.omegabot.core.OmegaPhoneDemo.run(
+                        this@MainActivity,
+                        createSession = { t -> repo.createSession(modelId = "demo", title = t, memoryEnabled = false).id },
+                        append = { sid, role, parts -> repo.appendMessage(sid, role, parts) },
+                    )
+                }.onFailure { android.util.Log.e("OmegaPhoneCI", "FAIL demo crashed: ${it.message}", it) }
+            }
+        }
         // Seed three demo sessions (once, only into an empty list) so the drawer gallery has rows.
         if (intent.getBooleanExtra("ci_seed_sessions", false)) {
             val repo = (application as? MinisApp)?.chatRepositoryOrNull

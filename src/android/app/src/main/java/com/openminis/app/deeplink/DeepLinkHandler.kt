@@ -249,6 +249,10 @@ object DeepLinkHandler {
             // [fork/mibot-merge] "virtual-display"/"vd"/"background-control" deep links
             // retired with the mibot/phone stack; fall through to diagnostics.
             "diagnostics" -> DeepLinkAction.OpenSettingsScreen(com.openminis.app.mibot.settings.DiagnosticsRoutes.DIAGNOSTICS)
+            // [omegabot 1.0.8] 功能自检 and the accessibility setup guide.
+            "selfcheck", "self-check", "self_check" -> DeepLinkAction.OpenSettingsScreen(com.omegabot.ui.OmegaRoutes.SELF_CHECK)
+            "a11y-guide", "accessibility" -> DeepLinkAction.OpenSettingsScreen(com.omegabot.ui.OmegaRoutes.A11Y_GUIDE)
+            "connect-pc", "pc" -> DeepLinkAction.OpenSettingsScreen(com.omegabot.ui.OmegaRoutes.PC_LINK)
             "about" -> DeepLinkAction.OpenSettingsScreen(Routes.ABOUT)
             "network" -> DeepLinkAction.OpenSettingsScreen(Routes.NETWORK)
             // [FEAT-261021-04] Same paths and aliases as iOS DeepLinkRouter.
