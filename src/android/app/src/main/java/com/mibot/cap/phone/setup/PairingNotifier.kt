@@ -167,7 +167,7 @@ object PairingNotifier {
             context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val b = Notification.Builder(context, channel)
+        val b = Notification.Builder(context, channel).setColor(com.omegabot.ui.OmegaNotif.ACCENT)
             .setSmallIcon(R.drawable.ic_notification_hourglass)
             .setCategory(Notification.CATEGORY_STATUS)
             .setContentIntent(open)

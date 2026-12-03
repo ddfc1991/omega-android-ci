@@ -132,25 +132,26 @@ object MibotTokens {
     val ScreenPadding: Dp = MibotSpace.Screen
     val CardShape = MibotRadius.CardShape
 
+    // [omegabot 1.0.7] Omega identity tones (were muted Mibot slate/brick/taupe).
     // [fork/mibot-v5] Identity colours (avatars, tags): low-saturation, mid
     // lightness so they sit quietly on both porcelain and graphite. The UI
     // accent itself is MaterialTheme.colorScheme.primary (deep cinnabar).
-    val Slate = Color(0xFF66778A)
-    val Sky = Color(0xFF6E8AA3)
-    val Brick = Color(0xFFA9604F)
-    val Green = Color(0xFF6C8A74)
-    val Purple = Color(0xFF7F7591)
-    val Red = Color(0xFFA36565)
-    val Teal = Color(0xFF5F8B86)
-    val Amber = Color(0xFFA68B5B)
-    val Taupe = Color(0xFF8A7D72)
-    val Rose = Color(0xFF9E6B73)
-    val Navy = Color(0xFF55687D)
-    val Steel = Color(0xFF6E7784)
+    val Slate = Color(0xFF7C8796)
+    val Sky = Color(0xFF5B8DEF)
+    val Brick = Color(0xFFF08A2C)
+    val Green = Color(0xFF2FB67C)
+    val Purple = Color(0xFF9B7BEF)
+    val Red = Color(0xFFE5484D)
+    val Teal = Color(0xFF30B0C7)
+    val Amber = Color(0xFFE0A030)
+    val Taupe = Color(0xFF9D9DA3)
+    val Rose = Color(0xFFE86AA0)
+    val Navy = Color(0xFF6D7CF5)
+    val Steel = Color(0xFF8E8E93)
 
-    val Ok = Color(0xFF6C8A74)
-    val Warn = Color(0xFFA68B5B)
-    val Err = Color(0xFFA8404C)
+    val Ok = Color(0xFF2FB67C)
+    val Warn = Color(0xFFE0A030)
+    val Err = Color(0xFFE5484D)
 
     @Composable
     @ReadOnlyComposable
@@ -174,7 +175,7 @@ object MibotTokens {
     /** Neutral tile behind grid icons. */
     @Composable
     @ReadOnlyComposable
-    fun tile(): Color = if (LocalMibotDark.current) Color.White.copy(alpha = 0.07f) else Color(0x0F1B1D22)
+    fun tile(): Color = if (LocalMibotDark.current) Color.White.copy(alpha = 0.07f) else Color(0x0F121214)
 
     /** Field fill inside cards. */
     @Composable

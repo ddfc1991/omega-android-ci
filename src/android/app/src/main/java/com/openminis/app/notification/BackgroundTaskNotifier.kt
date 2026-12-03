@@ -156,7 +156,7 @@ class BackgroundTaskNotifier(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID).setColor(com.omegabot.ui.OmegaNotif.ACCENT)
             .setSmallIcon(R.drawable.ic_notification_omega)
             .setContentTitle(title)
             .setContentText(body)

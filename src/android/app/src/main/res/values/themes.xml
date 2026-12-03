@@ -8,8 +8,12 @@
      transitions. -->
 <resources>
     <style name="Theme.Minis" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@android:color/white</item>
-        <item name="android:colorBackground">@android:color/white</item>
+        <item name="android:windowBackground">@color/omega_window_bg</item>
+        <item name="android:colorBackground">@color/omega_window_bg</item>
+        <!-- [omegabot 1.0.7] Omega accent for platform widgets (pickers, edge glow), transparent bars. -->
+        <item name="android:colorAccent">@color/omega_accent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 </resources>
 

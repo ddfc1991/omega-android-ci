@@ -18,124 +18,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Accent: iOS blue, desaturated. [T-android-accent-blue-parity]
-//
-// Was a teal (#2E8B8B / #4DD9D9) that predated iOS settling on blue. The hue
-// now comes from iOS Assets.xcassets/AccentColor.colorset (sRGB components
-// r0.212 g0.525 b0.933 -> #3686EE light, r0.329 g0.565 b0.894 -> #5490E4 dark),
-// but iOS's saturation (84% / 73%) read as glaring on Android's darker
-// surfaces, so SATURATION is dialled back ~30% with hue and lightness kept:
-//   light  #3686EE  S84% L57%  ->  #528AD2  S59% L57%
-//   dark   #5490E4  S73% L61%  ->  #6A94CE  S51% L61%
-//
-// Lightness is deliberately NOT raised, which is the other way to "lighten".
-// It would have softened dark mode further but pushed light-mode contrast on
-// white from 3.62 to 2.62 — below WCAG AA's 4.5 for text. Desaturating keeps
-// dark mode at 5.93 (passing) and leaves light mode where it was.
-//
-// Names keep the `Teal` prefix only to avoid churning 90+ call sites; the
-// value is the contract, not the name.
-private val TealPrimary = Color(0xFF528AD2)
-private val TealOnPrimary = Color(0xFFFFFFFF)
-private val TealPrimaryContainer = Color(0xFFB2DFDB)
-private val TealOnPrimaryContainer = Color(0xFF00332F)
-private val TealSecondary = Color(0xFF4A6360)
-private val TealOnSecondary = Color(0xFFFFFFFF)
-private val TealSecondaryContainer = Color(0xFFCCE8E4)
-private val TealOnSecondaryContainer = Color(0xFF05201D)
-private val TealTertiary = Color(0xFF46617A)
-private val TealOnTertiary = Color(0xFFFFFFFF)
-private val TealTertiaryContainer = Color(0xFFCDE5FF)
-private val TealOnTertiaryContainer = Color(0xFF001D32)
-private val TealBackground = Color(0xFFF5FAFA)
-private val TealOnBackground = Color(0xFF171D1C)
-private val TealSurface = Color(0xFFF5FAFA)
-private val TealOnSurface = Color(0xFF171D1C)
-private val TealSurfaceVariant = Color(0xFFDAE5E2)
-private val TealOnSurfaceVariant = Color(0xFF3F4947)
-private val TealOutline = Color(0xFF6F7977)
-
-private val TealDarkPrimary = Color(0xFF6A94CE)
-private val TealDarkOnPrimary = Color(0xFF003737)
-private val TealDarkPrimaryContainer = Color(0xFF1A6B6B)
-private val TealDarkOnPrimaryContainer = Color(0xFFB2DFDB)
-private val TealDarkSecondary = Color(0xFFB1CCC8)
-private val TealDarkOnSecondary = Color(0xFF1C3532)
-private val TealDarkSecondaryContainer = Color(0xFF334B48)
-private val TealDarkOnSecondaryContainer = Color(0xFFCCE8E4)
-private val TealDarkBackground = Color(0xFF0E1514)
-private val TealDarkOnBackground = Color(0xFFDEE4E2)
-private val TealDarkSurface = Color(0xFF0E1514)
-private val TealDarkOnSurface = Color(0xFFDEE4E2)
-private val TealDarkSurfaceVariant = Color(0xFF3F4947)
-private val TealDarkOnSurfaceVariant = Color(0xFFBEC9C6)
-private val TealDarkOutline = Color(0xFF899390)
-
-// Neutral grouped-card surfaces (iOS-style system-grouped background).
-// Override Material3's tonal `surfaceContainer*` so cards don't pick up the
-// teal primary tint.
-// Light: page = #F2F2F7 gray, card = white
-// Dark:  page = #000, card = #1C1C1E
-private val NeutralGroupedBg = Color(0xFFF2F2F7)
-private val NeutralGroupedCard = Color(0xFFFFFFFF)
-private val NeutralGroupedCardElevated = Color(0xFFF7F7FA)
-private val NeutralOutline = Color(0xFFD1D1D6)
-
-private val NeutralDarkGroupedBg = Color(0xFF000000)
-private val NeutralDarkGroupedCard = Color(0xFF1C1C1E)
-private val NeutralDarkGroupedCardElevated = Color(0xFF2C2C2E)
-private val NeutralDarkOutline = Color(0xFF38383A)
-
-private val LightColorScheme = lightColorScheme(
-    primary = TealPrimary,
-    onPrimary = TealOnPrimary,
-    primaryContainer = TealPrimaryContainer,
-    onPrimaryContainer = TealOnPrimaryContainer,
-    secondary = TealSecondary,
-    onSecondary = TealOnSecondary,
-    secondaryContainer = TealSecondaryContainer,
-    onSecondaryContainer = TealOnSecondaryContainer,
-    tertiary = TealTertiary,
-    onTertiary = TealOnTertiary,
-    tertiaryContainer = TealTertiaryContainer,
-    onTertiaryContainer = TealOnTertiaryContainer,
-    background = NeutralGroupedBg,
-    onBackground = TealOnBackground,
-    surface = NeutralGroupedBg,
-    onSurface = TealOnSurface,
-    surfaceVariant = NeutralGroupedCard,
-    onSurfaceVariant = TealOnSurfaceVariant,
-    surfaceContainerLowest = NeutralGroupedBg,
-    surfaceContainerLow = NeutralGroupedCard,
-    surfaceContainer = NeutralGroupedCard,
-    surfaceContainerHigh = NeutralGroupedCardElevated,
-    surfaceContainerHighest = NeutralGroupedCardElevated,
-    outline = NeutralOutline,
-    outlineVariant = NeutralOutline,
+// [omegabot 1.0.7] The Minis teal (#528AD2 / #6A94CE …) and iOS neutral grouped palettes were removed;
+// see THEME.md for the old → Omega token map.
+// [omegabot 1.0.7] Stock Minis teal/iOS schemes retired → Omega (OpenBot 昼 / 夜), opaque canvas.
+private val LightColorScheme = com.omegabot.ui.omegaColorScheme(com.omegabot.ui.OmegaSkins.OpenBotDay).copy(
+    background = com.omegabot.ui.OmegaSkins.OpenBotDay.bg, surface = com.omegabot.ui.OmegaSkins.OpenBotDay.bg,
 )
 
-private val DarkColorScheme = darkColorScheme(
-    primary = TealDarkPrimary,
-    onPrimary = TealDarkOnPrimary,
-    primaryContainer = TealDarkPrimaryContainer,
-    onPrimaryContainer = TealDarkOnPrimaryContainer,
-    secondary = TealDarkSecondary,
-    onSecondary = TealDarkOnSecondary,
-    secondaryContainer = TealDarkSecondaryContainer,
-    onSecondaryContainer = TealDarkOnSecondaryContainer,
-    background = NeutralDarkGroupedBg,
-    onBackground = TealDarkOnBackground,
-    surface = NeutralDarkGroupedBg,
-    onSurface = TealDarkOnSurface,
-    surfaceVariant = NeutralDarkGroupedCard,
-    onSurfaceVariant = TealDarkOnSurfaceVariant,
-    surfaceContainerLowest = NeutralDarkGroupedBg,
-    surfaceContainerLow = NeutralDarkGroupedCard,
-    surfaceContainer = NeutralDarkGroupedCard,
-    surfaceContainerHigh = NeutralDarkGroupedCardElevated,
-    surfaceContainerHighest = NeutralDarkGroupedCardElevated,
-    outline = NeutralDarkOutline,
-    outlineVariant = NeutralDarkOutline,
+private val DarkColorScheme = com.omegabot.ui.omegaColorScheme(com.omegabot.ui.OmegaSkins.OpenBot).copy(
+    background = com.omegabot.ui.OmegaSkins.OpenBot.bg, surface = com.omegabot.ui.OmegaSkins.OpenBot.bg,
 )
 
 // App-wide FAB accent color (warm beige, matching iOS New Chat button).
@@ -192,24 +83,9 @@ fun MinisTheme(
         // [omegabot 1.0.1] Chat follows the active Omega skin: true-black canvas
         // on dark skins, Paper's warm white, and the skin accent (not a fixed
         // cinnabar/purple) for send, links and highlights.
-        mibot && effectiveDark -> MibotDarkChatPalette.copy(
-            background = com.omegabot.ui.omegaCanvasColor(omegaSkin),
-            userBubble = omegaBubble,
-            inputBg = omegaSkin.surface2,
-            inputIconBg = omegaSkin.surface,
-            sendButton = omegaSkin.accent,
-            link = omegaSkin.accent,
-            toastBg = omegaSkin.accent.copy(alpha = 0.18f),
-            fabAccent = omegaSkin.accent,
-        )
-        mibot -> MibotLightChatPalette.copy(
-            background = omegaSkin.bg,
-            userBubble = omegaBubble,
-            sendButton = omegaSkin.accent,
-            link = omegaSkin.accent2,
-            toastBg = omegaSkin.accent2.copy(alpha = 0.18f),
-            fabAccent = omegaSkin.accent,
-        )
+        // [omegabot 1.0.7] Every chat role derives from the active skin (THEME.md); the user bubble
+        // keeps 外观 › 聊天颜色.
+        mibot -> com.omegabot.ui.omegaChatPalette(omegaSkin, userBubble = omegaBubble, canvas = com.omegabot.ui.omegaCanvasColor(omegaSkin))
         darkTheme -> DarkChatPalette
         else -> LightChatPalette
     }
@@ -257,87 +133,30 @@ val LocalMibotDark = androidx.compose.runtime.staticCompositionLocalOf { false }
 //   onSurfaceVariant: light #5C606A 6.1, dark #9EA3AD 6.2
 // `background` stays transparent so every stock Scaffold shows the shared
 // backdrop; cards/sheets are frosted and dialogs stay opaque.
+// [omegabot 1.0.7] Values now = Omega OpenBot 昼/夜 tokens (name kept: call sites).
 object MibotPalette {
-    val AccentLight = Color(0xFFAE4530)
-    val AccentDark = Color(0xFFE07E66)
-    val InkLight = Color(0xFF1B1D22)
-    val InkMutedLight = Color(0xFF5C606A)
-    val InkDark = Color(0xFFE8EAEE)
-    val InkMutedDark = Color(0xFF9EA3AD)
-    val Porcelain = Color(0xFFF3F0EA)
-    val Graphite = Color(0xFF0E1014)
+    val AccentLight = Color(0xFF7C4DDB)
+    val AccentDark = Color(0xFFC9A8F5)
+    val InkLight = Color(0xFF121214)
+    val InkMutedLight = Color(0xFF6C6C72)
+    val InkDark = Color(0xFFF5F5F6)
+    val InkMutedDark = Color(0xFF9D9DA3)
+    val Porcelain = Color(0xFFF4F4F6)
+    val Graphite = Color(0xFF121212)
     // Muted semantic colours (text-safe on the card fill in each theme).
-    val SuccessLight = Color(0xFF456E53)
-    val WarnLight = Color(0xFF87591A)
-    val ErrorLight = Color(0xFFA8404C)
-    val SuccessDark = Color(0xFF8FBE9D)
-    val WarnDark = Color(0xFFDDB067)
-    val ErrorDark = Color(0xFFEC939C)
+    val SuccessLight = Color(0xFF1F9E57)
+    val WarnLight = Color(0xFFB7791F)
+    val ErrorLight = Color(0xFFD7372B)
+    val SuccessDark = Color(0xFF30D158)
+    val WarnDark = Color(0xFFFFB020)
+    val ErrorDark = Color(0xFFFF453A)
 }
 
-val MibotLightColorScheme = lightColorScheme(
-    primary = MibotPalette.AccentLight,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFF1E3DD),
-    onPrimaryContainer = Color(0xFF3E160D),
-    secondary = Color(0xFF5E6470),
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE9E6E1),
-    onSecondaryContainer = MibotPalette.InkLight,
-    tertiary = Color(0xFF4F6577),
-    onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFE2E7EC),
-    onTertiaryContainer = Color(0xFF17232D),
-    background = Color.Transparent,
-    onBackground = MibotPalette.InkLight,
-    // [fork/frost] was 0x8C (0.55): stock Surfaces / sheets / pills read as
-    // see-through over the sky; now ≥ the frost scrim so text stays legible.
-    surface = Color(0xC7FFFFFF),
-    onSurface = MibotPalette.InkLight,
-    surfaceVariant = Color(0xD9FFFFFF),
-    onSurfaceVariant = MibotPalette.InkMutedLight,
-    surfaceContainerLowest = Color(0xC7FFFFFF),
-    surfaceContainerLow = Color(0xE0FCFBF9),
-    surfaceContainer = Color(0xEDFAF9F6),
-    surfaceContainerHigh = Color(0xF5F7F5F1),
-    surfaceContainerHighest = Color(0xFFF1EEE9),
-    outline = Color(0xFF9EA1A8),
-    outlineVariant = Color(0x2E1B1D22),
-    inverseSurface = Color(0xFF26282D),
-    inverseOnSurface = Color(0xFFF1EFEB),
-    error = MibotPalette.ErrorLight,
-)
+// [omegabot 1.0.7] Mibot porcelain / cinnabar scheme retired → Omega.
+val MibotLightColorScheme = com.omegabot.ui.omegaColorScheme(com.omegabot.ui.OmegaSkins.OpenBotDay)
 
-val MibotDarkColorScheme = darkColorScheme(
-    primary = MibotPalette.AccentDark,
-    onPrimary = Color(0xFF1A0F0B),
-    primaryContainer = Color(0xFF3A2620),
-    onPrimaryContainer = Color(0xFFF6DDD5),
-    secondary = Color(0xFFB4B9C2),
-    onSecondary = Color(0xFF1A1C21),
-    secondaryContainer = Color(0xFF262930),
-    onSecondaryContainer = MibotPalette.InkDark,
-    tertiary = Color(0xFFA9BCCB),
-    onTertiary = Color(0xFF15202A),
-    tertiaryContainer = Color(0xFF243039),
-    onTertiaryContainer = Color(0xFFDCE5EC),
-    background = Color.Transparent,
-    onBackground = MibotPalette.InkDark,
-    surface = Color(0xB80E1014), // [fork/frost] was 0x8C
-    onSurface = MibotPalette.InkDark,
-    surfaceVariant = Color(0xCC1A1C21),
-    onSurfaceVariant = MibotPalette.InkMutedDark,
-    surfaceContainerLowest = Color(0xB80B0C10),
-    surfaceContainerLow = Color(0xE0181A1F),
-    surfaceContainer = Color(0xEB1B1D22),
-    surfaceContainerHigh = Color(0xF2212328),
-    surfaceContainerHighest = Color(0xFF282A30),
-    outline = Color(0xFF7E838D),
-    outlineVariant = Color(0x29FFFFFF),
-    inverseSurface = MibotPalette.InkDark,
-    inverseOnSurface = Color(0xFF1A1C21),
-    error = MibotPalette.ErrorDark,
-)
+// [omegabot 1.0.7] Mibot graphite / cinnabar scheme retired → Omega.
+val MibotDarkColorScheme = com.omegabot.ui.omegaColorScheme(com.omegabot.ui.OmegaSkins.OpenBot)
 
 /**
  * [T-multi-select-share] Re-themes a subtree light or dark regardless of the app's

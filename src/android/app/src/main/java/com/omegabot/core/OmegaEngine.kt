@@ -175,7 +175,7 @@ object OmegaEngine {
         if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         runCatching { nm.createNotificationChannel(NotificationChannel(CH, "Omega 正在执行", NotificationManager.IMPORTANCE_LOW)) }
         val open = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let { PendingIntent.getActivity(ctx, 3, it, PendingIntent.FLAG_IMMUTABLE) }
-        val n = Notification.Builder(ctx, CH)
+        val n = Notification.Builder(ctx, CH).setColor(com.omegabot.ui.OmegaNotif.ACCENT)
             .setSmallIcon(R.drawable.ic_notification_omega)
             .setContentTitle(s.task?.let { "Omega 正在执行：${it.take(24)}" } ?: "Omega 正在执行")
             .setContentText(s.doing ?: "后台任务进行中")

@@ -600,8 +600,13 @@ class MainActivity : ComponentActivity() {
             }
             val fontScale = fontScaleForLevel(appBaseLevel)
 
+            // [omegabot 1.0.7] Window background + system-bar style follow the Omega skin (not the
+            // system night mode), so the frame behind every transition is the Omega canvas.
+            com.omegabot.ui.OmegaPrefs.init(this@MainActivity)
+            val omegaSkinNow = com.omegabot.ui.OmegaPrefs.skin.collectAsState().value
             SideEffect {
-                val barStyle = if (darkTheme) {
+                window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(com.omegabot.ui.OmegaWindow.bg(omegaSkinNow)))
+                val barStyle = if (omegaSkinNow.dark) {
                     SystemBarStyle.dark(Color.TRANSPARENT)
                 } else {
                     // T205: SystemBarStyle.light(...) auto-applies a ~30% black
@@ -890,6 +895,11 @@ class MainActivity : ComponentActivity() {
             nm.notify(0x0E6C, android.app.Notification.Builder(this, "omega_ci")
                 .setSmallIcon(R.drawable.ic_notification_omega)
                 .setContentTitle("Omega").setContentText("通知图标预览 · Omega 圆脸").build())
+        }
+        // [omegabot 1.0.7] Gallery: switch the Omega skin (theme-unification light/dark shots).
+        intent.getStringExtra("ci_skin")?.let {
+            com.omegabot.ui.OmegaPrefs.init(this)
+            com.omegabot.ui.OmegaPrefs.setSkin(this, com.omegabot.ui.OmegaSkins.byId(it))
         }
         intent.getStringExtra("ci_appearance_anchor")?.let { com.omegabot.ui.OmegaShellDebug.appearanceAnchor.value = it }
         intent.getStringExtra("ci_route")?.let { com.omegabot.ui.OmegaShellDebug.route.value = it }

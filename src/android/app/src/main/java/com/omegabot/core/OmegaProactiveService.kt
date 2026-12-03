@@ -29,7 +29,7 @@ class OmegaProactiveService : Service() {
         nm.createNotificationChannel(NotificationChannel(CH, "Omega 主动引擎", NotificationManager.IMPORTANCE_MIN))
         val open = packageManager.getLaunchIntentForPackage(packageName)?.let { PendingIntent.getActivity(this, 1, it, PendingIntent.FLAG_IMMUTABLE) }
         val stop = PendingIntent.getService(this, 2, Intent(this, OmegaProactiveService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
-        val n = Notification.Builder(this, CH)
+        val n = Notification.Builder(this, CH).setColor(com.omegabot.ui.OmegaNotif.ACCENT)
             .setSmallIcon(R.drawable.ic_notification_omega)
             .setContentTitle("Omega 在感知")
             .setContentText("主动引擎运行中 · 有值得做的事会告诉你")

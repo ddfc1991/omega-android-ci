@@ -286,7 +286,7 @@ class AgentForegroundService : Service() {
         // state would re-trip the lateinit access that brought us down.
         if (com.openminis.app.crash.CrashFrequencyDetector.isSafeMode()) {
             try {
-                val stub = androidx.core.app.NotificationCompat.Builder(this, CHANNEL_ID)
+                val stub = androidx.core.app.NotificationCompat.Builder(this, CHANNEL_ID).setColor(com.omegabot.ui.OmegaNotif.ACCENT)
                     .setContentTitle("Omega")
                     .setSmallIcon(android.R.drawable.stat_sys_warning)
                     .setOngoing(false)
@@ -1198,7 +1198,7 @@ class AgentForegroundService : Service() {
                 mgrIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
-            val notif = NotificationCompat.Builder(this, OVERLAY_NUDGE_CHANNEL_ID)
+            val notif = NotificationCompat.Builder(this, OVERLAY_NUDGE_CHANNEL_ID).setColor(com.omegabot.ui.OmegaNotif.ACCENT)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle(getString(R.string.bg_overlay_nudge_title))
                 .setContentText(getString(R.string.bg_overlay_nudge_body))
@@ -1461,7 +1461,7 @@ class AgentForegroundService : Service() {
             )
         }
 
-        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID).setColor(com.omegabot.ui.OmegaNotif.ACCENT)
             .setSmallIcon(smallIcon)
             .setContentTitle(titleText)
             .setContentText(collapsedText)
@@ -1553,7 +1553,7 @@ class AgentForegroundService : Service() {
             .setProgressIndeterminate(isToolRunning && !isCompleted)
             .setProgress(if (isCompleted) 100 else 0)
 
-        val builder = Notification.Builder(this, CHANNEL_ID)
+        val builder = Notification.Builder(this, CHANNEL_ID).setColor(com.omegabot.ui.OmegaNotif.ACCENT)
             .setSmallIcon(smallIcon)
             .setContentTitle(titleText)
             .setContentText(collapsedText)

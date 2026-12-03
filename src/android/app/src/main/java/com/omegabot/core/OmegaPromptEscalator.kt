@@ -105,7 +105,7 @@ object OmegaPromptEscalator {
             ctx, NOTIF_ID, launchIntent(ctx),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val n = NotificationCompat.Builder(ctx, CHANNEL)
+        val n = NotificationCompat.Builder(ctx, CHANNEL).setColor(com.omegabot.ui.OmegaNotif.ACCENT)
             .setSmallIcon(R.drawable.ic_notification_omega)
             .setContentTitle("Omega 需要你确认")
             .setContentText(label)

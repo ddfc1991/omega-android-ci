@@ -58,7 +58,7 @@ data class ChatPalette(
     val fabAccent: Color,
 )
 
-val LightChatPalette = ChatPalette(
+private val MinisLightChatPaletteLegacy = ChatPalette(
     isDark = false,
     background = Color.White,
     secondaryBg = Color(0xFFF2F2F7),
@@ -104,7 +104,7 @@ val LightChatPalette = ChatPalette(
 // layers ~6-10% so the contrast survives the brightness gap; the pure
 // `background` itself stays #000 because every other color is keyed
 // to "darker than this".
-val DarkChatPalette = ChatPalette(
+private val MinisDarkChatPaletteLegacy = ChatPalette(
     isDark = true,
     background = Color(0xFF000000),
     secondaryBg = Color(0xFF26262A),
@@ -155,40 +155,19 @@ val DarkChatPalette = ChatPalette(
 
 // [fork/mibot-v5] Chat colours for the Mibot design system: neutral glass
 // user bubbles, one cinnabar accent (send / links), frosted tool capsules.
-val MibotLightChatPalette = LightChatPalette.copy(
-    background = Color(0xFFF3F0EA),
-    secondaryBg = Color(0xE6FFFFFF),
-    inputBg = Color(0xF2FFFFFF),
-    inputIconBg = Color(0xFFF1EEE9),
-    primaryText = Color(0xFF1B1D22),
-    userBubble = Color(0xFFEAE4DC),
-    toolBg = Color(0xD9FFFFFF),
-    toolCapsuleBg = Color(0xD9FFFFFF),
-    sendButton = Color(0xFFAE4530),
-    link = Color(0xFFAE4530),
-    thinking = Color(0xFF4F6577),
-    toastBg = Color(0x2EAE4530),
-    sheetHeaderBg = Color(0xFFF7F5F1),
-    fabAccent = Color(0xFFAE4530),
-)
+// [omegabot 1.0.7] Mibot porcelain/graphite/cinnabar palettes retired: both names now point
+// at the Omega palettes derived from the OpenBot 昼 / 夜 skins (THEME.md).
+val MibotLightChatPalette: ChatPalette get() = OmegaLightChatPalette
+val MibotDarkChatPalette: ChatPalette get() = OmegaDarkChatPalette
 
-val MibotDarkChatPalette = DarkChatPalette.copy(
-    background = Color(0xFF0E1014),
-    secondaryBg = Color(0xE61B1D22),
-    inputBg = Color(0xF21B1D22),
-    inputIconBg = Color(0xFF26282E),
-    userBubble = Color(0xFF2A2D34),
-    toolBg = Color(0xD91B1D22),
-    toolCapsuleBg = Color(0xD9181A1F),
-    sendButton = Color(0xFFE07E66),
-    link = Color(0xFFE07E66),
-    thinking = Color(0xFFA9BCCB),
-    toastBg = Color(0x2EE07E66),
-    sheetHeaderBg = Color(0xFF212328),
-    fabAccent = Color(0xFFC8553D),
-)
+// [omegabot 1.0.7] The stock Minis (iOS grey/blue) palettes are kept only as *Legacy for reference;
+// every public palette is Omega.
+val OmegaLightChatPalette: ChatPalette by lazy { com.omegabot.ui.omegaChatPalette(com.omegabot.ui.OmegaSkins.OpenBotDay) }
+val OmegaDarkChatPalette: ChatPalette by lazy { com.omegabot.ui.omegaChatPalette(com.omegabot.ui.OmegaSkins.OpenBot) }
+val LightChatPalette: ChatPalette get() = OmegaLightChatPalette
+val DarkChatPalette: ChatPalette get() = OmegaDarkChatPalette
 
-val LocalChatPalette = compositionLocalOf { LightChatPalette }
+val LocalChatPalette = compositionLocalOf { OmegaLightChatPalette }
 
 // Short accessor: ChatColors.primaryText instead of LocalChatPalette.current.primaryText
 val ChatColors: ChatPalette

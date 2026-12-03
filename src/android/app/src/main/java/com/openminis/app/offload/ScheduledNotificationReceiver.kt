@@ -90,7 +90,7 @@ class ScheduledNotificationReceiver : BroadcastReceiver() {
         }
 
         val notifId = id.hashCode() and 0x7FFFFFFF
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID).setColor(com.omegabot.ui.OmegaNotif.ACCENT)
             .setSmallIcon(R.drawable.ic_notification_omega)
             .setContentTitle(title)
             .setContentText(body)

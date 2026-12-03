@@ -194,7 +194,7 @@ class NotificationOffloadHandler(private val context: Context) : NativeOffloadHa
         // our pre-T58 `send` already does).
         val id = UUID.randomUUID().toString()
         val notifId = id.hashCode() and 0x7FFFFFFF
-        val n = NotificationCompat.Builder(context, CHANNEL_ID)
+        val n = NotificationCompat.Builder(context, CHANNEL_ID).setColor(com.omegabot.ui.OmegaNotif.ACCENT)
             .setSmallIcon(R.drawable.ic_notification_omega)
             .setContentTitle(title)
             .setContentText(body)

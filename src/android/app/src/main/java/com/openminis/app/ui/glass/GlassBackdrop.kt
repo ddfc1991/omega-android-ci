@@ -69,14 +69,15 @@ fun GlassBackdrop(
                     modifier = modifier.fillMaxSize(),
                 )
             } else {
-                AmbientGradient(modifier, settings.style, settings.motion)
+                com.omegabot.ui.OmegaBackdrop(modifier) // [1.0.7] photo missing → Omega canvas
             }
         }
-        BackdropMode.AMBIENT -> AmbientGradient(modifier, settings.style, settings.motion)
+        // [omegabot 1.0.7] Omega canvas instead of the Mibot sky (no weather lookup either).
+        BackdropMode.AMBIENT -> if (com.openminis.app.ui.theme.LocalMibotActive.current) com.omegabot.ui.OmegaBackdrop(modifier) else AmbientGradient(modifier, settings.style, settings.motion)
         BackdropMode.PLAIN -> {
             val dark = com.openminis.app.ui.theme.LocalMibotDark.current
             val c = if (settings.solidColor != 0) androidx.compose.ui.graphics.Color(settings.solidColor)
-            else if (dark) androidx.compose.ui.graphics.Color(0xFF0E1014) else androidx.compose.ui.graphics.Color(0xFFF3F0EA)
+            else com.omegabot.ui.omegaCanvasColor(com.omegabot.ui.LocalOmegaSkin.current) // [1.0.7] Omega canvas, was Mibot graphite/porcelain
             Box(modifier.fillMaxSize().background(c))
         }
     }
@@ -94,8 +95,12 @@ private fun AmbientGradient(modifier: Modifier, style: GlassStyle, motion: Backd
         }
     }
     if (com.openminis.app.ui.theme.LocalMibotActive.current) {
+        // [omegabot 1.0.7] The Mibot atmospheric sky is retired: Omega canvas + 背景场景.
+        com.omegabot.ui.OmegaBackdrop(modifier)
+        return
+    }
+    if (false) {
         val dark = com.openminis.app.ui.theme.LocalMibotDark.current
-        // [fork/mibot-v5] Low-contrast atmospheric sky (replaces CloudSky).
         val atmos = remember(hour, weather, dark) { AtmospherePalette.of(dark, hour, weather) }
         AtmosphereBackdrop(atmos, motion, modifier)
         return

@@ -83,4 +83,18 @@ home; launch --es ci_tab tasks; gal tasks-empty 3
 has g-tasks-empty '还没有任务' && note "PASS 任务 illustrated empty state" || note "INFO 任务 not empty (no empty state)"
 home; launch --es ci_tab devices; gal devices-empty 3
 home
+
+# 6) [1.0.7] Theme unification: the same screens in the light Omega skin (OpenBot 昼), then back to 夜.
+for sk in openbot_light; do
+  home; launch --es ci_skin "$sk" --es ci_tab chat; gal "theme-$sk-home" 3
+  home; launch --ez ci_open_chat true; gal "theme-$sk-chat" 3
+  home; launch --ez ci_open_drawer true; gal "theme-$sk-drawer" 3
+  home; launch --es ci_tab me; gal "theme-$sk-me" 3
+  home; launch --es ci_route settings; gal "theme-$sk-settings" 3
+done
+home; launch --es ci_skin openbot --es ci_tab chat; sleep 2
+home; launch --es ci_route settings; gal theme-openbot-settings 3
+home; launch --es ci_route providers; gal theme-openbot-providers 3
+note "PASS theme gallery (light skin) captured"
+home
 alive || bad "app died during the 1.0.7 interaction checks"

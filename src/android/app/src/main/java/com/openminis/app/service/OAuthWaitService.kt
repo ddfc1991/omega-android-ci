@@ -127,7 +127,7 @@ class OAuthWaitService : Service() {
     }
 
     private fun notification(): Notification =
-        NotificationCompat.Builder(this, CHANNEL_ID)
+        NotificationCompat.Builder(this, CHANNEL_ID).setColor(com.omegabot.ui.OmegaNotif.ACCENT)
             .setSmallIcon(android.R.drawable.ic_lock_lock)
             .setContentTitle(getString(R.string.oauth_wait_notif_title))
             .setContentText(getString(R.string.oauth_wait_notif_text))

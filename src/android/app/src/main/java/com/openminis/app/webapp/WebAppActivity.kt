@@ -188,7 +188,7 @@ class WebAppActivity : ComponentActivity() {
     private fun renderHost() {
         val file = resolvedFile ?: return
         setContent {
-            MaterialTheme {
+            com.mibot.ui.theme.MikaTheme(dark = com.omegabot.ui.OmegaPrefs.skin.value.dark) { // [1.0.7] Omega theme (was Material default purple)
                 WebAppHost(
                     file = file,
                     initialFullscreen = isFullscreen,
@@ -217,7 +217,7 @@ class WebAppActivity : ComponentActivity() {
         webViewRef = null
 
         setContent {
-            MaterialTheme {
+            com.mibot.ui.theme.MikaTheme(dark = com.omegabot.ui.OmegaPrefs.skin.value.dark) { // [1.0.7] Omega theme (was Material default purple)
                 Scaffold(
                     topBar = {
                         TopAppBar(title = { Text(stringResource(R.string.webapp_activity_label)) })

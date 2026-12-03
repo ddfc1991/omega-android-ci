@@ -5,5 +5,8 @@
       app-icon shortcut adaptive icons — light glyph on the dark night
       @color/ic_launcher_background (#2C3034). See values/colors.xml.
     -->
-    <color name="shortcut_icon_fg">#E6E8EB</color>
+    <color name="shortcut_icon_fg">#F5F5F6</color>
+    <!-- [omegabot 1.0.7] Omega night canvas. -->
+    <color name="omega_window_bg">#121212</color>
+    <color name="omega_accent">#C9A8F5</color>
 </resources>

@@ -183,8 +183,8 @@ fun BackgroundThemeScreen(onBack: () -> Unit, onMoreAppearance: () -> Unit) {
         }
         if (settings.mode == BackdropMode.PLAIN) {
             MibotSectionHeader(t("颜色", "Colour"))
-            val swatches = listOf(0, Color(0xFFF3F0EA).toArgb(), Color(0xFFEDEAE4).toArgb(), Color(0xFFE6E9EC).toArgb(),
-                Color(0xFF0E1014).toArgb(), Color(0xFF16181D).toArgb(), Color(0xFF1C1A19).toArgb())
+            val swatches = listOf(0, Color(0xFFF4F4F6).toArgb(), Color(0xFFFFFFFF).toArgb(), Color(0xFFEAEAED).toArgb(),
+                Color(0xFF121212).toArgb(), Color(0xFF000000).toArgb(), Color(0xFF1B1B1C).toArgb())
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 swatches.forEach { argb ->
                     val c = if (argb == 0) MibotTokens.accent().copy(alpha = 0.25f) else Color(argb)

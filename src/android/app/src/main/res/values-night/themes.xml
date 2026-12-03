@@ -11,7 +11,11 @@
      edge-to-edge theming in MainActivity continues to draw behind them. -->
 <resources>
     <style name="Theme.Minis" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@android:color/black</item>
-        <item name="android:colorBackground">@android:color/black</item>
+        <item name="android:windowBackground">@color/omega_window_bg</item>
+        <item name="android:colorBackground">@color/omega_window_bg</item>
+        <!-- [omegabot 1.0.7] Omega accent for platform widgets (pickers, edge glow), transparent bars. -->
+        <item name="android:colorAccent">@color/omega_accent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 </resources>

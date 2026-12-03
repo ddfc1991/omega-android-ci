@@ -207,14 +207,14 @@ private fun GroupBadge(fgMuted: Color, dark: Boolean) {
 
 private val AvatarColors = listOf(
     // [fork/mibot-v5] Muted identity tones (see MibotTokens).
-    Color(0xFF66778A), Color(0xFFA9604F), Color(0xFF6C8A74), Color(0xFF7F7591), Color(0xFFA68B5B),
+    Color(0xFF6D7CF5), Color(0xFFF08A2C), Color(0xFF2FB67C), Color(0xFF9B7BEF), Color(0xFF30B0C7), // [1.0.7] Omega identity tones
 )
 
 /** Up to three small overlapping bot avatars (initials), for group rows. */
 @Composable
 private fun StackedAvatars(members: List<String>, dark: Boolean) {
     val shown = members.take(3)
-    val ring = if (dark) Color(0xFF1B1D22) else Color.White
+    val ring = if (dark) Color(0xFF1B1B1C) else Color.White
     Box(Modifier.width((18 + 11 * (shown.size - 1)).dp).height(18.dp)) {
         shown.forEachIndexed { i, name ->
             Box(

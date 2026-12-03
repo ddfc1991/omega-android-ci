@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [omegabot 1.0.7] Android 12+ system splash in the Omega canvas (was the platform default
+     white/black). Same items as values-night/themes.xml plus the splash background. -->
+<resources>
+    <style name="Theme.Minis" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/omega_window_bg</item>
+        <item name="android:colorBackground">@color/omega_window_bg</item>
+        <item name="android:colorAccent">@color/omega_accent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenBackground">@color/omega_window_bg</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/omega_window_bg</item>
+    </style>
+</resources>

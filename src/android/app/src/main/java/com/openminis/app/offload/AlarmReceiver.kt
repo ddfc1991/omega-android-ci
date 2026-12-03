@@ -74,7 +74,7 @@ class AlarmReceiver : BroadcastReceiver() {
             null
         }
 
-        val notification = NotificationCompat.Builder(context, AlarmOffloadManager.CHANNEL_ID)
+        val notification = NotificationCompat.Builder(context, AlarmOffloadManager.CHANNEL_ID).setColor(com.omegabot.ui.OmegaNotif.ACCENT)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle("Omega Alarm")
             .setContentText(label)

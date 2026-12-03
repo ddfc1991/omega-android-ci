@@ -146,7 +146,7 @@ object MailNotify {
 
     fun post(ctx: Context, title: String, text: String, id: Int = (title + text).hashCode()) {
         runCatching {
-            val n = NotificationCompat.Builder(ctx, CH).setSmallIcon(android.R.drawable.ic_dialog_email)
+            val n = NotificationCompat.Builder(ctx, CH).setColor(com.omegabot.ui.OmegaNotif.ACCENT).setSmallIcon(android.R.drawable.ic_dialog_email)
                 .setContentTitle(title).setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text)).setAutoCancel(true).build()
             ensure(ctx).notify(id, n)
         }
@@ -157,7 +157,7 @@ object MailNotify {
             val pi = PendingIntent.getBroadcast(ctx, r.id.hashCode(),
                 Intent(ctx, MailUndoReceiver::class.java).putExtra("box", box).putExtra("rec", r.id),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            val n = NotificationCompat.Builder(ctx, CH).setSmallIcon(android.R.drawable.ic_dialog_email)
+            val n = NotificationCompat.Builder(ctx, CH).setColor(com.omegabot.ui.OmegaNotif.ACCENT).setSmallIcon(android.R.drawable.ic_dialog_email)
                 .setContentTitle("${MailOutbox.UNDO_SECONDS} 秒后发送 · ${r.to}").setContentText(r.subject)
                 .addAction(0, "撤销", pi).setTimeoutAfter(MailOutbox.UNDO_SECONDS * 1000L + 2000).build()
             ensure(ctx).notify(r.id.hashCode(), n)

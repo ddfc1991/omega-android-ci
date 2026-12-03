@@ -129,7 +129,7 @@ object UserAskNotifier {
         runCatching {
             nm.notify(
                 tag, NOTIFICATION_ID,
-                NotificationCompat.Builder(app, CHANNEL_ID)
+                NotificationCompat.Builder(app, CHANNEL_ID).setColor(com.omegabot.ui.OmegaNotif.ACCENT)
                     .setSmallIcon(R.drawable.ic_notification_question)
                     .setContentTitle(app.getString(R.string.user_ask_needs_answer))
                     .setSilent(true)
@@ -161,7 +161,7 @@ object UserAskNotifier {
                 else -> R.string.user_ask_needs_answer
             },
         )
-        val b = NotificationCompat.Builder(app, CHANNEL_ID)
+        val b = NotificationCompat.Builder(app, CHANNEL_ID).setColor(com.omegabot.ui.OmegaNotif.ACCENT)
             .setSmallIcon(R.drawable.ic_notification_question)
             .setContentTitle(ask.sessionTitle?.takeIf { it.isNotBlank() } ?: label)
             .setSubText(label)
@@ -173,7 +173,7 @@ object UserAskNotifier {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setPublicVersion(
-                NotificationCompat.Builder(app, CHANNEL_ID)
+                NotificationCompat.Builder(app, CHANNEL_ID).setColor(com.omegabot.ui.OmegaNotif.ACCENT)
                     .setSmallIcon(R.drawable.ic_notification_question)
                     .setContentTitle(label)
                     .setContentText(app.getString(R.string.user_ask_notif_hidden_body))

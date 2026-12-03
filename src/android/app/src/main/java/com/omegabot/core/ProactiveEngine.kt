@@ -370,7 +370,7 @@ ${OmegaTaste.voiceAndProactive(ctx).take(1800)}
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CH, "Omega 主动提醒", if (quiet) NotificationManager.IMPORTANCE_LOW else NotificationManager.IMPORTANCE_DEFAULT))
         val open = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let { PendingIntent.getActivity(ctx, 0, it, PendingIntent.FLAG_IMMUTABLE) }
-        val b = Notification.Builder(ctx, CH)
+        val b = Notification.Builder(ctx, CH).setColor(com.omegabot.ui.OmegaNotif.ACCENT)
             .setSmallIcon(R.drawable.ic_notification_omega)
             .setContentTitle(if (acting) "Omega 正在处理" else "Omega")
             .setContentText(s.text)

@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="seed">#6750A4</color>
+    <color name="seed">#7C4DDB</color>
+    <!-- [omegabot 1.0.7] Omega window / splash canvas (OpenBot 昼 / 夜 skins). -->
+    <color name="omega_window_bg">#F4F4F6</color>
+    <color name="omega_accent">#7C4DDB</color>
+    <color name="omega_notification">#9B7BEF</color>
     <!--
       T-android-shortcut-icons-blank: foreground glyph color for the
       app-icon shortcut adaptive icons. Dark glyph on the light
@@ -10,5 +14,5 @@
       attrs) because the launcher process renders shortcut icons and
       can't resolve the app's ?attr tints.
     -->
-    <color name="shortcut_icon_fg">#1F2933</color>
+    <color name="shortcut_icon_fg">#121214</color>
 </resources>

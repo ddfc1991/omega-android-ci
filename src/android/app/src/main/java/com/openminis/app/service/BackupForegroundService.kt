@@ -157,7 +157,7 @@ class BackupForegroundService : Service() {
             Outcome.STOPPED ->
                 getString(R.string.backup_notif_stopped_title) to getString(R.string.backup_notif_stopped_text)
         }
-        val n = NotificationCompat.Builder(this, CHANNEL_ID)
+        val n = NotificationCompat.Builder(this, CHANNEL_ID).setColor(com.omegabot.ui.OmegaNotif.ACCENT)
             .setSmallIcon(R.drawable.ic_notification_completed)
             .setContentTitle(title)
             .setContentText(text)
@@ -174,7 +174,7 @@ class BackupForegroundService : Service() {
             Intent(this, BackupForegroundService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        return NotificationCompat.Builder(this, CHANNEL_ID).setColor(com.omegabot.ui.OmegaNotif.ACCENT)
             .setSmallIcon(android.R.drawable.stat_sys_upload)
             .setContentTitle(getString(R.string.backup_notif_running_title))
             .setContentText(status ?: getString(R.string.backup_notif_running_text))

@@ -110,12 +110,12 @@ import com.openminis.app.ui.components.DecorativeSpinner
 /** Electric violet, dynamic per appearance (#734DED light / #A385FF dark):
  *  reads as "AI / tech" and stays clear of red (stop/error), green (done),
  *  yellow (timeout) and blue (thinking). */
-val HelperAccentLight = Color(0xFF734DED)
-val HelperAccentDark = Color(0xFFA385FF)
+val HelperAccentLight = Color(0xFF7C4DDB)
+val HelperAccentDark = Color(0xFFC9A8F5)
 @Composable
 internal fun helperAccent(): Color = if (ChatColors.isDark) HelperAccentDark else HelperAccentLight
 /** Static mid-tone for non-composable call sites (tool colour map). */
-val HelperAccentStatic = Color(0xFF8B6CF6)
+val HelperAccentStatic = Color(0xFF9B7BEF)
 
 internal val HelperStatusGreen = com.omegabot.ui.OmegaTokens.ok
 internal val HelperStatusYellow = com.omegabot.ui.OmegaTokens.warn

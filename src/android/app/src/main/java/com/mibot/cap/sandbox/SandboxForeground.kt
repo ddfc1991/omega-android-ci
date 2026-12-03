@@ -65,7 +65,7 @@ open class SandboxForeground : Service() {
         super.onDestroy()
     }
 
-    private fun notification(percent: Int?): Notification = Notification.Builder(this, CHANNEL)
+    private fun notification(percent: Int?): Notification = Notification.Builder(this, CHANNEL).setColor(com.omegabot.ui.OmegaNotif.ACCENT)
         .setSmallIcon(R.drawable.ic_notification_hourglass)
         .setContentTitle(tr(R.string.notif_preparing))
         .apply { if (percent != null) setProgress(100, percent, false) }

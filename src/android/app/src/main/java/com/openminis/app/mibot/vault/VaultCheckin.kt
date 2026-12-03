@@ -78,7 +78,7 @@ object VaultCheckin {
         }
         val pi = open?.let { PendingIntent.getActivity(ctx, 0x5167, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
         val title = tc(ctx, "签到：成功 ${s.ok} · 需手动 ${s.manual} · 失败 ${s.failed}", "Check-in: ${s.ok} ok · ${s.manual} manual · ${s.failed} failed")
-        val n = NotificationCompat.Builder(ctx, CHANNEL)
+        val n = NotificationCompat.Builder(ctx, CHANNEL).setColor(com.omegabot.ui.OmegaNotif.ACCENT)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle(title)
             .setContentText(s.lines.firstOrNull().orEmpty())

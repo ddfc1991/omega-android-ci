@@ -72,8 +72,8 @@ class FrostEnv(
 val LocalFrost = staticCompositionLocalOf { FrostEnv(null, null, false) }
 
 object FrostTokens {
-    private val DarkBase = Color(0xFF16181D)
-    private val LightBase = Color(0xFFFBFAF8)
+    private val DarkBase = Color(0xFF1B1B1C) // [1.0.7] Omega surface
+    private val LightBase = Color(0xFFFFFFFF) // [1.0.7] Omega surface
 
     /**
      * [omegabot 1.0.3] The active Omega skin's surface colours, published by
@@ -115,7 +115,7 @@ object FrostTokens {
         base(dark).copy(alpha = fallbackAlpha(level, photo))
 
     fun hairline(dark: Boolean): Color =
-        if (dark) Color.White.copy(alpha = 0.10f) else Color(0xFF1B1D22).copy(alpha = 0.09f)
+        if (dark) Color.White.copy(alpha = 0.10f) else Color(0xFF121214).copy(alpha = 0.09f)
 
     /** Rim: faint top highlight fading into the hairline. */
     fun rim(dark: Boolean): Brush = Brush.verticalGradient(
