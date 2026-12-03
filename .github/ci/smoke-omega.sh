@@ -143,10 +143,11 @@ PY
 launch --es ci_tab chat; sleep 2
 if tap desc "会话列表"; then
   sleep 2; dump 02b-drawer
-  if tap text "任务与计划"; then shot 02c-drawer-tasks 3
-    has 02c-drawer-tasks '"任务"' && has 02c-drawer-tasks 'content-desc="返回"' && note "PASS sidebar › 任务与计划 opens 任务 with a back button" || bad "sidebar › 任务与计划 did not open 任务"
-    adb shell input keyevent KEYCODE_BACK; sleep 2
-  else bad "sidebar has no 任务与计划"; fi
+  # [1.0.8] Drawer = 新对话 + conversation list only (任务 / 设备 / 外观 / 记忆 / MCP moved to 我的).
+  shot 02c-drawer-108 1
+  has 02b-drawer '"新对话"' && has 02b-drawer '"全部对话"' && note "PASS sidebar has 新对话 + 全部对话" || bad "sidebar lacks 新对话 / 全部对话"
+  has 02b-drawer '"任务与计划"' && bad "sidebar still lists 任务与计划 (1.0.8 drawer should be 新对话 + conversations)" || note "PASS sidebar menu trimmed (no 任务与计划 / 外观 / MCP)"
+  adb shell input keyevent KEYCODE_BACK; sleep 2
 else bad "sidebar button (会话列表) not found on the home"; fi
 for gone in 伙伴 多屏 更多; do
   python3 - "$OUT/xml/02-tab-对话.xml" "$gone" <<'PY' && bad "old bottom tab $gone still present"
@@ -312,6 +313,7 @@ ok=any(("Image" in n.get("class","") or "生成的图片" in n.get("content-desc
 sys.exit(0 if ok else 1)
 PY
 [ -f "$HERE/smoke-ux107.sh" ] && . "$HERE/smoke-ux107.sh"
+[ -f "$HERE/smoke-108.sh" ] && . "$HERE/smoke-108.sh"
 note "INFO gallery: $(ls "$OUT"/g-*.png 2>/dev/null | wc -l) screenshots"
 
 alive || bad "app died during the smoke test"
