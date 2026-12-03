@@ -110,15 +110,17 @@ data class HostResult(
     val skills: List<String>,
     val node: String?,
     val at: Long,
+    /** [omegabot 1.0.8] kit 4: desktop-UI services stubbed for this plugin (non-empty = 部分可用). */
+    val degraded: List<String> = emptyList(),
 ) {
     fun toJson(): JSONObject = JSONObject().put("state", state).put("missing", JSONArray(missing)).put("requested", JSONArray(requested))
-        .put("error", error ?: "").put("skills", JSONArray(skills)).put("node", node ?: "").put("at", at)
+        .put("error", error ?: "").put("skills", JSONArray(skills)).put("node", node ?: "").put("at", at).put("degraded", JSONArray(degraded))
 
     companion object {
         fun from(j: JSONObject?): HostResult? = j?.let {
             fun arr(k: String) = it.optJSONArray(k)?.let { a -> List(a.length()) { i -> a.optString(i) } } ?: emptyList()
             HostResult(it.optString("state"), arr("missing"), arr("requested"), it.optString("error").ifBlank { null }, arr("skills"),
-                it.optString("node").ifBlank { null }, it.optLong("at"))
+                it.optString("node").ifBlank { null }, it.optLong("at"), arr("degraded"))
         }
     }
 }
@@ -352,7 +354,8 @@ object DshHostManager {
         val requested = st.optJSONArray("requested").strings()
         val state = st.optString("state")
         val error = st.optString("error").ifBlank { null }
-        log(ctx, fullName, "宿主报告：$state" + (if (missing.isNotEmpty()) " · 缺少 ${missing.joinToString()}" else ""))
+        log(ctx, fullName, "宿主报告：$state" + (if (missing.isNotEmpty()) " · 缺少 ${missing.joinToString()}" else "") +
+            st.optJSONArray("degraded").strings().takeIf { it.isNotEmpty() }?.let { " · 部分可用（界面服务空实现：${it.joinToString()}）" }.orEmpty())
 
         // Skills → Mibot skill repository.
         val imported = mutableListOf<String>()
@@ -370,7 +373,7 @@ object DshHostManager {
                 if (imported.isEmpty()) HostResult("FAILED", emptyList(), requested, "没有可导入的 SKILL.md", emptyList(), node, now())
                 else HostResult("SKILLS", emptyList(), requested, null, imported, node, now())
             }
-            "ACTIVE" -> HostResult("RUNNING", emptyList(), requested, null, imported, node, now())
+            "ACTIVE" -> HostResult("RUNNING", emptyList(), requested, null, imported, node, now(), degraded = st.optJSONArray("degraded").strings())
             "PENDING" -> { bridge.stop(); bridges.remove(fullName); HostResult("PENDING", missing, requested, error, imported, node, now()) }
             "BLOCKED" -> { bridge.stop(); bridges.remove(fullName); HostResult("BLOCKED", emptyList(), requested, error, emptyList(), node, now()) }
             else -> { bridge.stop(); bridges.remove(fullName); HostResult("FAILED", missing, requested, error ?: "加载失败（见日志）", imported, node, now()) }
@@ -392,6 +395,14 @@ object DshHostManager {
      * `{ok, output (≤ 64 KB), images?, truncated?, denied?, timeout?}`. Policy, confirmation
      * and starting a stopped host belong to the caller (D3).
      */
+    /** [omegabot 1.0.8] kit 4 webServer: the plugin's local panel URL (127.0.0.1), or null. */
+    suspend fun webUrl(fullName: String): String? {
+        val b = bridges[fullName]?.takeIf { it.isAlive } ?: return null
+        val st = runCatching { b.request("status", null, 5_000) as? JSONObject }.getOrNull() ?: return null
+        val port = st.optJSONObject("web")?.optInt("port") ?: return null
+        return if (port > 0) "http://127.0.0.1:$port/" else null
+    }
+
     suspend fun executeTool(fullName: String, tool: String, args: JSONObject, callId: String?, timeoutMs: Long = 60_000): JSONObject {
         val b = bridges[fullName]?.takeIf { it.isAlive } ?: throw IllegalStateException("插件未运行")
         val params = JSONObject().put("name", tool).put("args", args).put("timeoutMs", timeoutMs)

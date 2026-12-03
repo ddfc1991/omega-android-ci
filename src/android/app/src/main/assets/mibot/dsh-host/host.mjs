@@ -21,6 +21,7 @@
 // the stub registry and reported as missing (the fiber stays PENDING, which is
 // Cordis' own behaviour for unmet required injections).
 import fs from 'node:fs'
+import http from 'node:http'
 import path from 'node:path'
 import readline from 'node:readline'
 import { pathToFileURL } from 'node:url'
@@ -28,7 +29,7 @@ import { createRequire } from 'node:module'
 import { Context, Logger, Service } from '@deepseek-ai/cordis'
 import YAML from 'yaml'
 
-const KIT_VERSION = 3
+const KIT_VERSION = 4
 const STATE = ['PENDING', 'LOADING', 'ACTIVE', 'FAILED', 'DISPOSED', 'UNLOADING']
 
 // ------------------------------------------------------------------ RPC
@@ -76,6 +77,10 @@ const status = {
   skills: [],                 // { provider, dir, entries: [dir with SKILL.md] }
   commands: [],
   tools: [],                  // names of the tools the plugin registered (visible ones)
+  degraded: [],               // kit 4: desktop-UI services given recording no-op stubs (plugin is 部分可用)
+  ui: [],                     // kit 4: what the plugin tried to register on those stubs (first 40)
+  web: null,                  // kit 4: { port, routes[] } when the plugin registered webServer routes
+  prompt: [],                 // kit 4: systemPrompt fragments the plugin registered
   error: null,
 }
 function readVersion(name) {
@@ -415,6 +420,108 @@ class ToolsService extends Service {
 }
 const toolsImpl = new ToolsService(root)
 provided.add('tools')
+
+// ------------------------------------------------------------------ kit 4: universal compat
+// Desktop-UI services (slots, layout, sidebars, TUI, theme…) have no phone UI. Instead of leaving
+// the whole plugin PENDING, give them recording no-op stubs: the plugin's back end (tools,
+// commands, timers) loads, and the status reports `degraded` so the app shows 「部分可用」.
+const UI_SERVICES = new Set(['slots', 'layout', 'sidebarRight', 'sidebarRightTabs', 'sidebarLeft', 'theme', 'shortcuts',
+  'inputTriggers', 'commandUi', 'uiWorkspace', 'uiConversation', 'connection', 'configForms', 'settings', 'statusBar',
+  'notifications', 'toast', 'dialog', 'menu', 'contextMenu', 'panels', 'views', 'workspaceRegistry', 'workspaces',
+  'sessionProjections', 'systemPrompt', 'skills', 'appReady'])
+const isUiService = (n) => UI_SERVICES.has(n) || /^(tui|dsh-client|ui[A-Z]|sidebar|layout|theme)/.test(n)
+const degraded = new Set()
+function recordUi(svc, method, args) {
+  if (status.ui.length < 40) status.ui.push(`${svc}.${method}` + (typeof args?.[0] === 'string' ? `(${String(args[0]).slice(0, 40)})` : ''))
+  if (svc === 'systemPrompt' && status.prompt.length < 8) {
+    const t = args?.find((a) => typeof a === 'string') ?? args?.[0]?.content ?? args?.[0]?.text
+    if (typeof t === 'string') status.prompt.push(t.slice(0, 1200))
+  }
+}
+function disposable() { const d = () => {}; d.dispose = d; return d }
+function uiStub(name, path = '') {
+  const kids = new Map()
+  const target = function () {}
+  return new Proxy(target, {
+    get(t, prop) {
+      if (typeof prop === 'symbol') return Reflect.get(t, prop)
+      if (prop === 'then' || prop === 'constructor' || prop === 'prototype') return undefined
+      if (prop === 'toJSON') return () => `[omega-stub ${name}]`
+      if (!kids.has(prop)) kids.set(prop, uiStub(name, path ? `${path}.${prop}` : prop))
+      return kids.get(prop)
+    },
+    apply(t, self, args) { recordUi(name, path || '()', args); return disposable() },
+    construct() { return uiStub(name, path) },
+    has() { return true },
+  })
+}
+function stubIfUi(n) {
+  if (provided.has(n) || BUILTIN.has(n) || !isUiService(n)) return false
+  try { root.provide(n, uiStub(n)); provided.add(n); degraded.add(n); return true } catch (e) { log('warn', 'host', `stub ${n}: ${e?.message || e}`); return false }
+}
+
+// webServer: a real HTTP server on 127.0.0.1 (random port). Koa-style (ctx, next) and Express-style
+// (req, res) handlers both work: the 2nd argument is `next` with send/json/status/end attached.
+const webRoutes = []
+let webSrv = null
+function ensureWeb() {
+  if (webSrv) return
+  webSrv = http.createServer(async (req, res) => {
+    const u = new URL(req.url, 'http://127.0.0.1')
+    const chunks = []
+    for await (const c of req) chunks.push(c)
+    const raw = Buffer.concat(chunks).toString('utf8')
+    let body = raw; try { body = raw ? JSON.parse(raw) : undefined } catch {}
+    const route = webRoutes.find((r) => (r.method === 'ALL' || r.method === req.method) && match(r.path, u.pathname))
+    if (!route) { res.statusCode = 404; return res.end('not found') }
+    if (route.dir) {
+      const rel = decodeURIComponent(u.pathname.slice(route.path.replace(/\/$/, '').length)) || '/index.html'
+      const file = path.join(route.dir, path.normalize(rel).replace(/^(\.\.[/\\])+/, ''))
+      try { const data = fs.readFileSync(file.endsWith('/') ? file + 'index.html' : file); res.setHeader('content-type', mime(file)); return res.end(data) } catch { res.statusCode = 404; return res.end('not found') }
+    }
+    const c = { req, res, method: req.method, path: u.pathname, url: req.url, headers: req.headers, query: Object.fromEntries(u.searchParams), params: match(route.path, u.pathname) || {}, request: { body, query: Object.fromEntries(u.searchParams) }, body: undefined, status: 200,
+      set(k, v) { res.setHeader(k, v) }, get(k) { return req.headers[String(k).toLowerCase()] } }
+    c.request.body = body
+    const send = (v) => { if (res.writableEnded) return; if (v === undefined) { res.statusCode = 204; return res.end() }
+      if (typeof v === 'string' || Buffer.isBuffer(v)) { res.statusCode = c.status; return res.end(v) }
+      res.statusCode = c.status; res.setHeader('content-type', 'application/json; charset=utf-8'); res.end(JSON.stringify(v)) }
+    const next = async () => {}
+    next.send = send; next.json = send; next.end = (v) => send(v ?? ''); next.status = (code) => { c.status = code; return next }; next.setHeader = (k, v) => res.setHeader(k, v)
+    try { const v = await route.handler(c, next); send(v !== undefined ? v : c.body) } catch (e) { if (!res.writableEnded) { res.statusCode = 500; res.end(String(e?.message || e)) } }
+  })
+  webSrv.listen(0, '127.0.0.1', () => { status.web = { port: webSrv.address().port, routes: webRoutes.map((r) => `${r.method} ${r.path}`) }; pushStatus() })
+  webSrv.unref?.()
+}
+function match(pattern, p) {
+  if (pattern.endsWith('*') || pattern.endsWith('/**')) return p.startsWith(pattern.replace(/\/?\*+$/, '')) ? {} : null
+  const a = pattern.split('/'); const b = p.split('/')
+  if (a.length !== b.length) return null
+  const params = {}
+  for (let i = 0; i < a.length; i++) { if (a[i].startsWith(':')) params[a[i].slice(1)] = decodeURIComponent(b[i]); else if (a[i] !== b[i]) return null }
+  return params
+}
+function mime(f) { return ({ '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' })[path.extname(f)] || 'application/octet-stream' }
+function addRoute(method, p, handler) {
+  if (typeof p === 'function') { handler = p; p = '/*' }
+  webRoutes.push({ method: String(method).toUpperCase(), path: String(p || '/'), handler }); ensureWeb()
+  if (status.web) status.web.routes = webRoutes.map((r) => `${r.method} ${r.path}`)
+  return disposable()
+}
+const webImpl = {
+  get: (p, h) => addRoute('GET', p, h), post: (p, h) => addRoute('POST', p, h), put: (p, h) => addRoute('PUT', p, h),
+  delete: (p, h) => addRoute('DELETE', p, h), patch: (p, h) => addRoute('PATCH', p, h), all: (p, h) => addRoute('ALL', p, h),
+  use: (p, h) => addRoute('ALL', typeof p === 'string' ? p.replace(/\/?$/, '/*') : p, h),
+  route: (a, b, c) => typeof c === 'function' ? addRoute(a, b, c) : addRoute('ALL', a, b),
+  register: (d) => addRoute(d?.method || 'GET', d?.path || '/', d?.handler),
+  static: (prefix, dir) => { webRoutes.push({ method: 'GET', path: String(prefix).replace(/\/?$/, '/*'), dir: path.resolve(String(dir)) }); ensureWeb(); return disposable() },
+  url: (p = '/') => status.web ? `http://127.0.0.1:${status.web.port}${p}` : null,
+  get port() { return status.web?.port ?? null },
+}
+const webProxy = new Proxy(webImpl, {
+  get(t, prop) { if (prop in t || typeof prop === 'symbol') return Reflect.get(t, prop); return uiStub('webServer', String(prop)) },
+})
+provide('webServer', webProxy)
+provided.add('web')
 status.provided = [...provided].sort()
 
 // ------------------------------------------------------------------ patch rows
@@ -450,7 +557,7 @@ const runtimeRequested = new Set()
   const proto = Object.getPrototypeOf(root.registry)
   const orig = proto.inject
   proto.inject = function (inject, cb) {
-    for (const n of normalizeInject(inject).required) runtimeRequested.add(topName(n))
+    for (const n of normalizeInject(inject).required) { runtimeRequested.add(topName(n)); stubIfUi(topName(n)) }
     return orig.call(this, inject, cb)
   }
 }
@@ -514,7 +621,7 @@ async function loadRow(entry, rowInject) {
     // A DSH-internal plugin (dsh-tools, dsh-llm…) mounted by this patch: fine when the
     // host already provides its service (kit 3: `tools`), else not in the kit.
     const svc = String(entry.name).replace('@deepseek-ai/', '').replace(/^dsh-/, '')
-    if (provided.has(svc)) { row.kind = 'kit'; row.state = 'ACTIVE'; return }
+    if (provided.has(svc) || stubIfUi(svc)) { row.kind = 'kit'; row.state = 'ACTIVE'; return }
     row.kind = 'dsh-internal'
     row.missing = [svc]; status.missing.push(svc)
     return
@@ -544,6 +651,7 @@ async function loadRow(entry, rowInject) {
   const { required } = normalizeInject(def.inject)
   for (const n of normalizeInject(rowInject ?? entry.inject).required) required.add(n)
   row.requested = [...new Set([...required].map(topName))]
+  for (const n of row.requested) stubIfUi(n)
   row.missing = [...required].map(topName).filter((n) => !provided.has(n) && !BUILTIN.has(n))
   status.missing.push(...row.missing)
 
@@ -593,7 +701,9 @@ async function main() {
   }
   status.requested = [...new Set(status.rows.flatMap((r) => r.requested ?? []))].sort()
   status.optional = [...runtimeRequested].filter((n) => !provided.has(n) && !BUILTIN.has(n) && !status.requested.includes(n)).sort()
-  status.missing = [...new Set(status.missing)].sort()
+  status.missing = [...new Set(status.missing)].filter((n) => !provided.has(n)).sort()
+  status.degraded = [...degraded].sort()
+  status.provided = [...provided].sort()
   status.missingPackages = [...new Set(status.missingPackages)].sort()
   const states = status.rows.map((r) => r.state)
   status.state = states.includes('FAILED') ? 'FAILED'

@@ -662,6 +662,8 @@ class MinisApp : Application(), ImageLoaderFactory, WebOwner, MikaHost, com.mibo
         // of an app whose UI dependencies are in fact ready.
         com.openminis.app.mikova.wechat.WeChatBridgeService.start(this, mikovaBridgeScope)
         subsystemsInitialized = true
+        // [omegabot 1.0.8] Bring back the DSH plugin hosts that were running (their tools reach the agent again).
+        runCatching { com.omegabot.core.OmegaPlugins.restoreOnStart(this) }
         // [T-update-channels] Automatic update checks on each return to the
         // foreground, throttled (24 h stable / 6 h beta); off on store builds.
         runCatching { com.openminis.app.data.UpdateAutoChecker.install(this) }

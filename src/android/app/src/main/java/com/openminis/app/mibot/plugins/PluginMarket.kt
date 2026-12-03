@@ -127,7 +127,7 @@ object PluginCompat {
         verdict(p, store, PluginManifests.get(p.fullName)).kind == Fit.PHONE
 
     /** [fork/mibot-v5b4] PENDING = DSH plugin waiting for host services (待支持); UNSUPPORTED = block list (不支持). */
-    enum class Fit { PHONE, DESKTOP, UNVERIFIED, PENDING, UNSUPPORTED }
+    enum class Fit { PHONE, PARTIAL, DESKTOP, UNVERIFIED, PENDING, UNSUPPORTED }
     data class Verdict(val kind: Fit, val reasons: List<String>)
 
     /** List sections: PENDING / UNSUPPORTED sit with the desktop ones. */
@@ -145,7 +145,9 @@ object PluginCompat {
         store?.host?.let { h ->
             when (h.state) {
                 "SKILLS" -> return Verdict(Fit.PHONE, listOf("已导入为 Omega 技能"))
-                "RUNNING", "STOPPED" -> return Verdict(Fit.PHONE, listOf("DSH 宿主已加载"))
+                "RUNNING", "STOPPED" -> return if (h.degraded.isNotEmpty())
+                    Verdict(Fit.PARTIAL, listOf("部分可用：工具和命令已加载；桌面界面服务（${h.degraded.take(5).joinToString()}）在手机上以空实现提供"))
+                else Verdict(Fit.PHONE, listOf("DSH 宿主已加载"))
                 "PENDING" -> return Verdict(Fit.PENDING, listOf("待支持：" + h.missing.ifEmpty { listOf("宿主服务") }.joinToString(", ")))
                 "BLOCKED" -> return Verdict(Fit.UNSUPPORTED, listOfNotNull(h.error ?: "不支持"))
                 else -> Unit // FAILED: fall through to the static verdict; the detail page shows the log
@@ -163,7 +165,10 @@ object PluginCompat {
             if (p.categoryKey == "client" || p.categoryKey == "fun-dressup") add("改造 DSH 桌面/网页界面")
         }
         if (r.isNotEmpty()) return Verdict(Fit.DESKTOP, r.distinct())
-        if (m.dshHost) return Verdict(Fit.PENDING, listOf("待支持：DSH 宿主服务（试装后点「启动」可列出具体缺少的服务）"))
+        // [omegabot 1.0.8] Rule 8: a DSH code plugin is no longer blanket 「待支持」. Kit 4 stubs desktop-UI
+        // services (slots/layout/sidebar/tui/theme…) and serves webServer locally, so most load with their
+        // tools; only a missing core service (llm, sessions…) found at the first start makes it PENDING.
+        if (m.dshHost) return Verdict(Fit.PARTIAL, listOf("部分可用（安装后自动启动核实）：桌面界面服务以空实现提供，缺少的核心服务会在启动后列出"))
         if (!m.hasPackageJson && !m.hasRequirements) return Verdict(Fit.UNVERIFIED, listOf("仓库没有 package.json / requirements.txt"))
         return Verdict(Fit.PHONE, emptyList())
     }
@@ -454,6 +459,16 @@ object PluginInstaller {
             conversion = prev?.conversion,
         ))
         com.openminis.app.mibot.feed.Feed.pluginEvent(ctx, p.fullName, "installed")
+        // [omegabot 1.0.8] SKILL.md → Omega skills at install time; DSH code plugins start once right away
+        // so the list shows their real state (运行中 / 部分可用 / 待支持) and their tools reach the agent.
+        PluginStore.get(ctx, p.fullName)?.let { inst ->
+            val skills = runCatching { com.omegabot.core.OmegaPlugins.importSkills(ctx, inst, dest) }.getOrDefault(emptyList())
+            if (skills.isNotEmpty()) {
+                progress("已导入 ${skills.size} 个技能")
+                PluginStore.update(ctx, p.fullName) { it.copy(note = "已导入技能：${skills.joinToString()}") }
+            }
+            if (runCatching { DshHostManager.isDshPlugin(inst) }.getOrDefault(false)) DshHostManager.launchStart(ctx, p.fullName)
+        }
         null
     }
 

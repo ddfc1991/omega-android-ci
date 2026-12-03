@@ -181,6 +181,16 @@ fun PluginMarketScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
             .onFailure { error = "加载失败：${it.message ?: "网络错误"}" }
         loading = false
     }
+    // [omegabot 1.0.8] Auto load more: fetch the next page when the list is scrolled near its end
+    // (the button stays as a fallback). Also keeps a category tab from showing only a handful.
+    LaunchedEffect(listState) {
+        androidx.compose.runtime.snapshotFlow {
+            val li = listState.layoutInfo
+            ((li.visibleItemsInfo.lastOrNull()?.index ?: 0) >= li.totalItemsCount - 2) to items.size
+        }.collect { (nearEnd, _) ->
+            if (nearEnd && !loading && error == null && items.isNotEmpty() && items.size < total) load(page + 1)
+        }
+    }
     LaunchedEffect(sort, submitted, reload) {
         load(1)
         PluginMarketNav.pendingTab = null
@@ -199,7 +209,7 @@ fun PluginMarketScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
         (!oneClickOnly || p.oneClick) && (tab == PluginCategories.ALL || PluginCategories.of(p) == tab)
     }
     val fit = filtered.associate { it.fullName to PluginCompat.verdict(it, installed[it.fullName], manifests[it.fullName]).kind }
-    val phone = filtered.filter { fit[it.fullName] == PluginCompat.Fit.PHONE }
+    val phone = filtered.filter { fit[it.fullName] == PluginCompat.Fit.PHONE || fit[it.fullName] == PluginCompat.Fit.PARTIAL }
     val desktop = filtered.filter { fit[it.fullName]?.let(PluginCompat::notPhone) == true }
     val unverified = filtered.filter { fit[it.fullName] == PluginCompat.Fit.UNVERIFIED }
     // search, filter bar, status line, phone header, phone rows (or empty line) → desktop header.
@@ -240,7 +250,7 @@ fun PluginMarketScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                 onToggleOriginal = { showOriginal[p.fullName] = showOriginal[p.fullName] != true },
                 onOpen = { onOpen(p.fullName) }, onInstall = { install(p) },
                 onConvert = if (convertible && fit[p.fullName] != PluginCompat.Fit.UNSUPPORTED && fit[p.fullName] != PluginCompat.Fit.PENDING) ({ convert(p) }) else null,
-                fitTag = when (fit[p.fullName]) { PluginCompat.Fit.PENDING -> "待支持"; PluginCompat.Fit.UNSUPPORTED -> "不支持"; else -> null },
+                fitTag = when (fit[p.fullName]) { PluginCompat.Fit.PENDING -> "待支持"; PluginCompat.Fit.UNSUPPORTED -> "不支持"; PluginCompat.Fit.PARTIAL -> "部分可用"; else -> null },
                 mobile = p.fullName.lowercase() in mobileCatalog,
             )
             if (i < list.lastIndex) Hairline(start = TextInset)
@@ -268,7 +278,7 @@ fun PluginMarketScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                 }
             }
             if (filtered.isNotEmpty()) {
-                item(key = "h-phone") { SectionHeader("手机能用", phone.size, "在 Omega 沙箱或原生适配中可用") }
+                item(key = "h-phone") { SectionHeader("手机能用 / 部分可用", phone.size, "在 Omega 沙箱或原生适配中可用；部分可用 = 工具可用、桌面界面不显示") }
                 if (phone.isEmpty()) item(key = "e-phone") { EmptyLine("当前筛选下没有确认手机能用的插件") }
                 else item(key = "r-phone") { Column { Rows(phone, convertible = false) } }
                 item(key = "h-desktop") { SectionHeader("待支持 / 需电脑", desktop.size, "DSH 宿主尚缺服务、桌面专用或不支持") }
@@ -536,7 +546,7 @@ private fun MarketRow(
                 when {
                     busy != null -> ActionButton(if (busy.startsWith("转换")) "转换中" else "处理中", 2, null)
                     onConvert != null && inst?.conversion == null && !(inst != null && p.pushedAt > inst.pushedAt + 60_000) -> ActionButton("转换", 3, onConvert)
-                    inst == null -> ActionButton("试装", 0, onInstall)
+                    inst == null -> ActionButton("安装", 0, onInstall)
                     p.pushedAt > inst.pushedAt + 60_000 -> ActionButton("更新", 1, onInstall)
                     else -> ActionButton("已安装", 2, null)
                 }
@@ -673,6 +683,7 @@ fun PluginDetailScreen(fullName: String, onBack: () -> Unit) {
                     inst?.conversion?.state == ConvState.OK -> StatusChip("已转换 · 手机能用", ChipKind.OK)
                     inst?.conversion?.state == ConvState.PARTIAL -> StatusChip("已转换 · 部分可用", ChipKind.WARN)
                     phone -> StatusChip("手机能用", ChipKind.OK)
+                    v.kind == PluginCompat.Fit.PARTIAL -> StatusChip("部分可用", ChipKind.WARN)
                     v.kind == PluginCompat.Fit.UNVERIFIED && extraReasons.isEmpty() -> StatusChip("未核实", ChipKind.NEUTRAL)
                     v.kind == PluginCompat.Fit.UNSUPPORTED -> StatusChip("不支持", ChipKind.ERR)
                     v.kind == PluginCompat.Fit.PENDING -> StatusChip("待支持", ChipKind.WARN)
@@ -689,7 +700,7 @@ fun PluginDetailScreen(fullName: String, onBack: () -> Unit) {
                 }
                 when {
                     busy != null -> MibotButton(busy ?: "", onClick = {}, enabled = false, modifier = Modifier.weight(1f))
-                    inst == null -> MibotButton("试装", modifier = Modifier.weight(1f), onClick = { busy = "准备中"; scope.launch { action() } })
+                    inst == null -> MibotButton("安装", modifier = Modifier.weight(1f), onClick = { busy = "准备中"; scope.launch { action() } })
                     p.pushedAt > inst.pushedAt + 60_000 -> MibotButton("更新", modifier = Modifier.weight(1f), onClick = { busy = "准备中"; scope.launch { action() } })
                     else -> MibotButton("已安装", onClick = {}, enabled = false, modifier = Modifier.weight(1f))
                 }
@@ -723,6 +734,7 @@ fun PluginDetailScreen(fullName: String, onBack: () -> Unit) {
             MibotSectionHeader(when {
                 v.kind == PluginCompat.Fit.UNSUPPORTED -> "不支持的原因"
                 v.kind == PluginCompat.Fit.PENDING -> "待支持"
+                v.kind == PluginCompat.Fit.PARTIAL -> "部分可用"
                 v.kind == PluginCompat.Fit.UNVERIFIED && extraReasons.isEmpty() -> "为什么未核实"
                 else -> "为什么不算手机能用"
             })
@@ -899,7 +911,7 @@ private fun DshHostSection(p: MarketPlugin, inst: InstalledPlugin?, v: PluginCom
         }
         if (h != null && h.requested.isNotEmpty()) Text("申请的宿主服务：" + h.requested.joinToString(", "), fontSize = MibotType.Caption,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
-        if (h?.node != null) Text("Node ${h?.node} · 已提供：logger, locale, config, commands, tools", fontSize = MibotType.Caption,
+        if (h?.node != null) Text("Node ${h?.node} · 已提供：logger, locale, config, commands, tools, webServer" + (h?.degraded?.takeIf { it.isNotEmpty() }?.let { " · 空实现：" + it.joinToString() } ?: ""), fontSize = MibotType.Caption,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
         if (!blocked && inst != null) {
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -909,6 +921,16 @@ private fun DshHostSection(p: MarketPlugin, inst: InstalledPlugin?, v: PluginCom
                 MibotButton(if (preparing) "启动中…" else if (active) "重新启动" else if (h != null) "重新加载" else "启动",
                     enabled = !preparing, modifier = Modifier.weight(1f), onClick = { DshHostManager.launchStart(ctx, p.fullName, restart = active) })
             }
+        }
+        // [omegabot 1.0.8] kit 4 webServer: the plugin's own panel, served on 127.0.0.1 by the host.
+        if (inst != null && label == "运行中") {
+            MibotButton("打开插件面板", tonal = true, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), onClick = {
+                scope.launch {
+                    val u = DshHostManager.webUrl(p.fullName)
+                    if (u == null) android.widget.Toast.makeText(ctx, "这个插件没有网页面板", android.widget.Toast.LENGTH_SHORT).show()
+                    else runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                }
+            })
         }
         live?.commands?.takeIf { it.isNotEmpty() && label == "运行中" }?.let { cmds ->
             Text("命令", fontSize = MibotType.Secondary, fontWeight = MibotType.Semi, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 10.dp))
