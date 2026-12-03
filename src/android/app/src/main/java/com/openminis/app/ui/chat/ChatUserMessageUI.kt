@@ -388,7 +388,10 @@ internal fun UserMessageBubble(
                         // [omegabot 1.0.5] Omega: the bubble takes 外观 › 聊天颜色 (saturated), so its text is white.
                         val textColor = if (isQueued) secondaryTextColor else if (com.openminis.app.ui.theme.LocalMibotActive.current) Color.White else MaterialTheme.colorScheme.onSurface
                         val bubbleBg = if (isQueued) Color.Transparent else userBubbleColor
-                        val shape = RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card)
+                        // [omegabot 1.0.7] Bubble tail: the corner nearest the sender is tighter (6dp).
+                        val shape = if (com.openminis.app.ui.theme.LocalMibotActive.current && !isQueued)
+                            RoundedCornerShape(topStart = com.omegabot.ui.OmegaRadius.Card, topEnd = com.omegabot.ui.OmegaRadius.Card, bottomEnd = 6.dp, bottomStart = com.omegabot.ui.OmegaRadius.Card)
+                        else RoundedCornerShape(com.omegabot.ui.OmegaRadius.Card)
                         val dashedStroke = if (isQueued) {
                             Modifier.drawBehind {
                                 val stroke = androidx.compose.ui.graphics.drawscope.Stroke(

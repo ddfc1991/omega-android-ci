@@ -492,7 +492,7 @@ fun OmegaDrawer(
                                 item(key = "h-$bucket") { GroupLabel(bucket) }
                                 items(list, key = { "c" + it.id }) { se -> row(se) }
                             }
-                            if (chats.isEmpty() && q.isEmpty()) item { Text("还没有对话。说第一句话，会话会出现在这里。", style = OmegaType.Body, color = s.ink2, modifier = Modifier.padding(20.dp)) }
+                            if (chats.isEmpty() && q.isEmpty()) item { OmegaIllustratedEmpty(title = "还没有对话", body = "说第一句话，会话会出现在这里。", cta = "新对话", onCta = { onNewChat(); onClose() }, badge = OmegaIcons.newChat) } // [1.0.7]
                         }
                         if (q.isNotEmpty() && live.isEmpty()) item { Text("没有找到「$q」", style = OmegaType.Body, color = s.ink2, modifier = Modifier.padding(20.dp)) }
                         item(key = "archived-entry") {

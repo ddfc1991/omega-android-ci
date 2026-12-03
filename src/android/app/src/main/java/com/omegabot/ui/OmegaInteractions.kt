@@ -58,6 +58,7 @@ fun OmegaSwipeRow(
     start: List<OmegaSwipeAction>,
     end: List<OmegaSwipeAction>,
     modifier: Modifier = Modifier,
+    hint: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -70,6 +71,18 @@ fun OmegaSwipeRow(
     val reduce = LocalReduceMotion.current
     val springSpec = spring<Float>(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)
     fun close() = scope.launch { if (reduce) off.snapTo(0f) else off.animateTo(0f, springSpec) }
+    // [omegabot 1.0.7] Swipe affordance: the first home row nudges left once per install so the
+    // 归档 · 删除 actions peek out, then springs back. Skipped when animations are off.
+    val hintCtx = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(hint, reduce) {
+        if (!hint || reduce || maxLeft == 0f || !OmegaUxHints.shouldShow(hintCtx, OmegaUxHints.SWIPE_ROW)) return@LaunchedEffect
+        kotlinx.coroutines.delay(1100)
+        if (off.value != 0f) return@LaunchedEffect
+        OmegaUxHints.markShown(hintCtx, OmegaUxHints.SWIPE_ROW)
+        off.animateTo(-actW * 0.6f, androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        kotlinx.coroutines.delay(420)
+        off.animateTo(0f, springSpec)
+    }
 
     Box(modifier.fillMaxWidth()) {
         // Actions underneath.

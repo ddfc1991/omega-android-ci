@@ -316,8 +316,8 @@ internal val ToolCancelColor = com.omegabot.ui.OmegaTokens.warn // iOS .yellow
 // Memory tool accent — matches iOS `.pink` on SF Symbols.
 internal val ToolMemoryAccent = Color(0xFFFF2D55)
 // Sparkle gradient colors (iOS uses linear gradient)
-internal val SparkleColor1 = Color(0xFFB8B096) // rgb(0.72, 0.69, 0.59)
-internal val SparkleColor2 = Color(0xFF99998C) // rgb(0.6, 0.6, 0.55)
+internal val SparkleColor1 = Color(0xFFC9A8F5) // [1.0.7] Omega lilac (was Minis beige #B8B096)
+internal val SparkleColor2 = Color(0xFF9D9DA3) // [1.0.7] Omega ink2 (was #99998C)
 
 // T129: cap photo/video and file pickers at 50 items per launch. Above this
 // count Android's PickMultipleVisualMedia silently truncates anyway, but our
@@ -3801,7 +3801,7 @@ fun ChatScreen(
             // draft id - so the pill matched no task in a chat started fresh.
             ScheduledTaskPill(currentSessionId = { viewModel.currentSessionId })
         } },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SnackbarHost(snackbarHostState) { data -> if (omegaHooks != null) com.omegabot.ui.OmegaSnackbar(data) else androidx.compose.material3.Snackbar(data) } }, // [1.0.7] Omega snackbar
     ) { padding ->
         // [T-android-scroll-fab-content-inset] The chat pane's own width, used
         // below to inset the scroll buttons to the capped content column.
@@ -5501,7 +5501,8 @@ fun ChatScreen(
                     exit = fadeOut(tween(SessionEnteringDots.EXIT_MS)) +
                         scaleOut(tween(SessionEnteringDots.EXIT_MS), targetScale = 0.92f),
                 ) {
-                    SessionEnteringDots()
+                    // [omegabot 1.0.7] Omega: bubble skeleton instead of the bare "…".
+                    if (omegaHooks != null) com.omegabot.ui.OmegaChatSkeleton() else SessionEnteringDots()
                 }
 
                 // Floating tool status bar — shows only actual tool calls (not text/thinking/info).
@@ -5743,6 +5744,11 @@ fun ChatScreen(
 
                 // [omegabot 1.0.7] Scroll-to-bottom FAB scales/fades in and out instead of popping.
                 val fabBottomPadding = if (lastToolBlocks.isNotEmpty()) 80.dp else 8.dp
+                // [omegabot 1.0.7] New messages that arrived while scrolled away → count on the FAB.
+                var fabBaseline by remember { mutableStateOf(-1) }
+                LaunchedEffect(userScrolledAway) { fabBaseline = if (userScrolledAway) messages.size else -1 }
+                val fabNew = if (fabBaseline >= 0) (messages.size - fabBaseline).coerceAtLeast(0) else 0
+                val fabHaptic = androidx.compose.ui.platform.LocalHapticFeedback.current
                 androidx.compose.animation.AnimatedVisibility(
                     visible = userScrolledAway && contentOverflows.value && messages.isNotEmpty(),
                     enter = androidx.compose.animation.scaleIn(initialScale = 0.5f) + androidx.compose.animation.fadeIn(),
@@ -5750,7 +5756,7 @@ fun ChatScreen(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(end = 12.dp + fabEndInset, bottom = fabBottomPadding),
-                ) {
+                ) { Box {
                     androidx.compose.material3.FilledIconButton(
                         onClick = {
                             // [T-android-scroll-fab-down-stuck] Clear the
@@ -5766,6 +5772,7 @@ fun ChatScreen(
                             // stuck visible. The user tapped "go to bottom" — the
                             // intent is unambiguous, so reset directly.
                             userScrolledAway = false
+                            fabHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                             // [T-android-scrollbtn-turn-walk] Jumping to the
                             // bottom resets the up-button's turn-walk (iOS does
                             // the same in its forceScrollToBottom handler).
@@ -5790,11 +5797,19 @@ fun ChatScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.KeyboardArrowDown,
-                            contentDescription = "回到底部",
+                            contentDescription = if (fabNew > 0) "回到底部（$fabNew 条新消息）" else "回到底部",
                             modifier = Modifier.size(20.dp),
                         )
                     }
-                }
+                    if (fabNew > 0) Box(
+                        Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp).size(16.dp)
+                            .clip(CircleShape).background(com.omegabot.ui.LocalOmegaSkin.current.accent),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(if (fabNew > 9) "9+" else "$fabNew", color = com.omegabot.ui.LocalOmegaSkin.current.onAccent,
+                            fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                } }
 
                 // T51 / T185: the "Move to…" capsule was previously rendered
                 // here, on top of the message list. After the user actually

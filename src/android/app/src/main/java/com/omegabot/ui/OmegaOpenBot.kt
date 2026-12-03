@@ -503,8 +503,15 @@ fun OmegaAgentHome(
             if (chatsOpen) {
                 if (loading) items(4, key = { "sk$it" }) { OmegaSkeletonRow() }
                 if (!loading && chats.isEmpty()) item(key = "chats-empty") {
-                    Text(
-                        if (q.isEmpty()) "还没有对话。在下面说第一句话，或点上面的 $omegaName。" else "没有找到「$q」",
+                    // [omegabot 1.0.7] Illustrated empty state for a fresh home; plain line for a search miss.
+                    if (q.isEmpty()) OmegaIllustratedEmpty(
+                        title = "还没有对话",
+                        body = "在下面说第一句话，或点上面的 $omegaName。对话会出现在这里，左滑可归档或删除。",
+                        cta = "开始新对话",
+                        onCta = { OmegaHomeChat.newChat() },
+                        badge = OmegaIcons.newChat,
+                    ) else Text(
+                        "没有找到「$q」",
                         style = OmegaType.Body, color = s.ink2, modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp),
                     )
                 }
@@ -526,6 +533,7 @@ fun OmegaAgentHome(
                     }
                     Box(Modifier.animateItem().then(if (idx < 8) Modifier.staggerIn(idx, "row" + se.id) else Modifier)) {
                         OmegaSwipeRow(
+                            hint = idx == 0 && q.isEmpty(),
                             start = listOf(OmegaSwipeAction(if (pinnedRow) "取消置顶" else "置顶", OmegaIcons.pin, Color(0xFF1E7BF2)) { togglePin() }),
                             end = listOf(
                                 OmegaSwipeAction("归档", OmegaIcons.folder, Color(0xFF8A8F98)) { archive() },
@@ -738,7 +746,7 @@ fun OmegaReplyBubble(seg: Int?, content: @Composable () -> Unit) {
                             topLeftCornerRadius = androidx.compose.ui.geometry.CornerRadius(if (first) r else 0f),
                             topRightCornerRadius = androidx.compose.ui.geometry.CornerRadius(if (first) r else 0f),
                             bottomRightCornerRadius = androidx.compose.ui.geometry.CornerRadius(if (last) r else 0f),
-                            bottomLeftCornerRadius = androidx.compose.ui.geometry.CornerRadius(if (last) r else 0f),
+                            bottomLeftCornerRadius = androidx.compose.ui.geometry.CornerRadius(if (last) 6.dp.toPx() else 0f), // [1.0.7] tail
                         ),
                     )
                 }
