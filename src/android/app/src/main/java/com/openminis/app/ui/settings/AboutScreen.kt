@@ -37,7 +37,7 @@ import com.openminis.app.R
 import com.openminis.app.ui.components.openExternalUrl
 
 @Composable
-fun AboutScreen(onBack: () -> Unit) {
+fun AboutScreen(onBack: () -> Unit, onSelfCheck: (() -> Unit)? = null) {
     val context = LocalContext.current
     val tileBlue = Color(0xFF007AFF)
 
@@ -106,6 +106,20 @@ fun AboutScreen(onBack: () -> Unit) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 24.dp),
             )
+        }
+
+        // [omega 1.0.5] 一键自检: real checks of permissions, sandbox, DSH, models, voice and network.
+        if (onSelfCheck != null) {
+            SettingsSection(header = "诊断") {
+                SettingsRow(
+                    icon = com.omegabot.ui.icons.Lx.Troubleshoot,
+                    iconColor = Color(0xFF34C759),
+                    title = "一键自检",
+                    subtitle = "检查权限、沙箱、插件、模型、语音和网络，可导出报告",
+                    onClick = onSelfCheck,
+                    showDivider = false,
+                )
+            }
         }
 
         SettingsSection(header = stringResource(R.string.about_links)) {

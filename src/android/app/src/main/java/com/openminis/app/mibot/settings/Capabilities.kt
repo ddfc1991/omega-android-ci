@@ -80,7 +80,6 @@ object Capabilities {
         else rikka.shizuku.Shizuku.checkSelfPermission() == android.content.pm.PackageManager.PERMISSION_GRANTED
     }.getOrNull()
 
-    private fun root(): Boolean = listOf("/system/xbin/su", "/system/bin/su", "/sbin/su", "/debug_ramdisk/su", "/data/adb/magisk").any { runCatching { java.io.File(it).exists() }.getOrDefault(false) }
 
     fun list(ctx: Context): List<Cap> {
         val pkg = Uri.parse("package:" + ctx.packageName)
@@ -92,7 +91,6 @@ object Capabilities {
             Cap("overlay", "悬浮窗", Settings.canDrawOverlays(ctx), "后台任务进度气泡", Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg)),
             Cap("sms", "短信读取", null, "未申请 READ_SMS（应用商店政策）；改用通知使用权读取验证码", null),
             Cap("shizuku", "Shizuku / ADB", shizuku(), "虚拟屏与后台操控的高权限通道", null),
-            Cap("root", "Root", root(), "检测到 su 时仅显示，Omega 不主动使用 root", null),
             Cap("battery", "后台无限制（电池优化豁免）", batteryExempt(ctx), "邮箱保活与探针在省电模式下也照常运行", Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg)),
             Cap("alarm", "精确闹钟", if (Build.VERSION.SDK_INT >= 31) am?.canScheduleExactAlarms() else true, "定时任务准点触发",
                 if (Build.VERSION.SDK_INT >= 31) Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg) else app()),

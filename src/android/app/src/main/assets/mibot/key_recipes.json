@@ -491,13 +491,13 @@
    "authUrl": "https://openrouter.ai/auth",
    "exchangeUrl": "https://openrouter.ai/api/v1/auth/keys",
    "callbacks": [
-    "deeplink",
-    "loopback"
+    "loopback",
+    "deeplink"
    ],
    "deepLink": "mibot://openrouter-callback",
-   "keyLabel": "Mibot",
+   "keyLabel": "Omega",
    "keyRegex": "sk-or-v1-[0-9a-f]{40,}",
-   "hint": "OpenRouter 官方 OAuth PKCE：浏览器里点「授权」，Key 直接交给 Mibot。文档只写了 https / localhost 回调，App 深链不被接受时自动改用本机回调"
+   "hint": "OpenRouter 官方 OAuth PKCE：浏览器里点「授权」，Key 直接交给 Omega（本机 localhost 回调）"
   }
  }
 }

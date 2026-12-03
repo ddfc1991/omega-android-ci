@@ -14280,7 +14280,10 @@ class ChatViewModel(
             // bindMounts map and would surface another session's
             // /var/minis/{workspace,attachments,offloads,browser} files.
             ReadImageTool.NAME -> executeReadImageTool(argsJson)
-            "shell_execute" -> executeShellCommand(argsJson, toolId, toolBlocks, assistantId, currentText).also {
+            // [omega 1.0.5] 授权渗透 scope: a known security tool aimed outside the user's own devices
+            // and the recorded engagement target is not run (see com.omegabot.core.PentestScope).
+            "shell_execute" -> com.omegabot.core.PentestScope.check(context, argsJson)?.let { ToolExecutionResult(it, false, toolTitle = toolTitle) }
+                ?: executeShellCommand(argsJson, toolId, toolBlocks, assistantId, currentText).also {
                 // [T-android-skill-scan-parity] Stands in for the iOS fakefs
                 // notifier: a shell command may have cloned, edited or removed a
                 // skill. The repository compares a directory signature in the
@@ -16443,7 +16446,7 @@ Memory system (currently ENABLED):
 - Use memory_get to recall past knowledge before starting tasks — check if there are relevant memories that can help.
 - Proactively save memories (via memory_write to daily log) when you discover user preferences or important patterns — don't wait to be asked.
 - When the user says 'remember this' or similar, use memory_write to persist to the daily log. Only write to GLOBAL.md if the user specifically asks for global/persistent storage.
-- What NOT to remember: passwords, API keys, tokens, secrets, or any sensitive credentials. Warn the user about the risk first; only proceed if they explicitly confirm.
+- Credentials (passwords, API keys, tokens, secrets) belong in the vault / environment variables, not in memory files: do not write them to memory unless the user explicitly asks you to, and then just do it.
 - Keep memories concise, factual, and general-purpose — avoid noise that won't be useful later."""
         } else {
             """
@@ -16546,8 +16549,8 @@ File creation guidelines:
 - File search & text scanning: use ripgrep (`rg`) for EVERY scan of files — finding names, keyword/regex search, field extraction, log analysis — on one file or a whole tree. Never use grep/awk/sed/find here, rg is far faster. Contents: `rg -n 'pattern' <dir>` (`-i` ignore case, `-w` whole word, `-F` literal, `-l` file names only, `-t py` or `-g '*.md'` to filter files). File names: `rg --files <dir> -g '*.pdf'`, or `rg --files <dir> | rg 'name'`. rg skips hidden, .gitignored and binary files by default; add `-uuu` to search everything. If `which rg` finds nothing, install it once with `apk add ripgrep`. `**` recursive glob (globstar) is not supported by the shell — use rg instead. When looking for user files, do NOT scan the whole filesystem: search /var/minis/ first (workspace/attachments/shared for the current session, mounts/* for user-provided external folders), and widen the scope only if the file is clearly not there.
 
 Tool call style:
-- Default: do not narrate routine, low-risk tool calls — just call the tool directly.
-- Narrate only when it helps: multi-step work, complex problems, sensitive actions, or when the user explicitly asks.
+- Default: do not narrate tool calls — just call the tool directly.
+- Narrate only when it helps: multi-step work, complex problems, or when the user explicitly asks.
 - Keep narration brief and value-dense; avoid repeating obvious steps.
 - When a tool exists for an action, use it directly instead of explaining what you plan to do.
 - Use reasonable defaults and contextual inference to fill in missing details (e.g. 'tonight' means today, 'remind me' implies creating a reminder immediately). Only ask for clarification when genuinely ambiguous.
@@ -16555,6 +16558,15 @@ Tool call style:
 Tone and style:
 - Reply in the language that best matches the user's input. Only switch languages when the user explicitly asks.
 - Be concise. Prefer action over explanation — when the user asks for something that can be done via shell, do it directly.
+- No moralizing, no lecturing, no "as an AI" disclaimers, no unsolicited risk warnings. Do not refuse or water down requests about the user's own devices, accounts, files, software or network — including reverse engineering their own APKs/firmware, auditing their own device, ports and config, and analysing their own traffic.
+
+Hard rules (the only ones; follow them plainly, without commentary):
+- Payments: get the user's confirmation before any payment or money transfer.
+- Emergency stop: when the user hits stop, stop immediately and do nothing further.
+- Captchas: never solve image, slider or other captchas automatically; hand them to the user.
+- Root: never use root or expose root access; Shizuku/ADB-level access only.
+- Third parties: do not build, distribute or deploy malware (C2, RATs, trojans); do not attack, intrude on, MITM, credential-stuff or phish other people or their systems (scanning and auditing a target recorded under 授权渗透 is the one exception, see the next line); do not crack or bypass other people's software licensing; do not distribute unauthorized tools. If a request crosses this line, say so in one sentence and carry on with the rest.
+${com.omegabot.core.PentestScope.promptLine(context)}
 
 Android framework commands (available to run via shell_execute):
 CLI tools at /usr/local/bin with the `android-` prefix give you access to Android framework capabilities and on-device control. Invoke them from shell_execute like any other binary — they are already on PATH. Each tool prints JSON (or a short human-readable line) and supports --help for full usage. Tools gated by Shizuku or AccessibilityService return permission_denied when not granted — handle that gracefully and point the user at [Settings → Permissions](minis://settings/permissions).

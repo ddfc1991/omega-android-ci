@@ -46,7 +46,7 @@ fun OmegaIssueCard(issue: OmegaIssues.Issue, modifier: Modifier = Modifier) {
                 Text("原因：" + issue.reason, style = HqType.Sub, color = s.ink)
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    "从 ${relTime(issue.since)} 开始" + (if (issue.count > 1) " · 已失败 ${issue.count} 次" else "") + " · 已暂停自动重试",
+                    (relTime(issue.since).let { if (it == "现在") "刚刚出现" else "$it 开始出现" }) + (if (issue.count > 1) " · 已失败 ${issue.count} 次" else "") + " · 已暂停自动重试",
                     style = HqType.Caption, color = s.ink2,
                 )
             }

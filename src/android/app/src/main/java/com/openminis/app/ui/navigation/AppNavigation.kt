@@ -663,6 +663,8 @@ fun AppNavigation(
         composable(com.omegabot.ui.OmegaRoutes.BAR_STYLE) { com.omegabot.ui.OmegaBarStyleScreen(onBack = { navController.safePopBackStack() }) }
         composable(com.omegabot.ui.OmegaRoutes.USAGE) { com.omegabot.ui.OmegaUsageScreen(navController, onBack = { navController.safePopBackStack() }) }
         composable(com.omegabot.ui.OmegaRoutes.MEMORY_TOPICS) { com.omegabot.ui.OmegaMemoryTopicsScreen(navController, onBack = { navController.safePopBackStack() }) }
+        composable(com.omegabot.ui.OmegaRoutes.PENTEST) { com.omegabot.ui.OmegaPentestScreen(onBack = { navController.safePopBackStack() }) }
+        composable(com.omegabot.ui.OmegaRoutes.SELFCHECK) { com.omegabot.ui.OmegaSelfCheckScreen(navController, onBack = { navController.safePopBackStack() }) }
         composable(com.omegabot.ui.OmegaRoutes.LICENSES) { com.omegabot.ui.OmegaLicensesScreen(onBack = { navController.safePopBackStack() }) }
         composable(com.omegabot.ui.OmegaRoutes.DISPLAYS) { com.omegabot.ui.OmegaDisplaysTab(navController, onBack = { navController.safePopBackStack() }) }
         composable(com.omegabot.ui.OmegaRoutes.APP_PICKER) { com.omegabot.ui.OmegaDisplaysTab(navController, onBack = { navController.safePopBackStack() }, openPicker = true) }
@@ -1645,7 +1647,7 @@ fun AppNavigation(
         }
 
         composable(Routes.ABOUT) {
-            AboutScreen(onBack = { navController.safePopBackStack() })
+            AboutScreen(onBack = { navController.safePopBackStack() }, onSelfCheck = { navController.safeNavigate(com.omegabot.ui.OmegaRoutes.SELFCHECK) })
         }
 
         composable(Routes.LOGS) {

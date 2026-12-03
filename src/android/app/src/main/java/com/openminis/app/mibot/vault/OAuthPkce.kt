@@ -68,7 +68,11 @@ object OAuthPkce {
         val deepLink = j.optString("deepLink").ifBlank { DEEP_LINK }
         val label = j.optString("keyLabel").ifBlank { "Omega" }
         val kinds = j.optJSONArray("callbacks")?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it in Pkce.CALLBACK_KINDS } }
-            ?.takeIf { it.isNotEmpty() } ?: listOf("deeplink", "loopback")
+            ?.takeIf { it.isNotEmpty() }
+            // [omega 1.0.5] Loopback first: OpenRouter documents only https:// and http://localhost
+            // callbacks. With the app scheme first, the auth page rejected mibot://… and the user was left on
+            // an error page in the browser; the loopback retry only started once they found their way back.
+            ?.sortedBy { if (it == "loopback") 0 else 1 } ?: listOf("loopback", "deeplink")
         cancelled = false
         while (callbacks.tryReceive().isSuccess) { /* drop stale */ }
         activeDeepLink = deepLink

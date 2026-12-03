@@ -209,6 +209,34 @@ fun VaultListScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onNew: () -> U
         it.id !in connectedIds && it.id !in ignored && hit(it.name, it.sub) && (it.cat != "ai" || it.freeModels || q.isNotEmpty())
     }
     val freeOnes = services.filter { it.freeModels && it.id !in connectedIds }
+    // [omega 1.0.5] The connect queue's state shown on the 账号 list itself: before this the + only
+    // opened 自动发现并连接 and a failure was visible nowhere on this page.
+    val connectTasks by VaultConnect.tasks.collectAsState()
+    @Composable
+    fun connectTrailing(s: VaultService) {
+        val tk = connectTasks.firstOrNull { it.service.id == s.id }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            when (tk?.phase) {
+                VaultConnect.Phase.CONNECTING, VaultConnect.Phase.WAITING, VaultConnect.Phase.NEEDS_YOU ->
+                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 1.6.dp, color = MibotTokens.accent())
+                VaultConnect.Phase.FAILED, VaultConnect.Phase.UNVERIFIED ->
+                    Text("重试", fontSize = MibotType.Secondary, fontWeight = MibotType.Semi, color = MibotTokens.accent(),
+                        modifier = Modifier.clickable { VaultConnect.retry(ctx, s.id); onDiscover() }.padding(6.dp))
+                else -> {}
+            }
+            PlusButton({ VaultConnect.requestSheet(s.id); onDiscover() }, t("连接 ${s.name}", "Connect ${s.name}"))
+        }
+    }
+    fun connectSubtitle(s: VaultService, fallback: String): Pair<String, Boolean> {
+        val tk = connectTasks.firstOrNull { it.service.id == s.id } ?: return fallback to false
+        return when (tk.phase) {
+            VaultConnect.Phase.FAILED -> "连接失败：" + tk.detail.ifBlank { "未知原因" } to true
+            VaultConnect.Phase.UNVERIFIED -> "未通过验证：" + tk.detail.ifBlank { "Key 无法确认可用" } to true
+            VaultConnect.Phase.CONNECTING, VaultConnect.Phase.WAITING -> "连接中… " + tk.detail to false
+            VaultConnect.Phase.NEEDS_YOU -> "需要你：" + tk.detail to false
+            else -> fallback to false
+        }
+    }
 
     MibotScaffold(
         title = t("账号", "Accounts"),
@@ -325,9 +353,9 @@ fun VaultListScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onNew: () -> U
                 AnimatedVisibility(freeOpen) {
                     Column {
                         freeOnes.forEachIndexed { i, s ->
-                            ServiceRow(s.logo, s.color, s.name, s.free.orEmpty(), trailing = {
-                                PlusButton({ VaultConnect.requestSheet(s.id); onDiscover() }, t("连接 ${s.name}", "Connect ${s.name}"))
-                            }, chevron = false, onClick = null, showDivider = i < freeOnes.lastIndex)
+                            val (sub, warn) = connectSubtitle(s, s.free.orEmpty())
+                            ServiceRow(s.logo, s.color, s.name, sub, subtitleWarn = warn, trailing = { connectTrailing(s) },
+                                chevron = false, onClick = null, showDivider = i < freeOnes.lastIndex)
                         }
                     }
                 }
@@ -341,9 +369,9 @@ fun VaultListScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onNew: () -> U
             MibotSectionHeader(t(label.first, label.second))
             MibotCard {
                 list.forEachIndexed { i, s ->
-                    ServiceRow(s.logo, s.color, s.name, s.sub, trailing = {
-                        PlusButton({ VaultConnect.requestSheet(s.id); onDiscover() }, t("连接 ${s.name}", "Connect ${s.name}"))
-                    }, chevron = false, onClick = null, showDivider = i < list.lastIndex)
+                    val (sub, warn) = connectSubtitle(s, s.sub)
+                    ServiceRow(s.logo, s.color, s.name, sub, subtitleWarn = warn, trailing = { connectTrailing(s) },
+                        chevron = false, onClick = null, showDivider = i < list.lastIndex)
                 }
             }
         }

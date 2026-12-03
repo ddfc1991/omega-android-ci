@@ -20,6 +20,7 @@ import readline from 'node:readline'
 import { spawn } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import { createRequire } from 'node:module'
+import { randomUUID } from 'node:crypto'
 
 const ROOT = process.env.OMEGA_DSH_ROOT || path.dirname(new URL(import.meta.url).pathname)
 const PROFILE = process.env.OMEGA_DSH_PROFILE || 'omega'
@@ -99,7 +100,7 @@ function missingPeers(pkg) {
 }
 
 // ---- install-layout repairs -------------------------------------------------------------------
-// Two upstream defects seen in the DSH mobile catalog that stop a plugin from importing at all.
+// Three upstream defects seen in the DSH mobile catalog that stop a plugin from importing at all.
 // Both are fixed in the installed copy only (write-to-temp + rename, so pnpm's hard-linked
 // content store is never modified), reported in `notes`, and re-applied before every boot because
 // a later `pnpm add` may relink the package.
@@ -116,6 +117,26 @@ const MOVED_HELPERS = {
   // @deepseek-ai/dsh-llm 0.1.0-rc.6 lib/index.js (assertNever)
   assertNever: 'function assertNever(value, context) { const rendered = JSON.stringify(value) ?? String(value); throw new Error(`unreachable variant${context ? ` in ${context}` : ""}: ${rendered}`) }',
 }
+//  3. DSH 0.2.2-rc.5's HostConnectionService registers an rpc.handle() channel with
+//     owner.webServer.register(), where owner is the `ctx` the service sees. A plugin reaching the
+//     service through `connection.rpc.handle(...)` hands it a Cordis shadow context whose service
+//     lookups resolve in dsh-client-connection's own fiber, which injects only `credentials`, so
+//     Cordis throws `cannot get property "webServer" without inject` (no 0.2.2-rc.5 built-in calls
+//     rpc.handle, so nothing upstream exercises it). Repair, only when the bundled connection
+//     service has exactly that shape: the plugin declares webServer in its entry's top-level
+//     `inject`, and its rpc.handle(channel, handler) call registers through the service's own
+//     register(owner, channel, handler) with the plugin's apply() context as owner, which is what
+//     rpc.handle does minus the shadow. Same route, same admission checks, same lifetime.
+const CONNECTION_LIB = path.join(ROOT, 'node_modules/@deepseek-ai/dsh-client-connection/lib/index.js')
+let connectionShape
+function connectionNeedsOwner() {
+  if (connectionShape === undefined) {
+    let src = ''; try { src = fs.readFileSync(CONNECTION_LIB, 'utf8') } catch {}
+    connectionShape = /handle:\s*\(channel,\s*handler\)\s*=>\s*this\.register\(owner,\s*channel,\s*handler\)/.test(src) && /owner\.webServer\.register\(route\)/.test(src)
+  }
+  return connectionShape
+}
+const OMEGA_RPC_HANDLE = 'function __omegaRpcHandle(owner, connection, channel, handler, ...rest) { return typeof connection?.register === "function" ? connection.register(owner, channel, handler) : connection.rpc.handle(channel, handler, ...rest) }'
 const writeReplacing = (file, text) => { const tmp = file + '.omega-tmp'; fs.writeFileSync(tmp, text); fs.renameSync(tmp, file) }
 const runtimeExports = new Map()
 async function exportsOf(spec) {
@@ -165,6 +186,22 @@ async function repairPackage(pkg) {
     if (changed) {
       writeReplacing(file, src)
       notes.push(`兼容补丁：${rel} 从旧版 DSH 导入的 ${rewritten.join('、')} 在 DSH ${dshVersion()} 中已移到别的包，已在插件内补上同名函数（行为与旧版相同）`)
+    }
+    // 3. connection.rpc.handle() under DSH 0.2.2-rc.5
+    if (connectionNeedsOwner() && /\b[A-Za-z_$][\w$]*\.rpc\.handle\(/.test(src) && !src.includes('__omegaRpcHandle')) {
+      const im = src.match(/^((?:export\s+)?const\s+inject\s*=\s*\[)([^\]]*)\]/m)
+      const am = src.match(/\bfunction\s+apply\s*\(\s*([A-Za-z_$][\w$]*)/)
+      const listed = im ? [...im[2].matchAll(/["']([^"']+)["']/g)].map((x) => x[1]) : []
+      // host entries only: a top-level inject that names the connection service
+      if (im && am && listed.includes('connection')) {
+        if (!listed.includes('webServer')) {
+          const body = im[2].trim().replace(/,\s*$/, '')
+          src = src.replace(im[0], `${im[1]}${body ? body + ', ' : ''}"webServer"]`)
+        }
+        src = src.replace(/\b([A-Za-z_$][\w$]*)\.rpc\.handle\(/g, `__omegaRpcHandle(${am[1]}, $1, `) + '\n' + OMEGA_RPC_HANDLE + '\n'
+        writeReplacing(file, src)
+        notes.push(`兼容补丁：在 DSH ${dshVersion()} 中注册 RPC 通道需要 webServer 服务，已为 ${rel} 补充 inject 声明，并让 RPC 通道以插件自身的上下文注册`)
+      }
     }
   }
   return notes
@@ -283,6 +320,25 @@ function applyConsent(needs) {
   fs.writeFileSync(ws, t)
 }
 
+/** Why registry package [target] cannot be a DSH plugin (null when it may be one, or when unknown). */
+async function notAPlugin(target, registry) {
+  const meta = await npmView([target, 'name', 'version', 'stub', 'dsh', 'description'], registry)
+  if (!meta || typeof meta !== 'object' || Array.isArray(meta)) return null
+  if (meta.dsh && !meta.stub) return null
+  const name = meta.name ?? target.replace(/(?<=.)@[^@/]+$/, '')
+  let gone = []
+  const times = await npmView([name, 'time'], registry)
+  const versions = await npmView([name, 'versions'], registry)
+  if (times && typeof times === 'object') {
+    const have = new Set(Array.isArray(versions) ? versions : versions ? [versions] : [])
+    gone = Object.keys(times).filter((k) => k !== 'created' && k !== 'modified' && !have.has(k))
+  }
+  const what = meta.stub ? '作者的占位版本（"stub": true，只有 README 和 package.json，没有插件代码）' : '不是 DSH 插件（package.json 没有 dsh 清单）'
+  return `npm 上的 ${name}@${meta.version} 是${what}，装上也没有任何工具可加载` +
+    (gone.length ? `；作者曾发布的 ${gone.join('、')} 已从 npm 撤回` : '') +
+    (meta.description ? `。包说明：${String(meta.description).slice(0, 120)}` : '') + '。需要作者发布正式版本后才能安装'
+}
+
 async function opAdd() {
   const spec = argv[1]
   if (!spec) return result({ op: 'add', ok: false, error: '缺少安装来源' })
@@ -297,7 +353,19 @@ async function opAdd() {
   const npmName = flag('--npm-name')
   if (typeof npmName === 'string' && /^(github:|git\+|https?:\/\/github)/.test(spec)) {
     const v = await npmView([npmName, 'version'], registry)
-    if (typeof v === 'string') { target = `${npmName}@${v}`; notes.push(`使用 npm 已发布的 ${target}`) }
+    // 0.0.0-* is a staged-publishing placeholder (dsh-purge@0.0.0-stage: no code, a tarball pnpm
+    // cannot read) — keep the GitHub source then.
+    if (typeof v === 'string' && !/^0\.0\.0-/.test(v)) { target = `${npmName}@${v}`; notes.push(`使用 npm 已发布的 ${target}`) }
+    else if (typeof v === 'string') notes.push(`npm 上的 ${npmName}@${v} 只是占位版本，改从 GitHub 源码安装`)
+  }
+  const swapped = target !== spec
+  // A registry package that is not a DSH plugin at all (no `dsh` manifest), e.g. an author's
+  // staged-publishing placeholder (dsh-purge@0.0.0-stage: `"stub": true`, only README +
+  // package.json, and a tarball whose directory entry has an empty size field that pnpm rejects
+  // with ERR_PNPM_TARBALL_SIBLING_FETCH_FAILED). Say so plainly instead of pnpm's tar error.
+  if (!/^(github:|git\+|https?:|file:|link:|\.|\/)/.test(target)) {
+    const why = await notAPlugin(target, registry)
+    if (why) return result({ op: 'add', ok: false, pkg: null, consent: [], applied, notes, error: why, notPlugin: true })
   }
   for (let attempt = 0; attempt < 6; attempt++) {
     // A refused attempt (ignored builds, exotic sub-deps) can leave the package in the profile's
@@ -306,6 +374,12 @@ async function opAdd() {
     if (attempt > 0) forgetDeps(before)
     r = await run(['plugin', '--profile', PROFILE, 'add', target, `--registry=${registry}`])
     if (r.code === 0) break
+    // The npm publication of a GitHub source would not install: fall back to the GitHub source itself.
+    if (swapped && target !== spec && !/installation rejected: Plugin/.test(r.out) && !consentNeeds(r.out).length) {
+      const why = r.out.trim().split('\n').filter((l) => /ERR_|error|×|╰/.test(l)).slice(-2).join(' ').slice(0, 200)
+      notes.push(`npm 上的 ${target} 装不上（${why || '见日志'}），改从 GitHub 源码安装`)
+      target = spec; continue
+    }
     // Version rejection on a registry package: install the newest version this runtime supports.
     const rej = /installation rejected: Plugin (\S+)@(\S+) is incompatible/.exec(r.out)
     if (rej && !notes.some((n) => n.startsWith('兼容版本'))) {
@@ -351,6 +425,43 @@ async function opRemove() {
   result({ op: 'remove', ok: r.code === 0, pkg, error: r.code === 0 ? null : r.out.trim().split('\n').slice(-3).join(' ').slice(0, 400) })
 }
 
+// ---- user agent presets ------------------------------------------------------------------------
+// Plugins built for DSH 0.1 (dsh-ai-novel-writer) install an agent preset as a directory under
+// $DSH_HOME/.agent-presets/<id>/ (preset.yml + agent.cordis.yml), which 0.1's dsh-agent-presets
+// loaded. DSH 0.2.2-rc.5 has no such loader: presets are `@deepseek-ai/dsh-agent-preset` rows in
+// the Cordis composition. Before every boot each installed directory becomes one such row in an
+// overlay patch Omega owns (the profile's own files are not edited). Only these 0.1 → 0.2 config
+// renames are applied: dsh-persona `text` → `prefix`. Ids that collide with a preset the bundles
+// already ship, and files that do not parse, are skipped with a note.
+const SHIPPED_PRESETS = new Set(['standard', 'ptc', 'minimal', 'cordis'])
+async function userPresetPatch() {
+  const root = path.join(process.env.DSH_HOME || path.join(HOME, '.dsh'), '.agent-presets')
+  const out = path.join(PROFILE_DIR, 'omega-user-presets.patch.yml')
+  let ids = []; try { ids = fs.readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name) } catch {}
+  let YAML = null
+  try { YAML = await import(pathToFileURL(requireRoot.resolve('yaml')).href) } catch {}
+  const rows = [], notes = []
+  for (const id of ids.sort()) {
+    if (SHIPPED_PRESETS.has(id) || !/^[a-z0-9][a-z0-9._-]*$/i.test(id)) { notes.push(`跳过预设目录 ${id}`); continue }
+    try {
+      const meta = YAML.parse(fs.readFileSync(path.join(root, id, 'preset.yml'), 'utf8')) ?? {}
+      const plugins = YAML.parse(fs.readFileSync(path.join(root, id, 'agent.cordis.yml'), 'utf8'))
+      if (!Array.isArray(plugins)) throw new Error('agent.cordis.yml 不是条目列表')
+      for (const row of plugins) {
+        if (row?.name === '@deepseek-ai/dsh-persona' && row.config && typeof row.config.text === 'string' && row.config.prefix === undefined) {
+          const { text, ...rest } = row.config; row.config = { ...rest, prefix: text }
+        }
+      }
+      rows.push({ id: `omega-user-preset-${id}`, name: '@deepseek-ai/dsh-agent-preset', config: { id, ...(meta.name ? { name: String(meta.name) } : {}), ...(meta.description ? { description: String(meta.description) } : {}), order: 50, plugins } })
+    } catch (e) { notes.push(`用户预设 ${id} 无法读取：${String(e?.message || e).slice(0, 200)}`) }
+  }
+  for (const n of notes) process.stderr.write('[omega] ' + n + '\n')
+  if (!rows.length) { try { fs.rmSync(out, { force: true }) } catch {} ; return [] }
+  // JSON is valid YAML; the loader reads this file like any --patch overlay.
+  writeReplacing(out, '# Omega: DSH 0.1 user presets bridged into DSH 0.2 preset rows (regenerated on every boot).\n' + JSON.stringify([{ insert: rows }], null, 2) + '\n')
+  return [out]
+}
+
 // ---- boot + status --------------------------------------------------------------------------
 async function boot(port) {
   const perr = await ensureProfile(); if (perr) throw new Error(perr)
@@ -359,7 +470,9 @@ async function boot(port) {
   const { runProfile } = await import(pathToFileURL(path.join(DSH_PKG, 'lib/profile-boot.js')).href)
   let env
   try { env = (await import(pathToFileURL(path.join(ROOT, 'node_modules/@deepseek-ai/dsh-app-boot/lib/index.js')).href)).loadLayeredEnv('dsh') } catch {}
-  const { ctx } = await runProfile({ environment: env, profile: PROFILE, patchFiles: [], args: ['--no-open', '--host', '127.0.0.1', '--port', String(port)] })
+  let patchFiles = []
+  try { patchFiles = await userPresetPatch() } catch (e) { process.stderr.write(`[omega] user presets: ${e?.message || e}\n`) }
+  const { ctx } = await runProfile({ environment: env, profile: PROFILE, patchFiles, args: ['--no-open', '--host', '127.0.0.1', '--port', String(port)] })
   return ctx
 }
 
@@ -429,22 +542,83 @@ function pluginTools(ctx) {
     parameters: d.parameters ?? d.inputSchema ?? null,
   }))
 }
+/** Tool output as text. DSH 0.2 renders with render(args, value) and returns content parts;
+ *  older DSH rendered render(value) to a string or { text }. */
+function renderToolText(def, args, v) {
+  const flat = (r) => Array.isArray(r) ? r.filter((x) => x && x.type === 'text').map((x) => x.text).join('\n')
+    : typeof r === 'string' ? r : r?.text ?? null
+  try { const t = flat(def.output?.render?.(args, v)); if (t != null && t !== 'undefined') return t } catch {}
+  try { const t = flat(def.output?.render?.(v)); if (t != null) return t } catch {}
+  return typeof v === 'string' ? v : JSON.stringify(v)
+}
+const toolResultText = (result) => (result?.content ?? []).map((c) => c?.type === 'text' ? c.text : JSON.stringify(c)).join('\n')
+
+/** A tool that exists only inside an agent preset (dsh-ai-novel-writer mounts novel_read /
+ *  novel_apply_change in its dedicated preset and keeps them out of the host catalog) runs in a
+ *  short-lived DSH session created under that preset with the given working directory, through
+ *  DSH's own tool pipeline, so the preset's policy and approval gates apply exactly as in a chat. */
+async function execPresetTool(ctx, p) {
+  const presets = ctx.get('agentPresets')
+  if (!presets) return { ok: false, output: '当前 DSH 未加载智能体预设服务，无法在预设中运行工具' }
+  if (!p.cwd || !path.isAbsolute(String(p.cwd))) return { ok: false, output: '在预设中运行工具需要绝对路径的工作目录（cwd）' }
+  const cwd = String(p.cwd)
+  fs.mkdirSync(cwd, { recursive: true })
+  let workspace = null
+  try { workspace = await ctx.get('workspaceRegistry')?.create(cwd) } catch {}
+  let resolved
+  try { resolved = (await presets.resolve(String(p.preset))).id } catch (e) { return { ok: false, output: `找不到智能体预设 ${p.preset}：` + String(e?.message || e).slice(0, 400) } }
+  const ac = new AbortController()
+  const timeoutMs = Math.min(Number(p.timeoutMs) || 60000, 600000)
+  const t = setTimeout(() => ac.abort(), timeoutMs)
+  let handle
+  try {
+    let selection = {}
+    try { selection = { ...(ctx.get('agentDefaultModel')?.currentSelection() ?? {}) } } catch {}
+    handle = await ctx.agents.create({
+      sessionId: `session-omega-${randomUUID()}`,
+      agentOptions: selection,
+      meta: { cwd, agentPreset: resolved },
+      setup: async (agentCtx) => { await presets.mount(agentCtx, resolved) },
+    })
+    const agent = handle.agent ?? handle
+    const callId = p.callId ?? `omega-${Date.now()}`
+    const batch = await ctx.tools.execute({ calls: [{ id: callId, name: p.name, arguments: JSON.stringify(p.args ?? {}) }], agent, signal: ac.signal })
+    const r = batch.results.find((x) => x.callId === callId)?.result
+    const text = String(toolResultText(r) ?? '')
+    return { ok: !!r && !r.isError, preset: resolved, cwd, workspaceId: workspace?.id ?? null, output: text.slice(0, 65536), truncated: text.length > 65536 }
+  } catch (e) {
+    return { ok: false, timeout: ac.signal.aborted, output: (ac.signal.aborted ? '超时：' : '') + String(e?.message || e).slice(0, 2000) }
+  } finally {
+    clearTimeout(t)
+    try { await Promise.race([handle?.dispose?.(), new Promise((r) => setTimeout(r, 3000))]) } catch {}
+  }
+}
+
 async function execTool(ctx, p) {
+  if (p.preset) return execPresetTool(ctx, p)
   const def = (() => { try { return ctx.tools?.get?.(p.name) } catch { return undefined } })()
   if (!def || !toolOwners.has(p.name)) return { ok: false, output: `DSH 中没有插件工具 ${p.name}` }
   const ac = new AbortController()
   const timeoutMs = Math.min(Number(p.timeoutMs) || 60000, 600000)
   const t = setTimeout(() => ac.abort(), timeoutMs)
-  const run = { name: p.name, args: p.args ?? {}, callId: p.callId ?? `omega-${Date.now()}`, signal: ac.signal, deferContext() {}, concludeTurn() {} }
+  const run = { name: p.name, args: p.args ?? {}, arguments: p.args ?? {}, callId: p.callId ?? `omega-${Date.now()}`, signal: ac.signal, deferContext() {}, concludeTurn() {} }
   try {
     const v = await def.execute(p.args ?? {}, run)
-    let text
-    try { const r = def.output?.render?.(v); text = typeof r === 'string' ? r : (r?.text ?? JSON.stringify(r ?? v)) } catch { text = typeof v === 'string' ? v : JSON.stringify(v) }
-    text = String(text ?? '')
+    const text = String(renderToolText(def, p.args ?? {}, v) ?? '')
     return { ok: true, output: text.slice(0, 65536), truncated: text.length > 65536 }
   } catch (e) {
     return { ok: false, timeout: ac.signal.aborted, output: (ac.signal.aborted ? '超时：' : '') + String(e?.message || e).slice(0, 2000) }
   } finally { clearTimeout(t) }
+}
+
+/** Register (or reuse) a DSH workspace for a directory; plugins address workspaces by id. */
+async function ensureWorkspace(ctx, p) {
+  try {
+    if (!p.path || !path.isAbsolute(String(p.path))) return { ok: false, error: '需要绝对路径' }
+    fs.mkdirSync(String(p.path), { recursive: true })
+    const w = await ctx.get('workspaceRegistry').create(String(p.path), p.title)
+    return { ok: true, id: w.id, path: w.path }
+  } catch (e) { return { ok: false, error: String(e?.message || e).slice(0, 600) } }
 }
 
 async function opProbe() {
@@ -480,6 +654,7 @@ async function opServe() {
     if (m.method === 'status') { await ready; if (ctx) last = { phase: 'loaded', ...(await status(ctx)) }; return reply(last) }
     if (m.method === 'tools.list') { await ready; return reply(ctx ? pluginTools(ctx) : []) }
     if (m.method === 'tools.execute') { await ready; return reply(ctx ? await execTool(ctx, m.params ?? {}) : { ok: false, output: last?.error ?? 'DSH 未启动' }) }
+    if (m.method === 'workspace.ensure') { await ready; return reply(ctx ? await ensureWorkspace(ctx, m.params ?? {}) : { ok: false, error: last?.error ?? 'DSH 未启动' }) }
     if (m.method === 'shutdown') { reply(true); try { await Promise.race([ctx?.registry?.dispose?.(), new Promise((r) => setTimeout(r, 3000))]) } catch {} ; setTimeout(() => process.exit(0), 50); return }
     out({ jsonrpc: '2.0', id: m.id, error: { code: -32601, message: 'unknown method ' + m.method } })
   }).on('close', () => setTimeout(() => process.exit(0), 100))

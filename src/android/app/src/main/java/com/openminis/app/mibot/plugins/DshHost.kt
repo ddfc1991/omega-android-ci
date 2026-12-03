@@ -465,7 +465,7 @@ object DshHostManager {
     @Volatile var runtimeError: String? = null
         private set
 
-    private fun runtimeReady(ctx: Context): Boolean = runCatching {
+    internal fun runtimeReady(ctx: Context): Boolean = runCatching {
         File(RootfsManager.getInstance(ctx).rootfsDir, "${RT_IN.removePrefix("/")}/node_modules/@deepseek-ai/dsh/package.json").isFile
     }.getOrDefault(false)
 

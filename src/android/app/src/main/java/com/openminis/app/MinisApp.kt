@@ -317,6 +317,8 @@ class MinisApp : Application(), ImageLoaderFactory, WebOwner, MikaHost, com.mibo
         // [omega-voice] on-device voice (sherpa-onnx); models download on first use.
         runCatching { com.omegabot.voice.integration.OmegaVoiceBindings.install(this) }
         runCatching { com.omegabot.core.OmegaEdgeSidebar.apply(this) }
+        runCatching { com.omegabot.core.PentestScope.load(this) }
+        runCatching { com.omegabot.core.OmegaA11yButton.autoFixOnce(this) }
         // [T-oauth-wait-fgs] Before anything can start an OAuth callback server:
         // gives it a context to keep the process out of the freezer with.
         com.openminis.app.service.OAuthWaitKeepAlive.install(this)

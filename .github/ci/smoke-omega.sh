@@ -324,6 +324,27 @@ page 79-taste omega_taste long
 page 80-app-access omega_app_access long
 page 81-memory-topics omega_memory_topics
 page 82-licenses omega_licenses long
+# 82b) 一键自检 (我 → 关于 → 一键自检): opens, lists every check, runs them on the emulator.
+#      Some items are expected to be ⚠️/❌ here (no Shizuku, no a11y, no models); only the
+#      screen and its item list are asserted, plus that results appear (no item stuck forever).
+route omega_selfcheck; shot 82b-selfcheck 4
+for k in 1 2 3 4; do adb shell input swipe 540 1500 540 500 250; sleep 0.6; dump "82b-selfcheck-s$k"; done
+SC_MISS=""
+for t in 一键自检 Shizuku 无障碍服务 通知权限 电池优化豁免 悬浮窗权限 "Linux 沙箱" "DSH 插件宿主" 模型服务商 "magpie 网关" 本机语音 网络 更新检查 存储空间 应用与设备 错误日志与崩溃; do
+  cat "$OUT/xml/82b-selfcheck.xml" "$OUT"/xml/82b-selfcheck-s*.xml 2>/dev/null | grep -q "$t" || SC_MISS="$SC_MISS $t"
+done
+route omega_selfcheck; sleep 2
+[ -z "$SC_MISS" ] && note "PASS 一键自检 lists all items" || bad "一键自检: items missing:$SC_MISS"
+cat "$OUT/xml/82b-selfcheck.xml" "$OUT"/xml/82b-selfcheck-s*.xml 2>/dev/null | grep -o 'text="[^"]*"' | grep -qE '(^|[^a-zA-Z/])[Rr]oot([^a-zA-Z]|$)' && bad "一键自检 shows root"
+for k in $(seq 1 24); do sleep 10; dump 82b-selfcheck-wait; grep -q "正在检查" "$OUT/xml/82b-selfcheck-wait.xml" || break; done
+shot 82c-selfcheck-results 1
+if has 82c-selfcheck-results "检查于"; then note "PASS 一键自检 finished: $(grep -o '正常 [0-9]* · 异常 [0-9]* · 未知 [0-9]*' "$OUT/xml/82c-selfcheck-results.xml" | head -1)"; else note "WARN 一键自检 still running after 240 s"; fi
+{ has 82c-selfcheck-results "正常" || has 82c-selfcheck-results "异常" || has 82c-selfcheck-results "未知"; } && note "PASS 一键自检 shows item results" || bad "一键自检: no item results shown"
+scroll_end 82d-selfcheck-end
+# 82e) 授权渗透 (设置 → 权限): page renders with the record form and the scope note.
+route omega_pentest; shot 82e-pentest 2
+{ has 82e-pentest "登记授权" && has 82e-pentest "开始授权" && has 82e-pentest "授权编号"; } && note "PASS 授权渗透 page" || bad "授权渗透 page missing form"
+home
 page 83-accounts mikova_accounts
 page 84-selfhost mikova_selfhost long
 page 85-wechat mibot_wechat
@@ -390,7 +411,10 @@ SHELL_OK=0
 PRIMARY_ABI=$(adb shell getprop ro.product.cpu.abi | tr -d '\r')
 if echo "$R" | jget output | grep -q "omega-shell-42"; then SHELL_OK=1; note "PASS shell_execute echo ($(echo "$R" | jget output | tr '\n' ' ' | cut -c1-80))"
 elif [ "$PRIMARY_ABI" != "arm64-v8a" ] && { echo "$R" | jget output | grep -q "proot" \
+     || echo "$R" | jget output | grep -qE "ndk_translation|guest_signal_handling" \
      || { echo "$R" | jget output | grep -q "timed out" && sleep 5 && adb logcat -d 2>/dev/null | grep -qE "F/(libc|DEBUG).*libproot\.so"; }; }; then
+  # API 31 (run 46840169310): the ARM translator itself aborts in the guest's signal handling
+  # ("ndk_translation/runtime/guest_signal_handling.cc:132: CHECK failed") and the tool times out.
   # API 31 (run 46827258354): instead of crashing in the probe, the translated proot hangs until the
   # tool's 120 s timeout and is then reported by debuggerd as libproot.so under ndk_translation.
   # The app ships arm64-v8a only; on this $PRIMARY_ABI image ARM code runs under binary translation,

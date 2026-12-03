@@ -133,6 +133,8 @@ object OmegaRoutes {
     const val DISPLAYS = "omega_displays"
     const val MEMORY_TOPICS = "omega_memory_topics"
     const val LICENSES = "omega_licenses"
+    const val SELFCHECK = com.omegabot.diag.SelfChecks.ROUTE
+    const val PENTEST = "omega_pentest"
     const val LIVE = "omega_live?id={id}"
     fun live(id: String? = null) = "omega_live?id=${id.orEmpty()}"
     const val PLAN = "omega_plan?goal={goal}&id={id}"
@@ -894,6 +896,9 @@ private fun MeTab(nav: NavController) {
         item {
             HqGroup {
                 HqRow("权限一览", "已授予什么、各自用来做什么", icon = Lx.ShieldCheck, tint = HqTint.Green) { nav.navigate(com.openminis.app.mibot.settings.CapRoutes.PAGE) }
+                val pentest by com.omegabot.core.PentestScope.state.collectAsState()
+                HqRow("授权渗透", "登记目标和授权编号后，安全工具只对该目标开放", icon = Lx.Crosshair, tint = HqTint.Rust,
+                    value = if (pentest != null) "进行中" else "未开启") { nav.navigate(OmegaRoutes.PENTEST) }
                 HqRow("后台运行", "电池优化与自启动，防止任务被系统暂停", icon = Lx.BatteryFull, tint = HqTint.Amber) { nav.navigate(Routes.BACKGROUND) }
                 HqRow("侧边栏", "从屏幕边缘拉出快捷操作", icon = Lx.PanelBottom, tint = HqTint.Slate, divider = false) { nav.navigate(OmegaRoutes.SIDEBAR) }
             }

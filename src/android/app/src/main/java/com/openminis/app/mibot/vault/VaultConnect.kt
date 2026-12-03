@@ -217,7 +217,7 @@ object VaultConnect {
             throw c
         } catch (e: Throwable) {
             Log.w(TAG, "${s.id}: ${e.message}")
-            update(s.id) { it.copy(phase = Phase.FAILED, detail = e.message ?: e.javaClass.simpleName) }
+            update(s.id) { it.copy(phase = Phase.FAILED, detail = failureZh(e)) }
             true
         }
         if (finished == null) {
@@ -293,7 +293,30 @@ object VaultConnect {
             throw c
         } catch (e: Throwable) {
             Log.w(TAG, "${s.id}: ${e.message}")
-            update(s.id) { it.copy(phase = Phase.FAILED, detail = e.message ?: e.javaClass.simpleName) }
+            update(s.id) { it.copy(phase = Phase.FAILED, detail = failureZh(e)) }
+        }
+    }
+
+    /**
+     * [omega 1.0.5] A failure reason the user can act on, in Chinese. Before this the row showed the raw
+     * exception text ("Unable to resolve host …", "SocketTimeoutException", "OpenRouter HTTP 403 …").
+     * Messages that are already Chinese (the engine's own) pass through unchanged.
+     */
+    internal fun failureZh(e: Throwable): String {
+        val m = e.message.orEmpty()
+        if (m.any { it in '\u4e00'..'\u9fff' }) return m
+        val http = Regex("HTTP (\\d{3})").find(m)?.groupValues?.get(1)?.toIntOrNull()
+        return when {
+            e is java.net.UnknownHostException -> "网络不通：解析不到服务器地址（${m.substringAfter("host ").substringBefore(':').trim('"').ifBlank { "未知" }}），检查网络或代理后重试"
+            e is java.net.SocketTimeoutException -> "连接服务器超时，检查网络后重试"
+            e is java.net.ConnectException -> "连不上服务器：${m.take(60)}"
+            e is javax.net.ssl.SSLException -> "安全连接失败（证书 / 代理问题）：${m.take(60)}"
+            http == 401 || http == 403 -> "授权被拒绝（HTTP $http）：授权码可能已过期或已用过，请重试一次"
+            http == 429 -> "请求太频繁（HTTP 429），稍等后重试"
+            http != null && http >= 500 -> "服务商服务器出错（HTTP $http），稍后重试"
+            http != null -> "服务商返回 HTTP $http：${m.substringAfter(http.toString()).trim().take(60).ifBlank { "无详细信息" }}"
+            m.isBlank() -> "连接失败（${e.javaClass.simpleName}）"
+            else -> "连接失败：${m.take(80)}"
         }
     }
 
