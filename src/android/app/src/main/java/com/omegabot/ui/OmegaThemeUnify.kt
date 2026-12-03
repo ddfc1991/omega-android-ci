@@ -49,7 +49,7 @@ fun omegaChatPalette(s: OmegaSkin, userBubble: Color = s.accent, canvas: Color =
     )
 }
 
-/** Window / splash colours (match res/values*/colors.xml omega_window_bg). */
+/** Window / splash colours (match res/values(-night)/colors.xml omega_window_bg). */
 object OmegaWindow {
     fun bg(s: OmegaSkin): Int = android.graphics.Color.argb(
         255, (omegaCanvasColor(s).red * 255).toInt(), (omegaCanvasColor(s).green * 255).toInt(), (omegaCanvasColor(s).blue * 255).toInt(),
