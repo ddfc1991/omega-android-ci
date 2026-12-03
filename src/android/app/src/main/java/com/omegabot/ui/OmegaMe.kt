@@ -58,41 +58,44 @@ fun OmegaMeTab(nav: NavController, navBarHeight: Dp) {
     val go: (String) -> Unit = { r -> runCatching { nav.navigate(r) } }
     val sysBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
+    // [omegabot 1.0.8] 我的 IS the settings page (SETTINGS_IA.md §3): 6 groups, every feature ≤ 2 taps,
+    // duplicates merged (权限 ×4 → 权限与自动化; 后台操控与虚拟屏 → 设备; 终端/文件 → 沙箱; 外观 ×3 → 外观).
+    val devicesTab: () -> Unit = { OmegaShellState.request(OmegaTabs.DEVICES) }
     val groups: List<Pair<String, List<MeRow>>> = listOf(
-        "AI 与模型" to listOf(
+        "Omega" to listOf(
+            MeRow("审美与表达", OmegaIcons.wand, Color(0xFFA78BFA), route = OmegaRoutes.TASTE),
+            MeRow("主动引擎", OmegaIcons.bell, Color(0xFFF472B6), sub = "信号、免打扰、最近主动行为", route = OmegaRoutes.PROACTIVE),
+            MeRow("语音", OmegaIcons.mic, Color(0xFFF472B6), sub = "按住说话，转成文字发给 Omega", route = Routes.MIBOT_VOICE),
+            MeRow("动态 · 点子 · 群聊", OmegaIcons.history, Color(0xFF8E8E98), route = com.openminis.app.ui.glass.GlassRoutes.FEED),
+        ),
+        "模型" to listOf(
             MeRow("模型与服务商", OmegaIcons.cpu, Color(0xFF8B7CFF), trailing = if (engine.modelOk) null else "去配置", trailingColor = if (engine.modelOk) null else s.warn, route = Routes.PROVIDER_LIST),
+            MeRow("模型组", OmegaIcons.layers, Color(0xFF8B7CFF), sub = "别名、回退、子模型", route = Routes.MODEL_GROUPS),
             MeRow("AI 网关 / API Key", OmegaIcons.key, Color(0xFF22D3EE), route = com.openminis.app.mibot.gateway.GatewayRoutes.GATEWAY),
             MeRow("magpie 网关", OmegaIcons.server, Color(0xFF60A5FA), sub = "本机或 VPS 模型网关", route = OmegaRoutes.MAGPIE),
-            MeRow("自治与引擎", OmegaIcons.zap, Color(0xFFFFB020), trailing = autonomyLabel, route = OmegaRoutes.CONTROL),
-            MeRow("主动引擎", OmegaIcons.bell, Color(0xFFF472B6), sub = "信号、免打扰、最近主动行为", route = OmegaRoutes.PROACTIVE),
-            MeRow("审美与表达", OmegaIcons.wand, Color(0xFFA78BFA), route = OmegaRoutes.TASTE),
         ),
-        "个性化" to listOf(
-            MeRow("外观", OmegaIcons.palette, Color(0xFFFF8A5B), trailing = "皮肤 · 字体 · 导航栏", route = OmegaRoutes.APPEARANCE),
+        "账号" to listOf(
+            MeRow("账号台账", OmegaIcons.key, Color(0xFFFFB020), sub = "网站与应用账号、密钥（加密）", route = com.openminis.app.mibot.vault.VaultRoutes.LIST),
+            MeRow("邮箱", OmegaIcons.mail, Color(0xFF60A5FA), sub = "临时邮箱、验证码、AI 邮箱", route = com.openminis.app.mibot.mail.MailRoutes.LEDGER),
         ),
         "能力" to listOf(
+            MeRow("插件市场", OmegaIcons.puzzle, Color(0xFF34D399), sub = "DSH 插件：安装、部分可用、已装", route = com.openminis.app.mibot.plugins.PluginRoutes.MARKET),
+            MeRow("工具开关", OmegaIcons.box, Color(0xFF8E8E98), sub = "浏览器、提问卡片、委派", route = Routes.AGENT_TOOLS),
             MeRow("伙伴（子智能体）", OmegaIcons.sparkles, Color(0xFF34D399), sub = "可被主 AI 调用", route = Routes.SUB_AGENTS),
             MeRow("定时任务", OmegaIcons.clock, Color(0xFF60A5FA), route = Routes.SCHEDULED_TASKS),
-            MeRow("应用接入", OmegaIcons.smartphone, Color(0xFF22D3EE), sub = "哪些应用允许 Agent 操作", route = OmegaRoutes.APP_ACCESS),
-            MeRow("权限", OmegaIcons.shield, Color(0xFF34D399), sub = "手机控制、隐私数据", route = Routes.PERMISSIONS),
-            MeRow("语音", OmegaIcons.mic, Color(0xFFF472B6), sub = "按住说话，转成文字发给 Omega", route = Routes.MIBOT_VOICE),
         ),
-        "内容" to listOf(
-            MeRow("动态", OmegaIcons.history, Color(0xFF8E8E98), route = com.openminis.app.ui.glass.GlassRoutes.FEED),
-            MeRow("点子", OmegaIcons.star, Color(0xFFFACC15), route = com.openminis.app.ui.glass.GlassRoutes.IDEAS),
-            MeRow("群聊", OmegaIcons.chat, Color(0xFF8B7CFF), route = com.openminis.app.ui.glass.GlassRoutes.GROUPS),
-        ),
-        "运行环境" to listOf(
-            MeRow("沙箱 · Alpine", OmegaIcons.terminal, Color(0xFF34D399), route = com.openminis.app.mibot.sandbox.SandboxRoutes.SANDBOX),
-            MeRow("服务器与远程", OmegaIcons.server, Color(0xFF22D3EE), route = Routes.NETWORK_TAILSCALE),
-            MeRow("终端", OmegaIcons.code, Color(0xFF8E8E98), route = Routes.terminal()),
-        ),
-        "诊断与日志" to listOf(
-            MeRow("诊断", OmegaIcons.pulse, Color(0xFFFF6B5A), sub = "日志、健康检查、导出诊断包", route = com.openminis.app.mibot.settings.DiagnosticsRoutes.DIAGNOSTICS),
-            MeRow("语音自检", OmegaIcons.mic, Color(0xFFF472B6), sub = "麦克风、识别引擎、录音电平", route = OmegaRoutes.VOICE_TEST),
-            MeRow("日志", OmegaIcons.file, Color(0xFF8E8E98), route = Routes.LOGS),
+        "手机与电脑" to listOf(
+            MeRow("操控手机 · 虚拟屏", OmegaIcons.devices, Color(0xFF2FB67C), sub = "Agent 用 phone_app 工具打开应用、读屏、点按", action = devicesTab),
+            MeRow("权限与自动化", OmegaIcons.shield, Color(0xFF34D399), sub = "自治等级 · 系统授权 · 工具权限 · 应用接入", trailing = autonomyLabel, route = OmegaRoutes.PERMS_HUB),
+            MeRow("连接电脑", OmegaIcons.server, Color(0xFF22D3EE), sub = "Tailscale、MCP、SSH（电脑连接服务待启用）", route = OmegaRoutes.PC_LINK),
+            MeRow("网络与远程", OmegaIcons.globe, Color(0xFF22D3EE), route = Routes.NETWORK_TAILSCALE),
         ),
         "系统" to listOf(
+            MeRow("功能自检", OmegaIcons.pulse, Color(0xFF30D158), sub = "每项能力 通过 / 失败 / 未配置，一键修复", route = OmegaRoutes.SELF_CHECK),
+            MeRow("沙箱 · 终端 · 文件", OmegaIcons.terminal, Color(0xFF34D399), route = com.openminis.app.mibot.sandbox.SandboxRoutes.SANDBOX),
+            MeRow("外观", OmegaIcons.palette, Color(0xFFFF8A5B), trailing = "皮肤 · 字体 · 导航栏", route = OmegaRoutes.APPEARANCE),
+            MeRow("诊断与日志", OmegaIcons.file, Color(0xFFFF6B5A), sub = "健康检查、语音自检、导出诊断包", route = com.openminis.app.mibot.settings.DiagnosticsRoutes.DIAGNOSTICS),
+            MeRow("语音自检", OmegaIcons.mic, Color(0xFFF472B6), sub = "麦克风、识别引擎、录音电平", route = OmegaRoutes.VOICE_TEST),
             MeRow("全部设置", OmegaIcons.settings, Color(0xFF8E8E98), route = Routes.SETTINGS),
             MeRow("新手引导", OmegaIcons.info, Color(0xFF60A5FA), sub = "模型、Shizuku、权限一步步配好", route = OmegaRoutes.ONBOARDING),
             MeRow("关于", OmegaIcons.info, Color(0xFF8E8E98), route = Routes.ABOUT),

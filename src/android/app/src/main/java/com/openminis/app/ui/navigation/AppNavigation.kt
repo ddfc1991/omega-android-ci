@@ -573,6 +573,11 @@ fun AppNavigation(
         }
         composable(com.omegabot.ui.OmegaRoutes.ONBOARDING) { com.omegabot.ui.OmegaOnboardingScreen(navController) }
         composable(com.omegabot.ui.OmegaRoutes.VOICE_TEST) { com.omegabot.ui.OmegaVoiceTestScreen(onBack = { navController.safePopBackStack() }) }
+        // [omegabot 1.0.8] 功能自检 · 无障碍引导 · 权限与自动化 · 连接电脑.
+        composable(com.omegabot.ui.OmegaRoutes.SELF_CHECK) { com.omegabot.ui.OmegaSelfCheckScreen(navController, onBack = { navController.safePopBackStack() }) }
+        composable(com.omegabot.ui.OmegaRoutes.A11Y_GUIDE) { com.omegabot.ui.OmegaA11yGuideScreen(onBack = { navController.safePopBackStack() }) }
+        composable(com.omegabot.ui.OmegaRoutes.PERMS_HUB) { com.omegabot.ui.OmegaPermissionsHubScreen(navController, onBack = { navController.safePopBackStack() }) }
+        composable(com.omegabot.ui.OmegaRoutes.PC_LINK) { com.omegabot.ui.OmegaPcLinkScreen(navController, onBack = { navController.safePopBackStack() }) }
         composable(com.omegabot.ui.OmegaRoutes.APP_ACCESS) { com.omegabot.ui.OmegaAppAccessScreen(onBack = { navController.safePopBackStack() }) }
         composable(com.omegabot.ui.OmegaRoutes.APPEARANCE) {
             com.omegabot.ui.OmegaAppearanceScreen(onBack = { navController.safePopBackStack() }, onMore = { navController.safeNavigate(Routes.APPEARANCE) })
@@ -722,6 +727,7 @@ fun AppNavigation(
                     onBack = { if (!navController.popBackStack()) navController.navigateToOmegaTab(com.omegabot.ui.OmegaTabs.ME) },
                     onControl = { navController.safeNavigate(com.omegabot.ui.OmegaRoutes.CONTROL) },
                     onMagpie = { navController.safeNavigate(com.omegabot.ui.OmegaRoutes.MAGPIE) },
+                    onRoute = { r -> navController.safeNavigate(r) },
                     a = com.openminis.app.mibot.settings.MibotSettingsActions(
                         vault = go(com.openminis.app.mibot.vault.VaultRoutes.LIST),
                         providers = go(Routes.PROVIDER_LIST),

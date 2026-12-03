@@ -455,17 +455,17 @@ fun OmegaAgentHome(
             Spacer(Modifier.weight(1f))
             OmegaEngineOrb(engine, onClick = onOpenEngine, modifier = Modifier.clip(CircleShape).background(s.surface2), orbSize = 18.dp)
             Spacer(Modifier.width(10.dp))
-            Box {
-                OmegaRoundButton(OmegaIcons.more, "更多选项") { menu = true }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = if (s.dark) s.surface2 else Color.White) {
-                    DropdownMenuItem(text = { Text("新对话", color = s.ink) }, onClick = { menu = false; OmegaHomeChat.newChat() })
-                    DropdownMenuItem(text = { Text("新计划", color = s.ink) }, onClick = { menu = false; nav.navigate(OmegaRoutes.plan()) })
-                    DropdownMenuItem(text = { Text("任务与计划", color = s.ink) }, onClick = { menu = false; onTab(OmegaTabs.TASKS) })
-                    DropdownMenuItem(text = { Text("Omega 引擎", color = s.ink) }, onClick = { menu = false; onOpenEngine() })
-                    DropdownMenuItem(text = { Text("外观", color = s.ink) }, onClick = { menu = false; nav.navigate(OmegaRoutes.APPEARANCE) })
-                    DropdownMenuItem(text = { Text("我的", color = s.ink) }, onClick = { menu = false; onTab(OmegaTabs.ME) })
-                }
-            }
+            // [omegabot 1.0.8] ⋯ = 3 actions in a bottom action sheet over a scrim. The old drop-down fell over the
+            // pinned agents row (设备 sat behind it); a sheet from the bottom never covers the header or the agents.
+            OmegaRoundButton(OmegaIcons.more, "更多选项", Modifier.testTag("omega_home_more")) { menu = true }
+            if (menu) OmegaActionSheet(
+                onDismiss = { menu = false },
+                items = listOf(
+                    Triple<OmegaGlyphDef, String, () -> Unit>(OmegaIcons.newChat, "新对话") { OmegaHomeChat.newChat() },
+                    Triple<OmegaGlyphDef, String, () -> Unit>(OmegaIcons.tasks, "新计划") { nav.navigate(OmegaRoutes.plan()) },
+                    Triple<OmegaGlyphDef, String, () -> Unit>(OmegaIcons.zap, "Omega 引擎") { onOpenEngine() },
+                ),
+            )
         }
 
         // [omegabot 1.0.7] Pull to refresh (engine status, model availability, unread).
@@ -754,4 +754,37 @@ fun OmegaReplyBubble(seg: Int?, content: @Composable () -> Unit) {
             }
             .padding(start = 16.dp, end = 16.dp, top = if (first) 12.dp else 0.dp, bottom = if (last) 12.dp else 0.dp),
     ) { content() }
+}
+
+
+/** [omegabot 1.0.8] Bottom action sheet (scrim + rounded card) used by the home ⋯ button. */
+@Composable
+internal fun OmegaActionSheet(onDismiss: () -> Unit, items: List<Triple<OmegaGlyphDef, String, () -> Unit>>) {
+    val s = LocalOmegaSkin.current
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(
+            Modifier.fillMaxSize().pressable(haptic = false, onClick = onDismiss).testTag("omega_action_sheet"),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            Column(
+                Modifier.padding(horizontal = 12.dp).navigationBarsPadding().padding(bottom = 12.dp).fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp)).background(if (s.dark) s.surface2 else Color.White)
+                    .pressable(haptic = false) {}.padding(vertical = 8.dp),
+            ) {
+                items.forEach { (glyph, label, act) ->
+                    Row(
+                        Modifier.fillMaxWidth().pressable { onDismiss(); act() }.padding(horizontal = 20.dp, vertical = 15.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OmegaGlyph(glyph, null, tint = s.ink, size = 22.dp)
+                        Spacer(Modifier.width(16.dp))
+                        Text(label, style = OmegaType.Row, color = s.ink)
+                    }
+                }
+            }
+        }
+    }
 }

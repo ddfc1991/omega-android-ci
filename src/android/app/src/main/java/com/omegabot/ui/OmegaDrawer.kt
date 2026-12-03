@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -343,16 +344,26 @@ fun OmegaDrawer(
                         }
                         Spacer(Modifier.height(6.dp))
                         val unreadChats = all.count { !it.isChild && it.id in unread && it.id !in archived }
+                        // [omegabot 1.0.8] Drawer = 新对话 + the conversation list (SETTINGS_IA §3). 任务 / 设备 / 外观 /
+                        // 记忆 / MCP moved to 我的 (6 groups) and the home's pinned agents; nothing is lost, the menu is short.
+                        DrawerMenuItem(OmegaIcons.newChat, "新对话", tag = "omega_drawer_new") { onNewChat(); onClose() }
                         DrawerMenuItem(OmegaIcons.chat, "全部对话", badge = unreadChats, tag = "omega_drawer_all") { sessionsPage = true }
-                        DrawerMenuItem(OmegaIcons.newChat, "新对话") { onNewChat(); onClose() }
-                        DrawerMenuItem(OmegaIcons.tasks, "任务与计划") { onTab(OmegaTabs.TASKS); onClose() }
-                        DrawerMenuItem(OmegaIcons.clock, "定时任务") { onRoute(com.openminis.app.ui.navigation.Routes.SCHEDULED_TASKS); onClose() }
-                        DrawerMenuItem(OmegaIcons.devices, "操控手机") { onTab(OmegaTabs.DEVICES); onClose() }
-                        DrawerMenuItem(OmegaIcons.sparkles, "技能与智能体") { onSkills(); onClose() }
-                        DrawerMenuItem(OmegaIcons.brain, "记忆") { onRoute(com.openminis.app.ui.navigation.Routes.MEMORY); onClose() }
-                        DrawerMenuItem(OmegaIcons.plug, "MCP 集成") { onRoute(com.openminis.app.ui.navigation.Routes.MCP); onClose() }
-                        DrawerMenuItem(OmegaIcons.palette, "外观") { onRoute(OmegaRoutes.APPEARANCE); onClose() }
-                        Spacer(Modifier.weight(1f))
+                        val recent = all.filter { !it.isChild && it.id !in archived && it.id !in hidden }.take(14)
+                        if (recent.isNotEmpty()) Text("最近", style = OmegaType.Section, color = s.ink2, modifier = Modifier.padding(start = 22.dp, top = 14.dp, bottom = 4.dp))
+                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).testTag("omega_drawer_recent")) {
+                            recent.forEach { se ->
+                                val cur = se.id == currentId
+                                Row(
+                                    Modifier.padding(horizontal = 8.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                        .background(if (cur) s.surface2 else Color.Transparent)
+                                        .pressable { onOpen(se.id); onClose() }.padding(horizontal = 14.dp, vertical = 11.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(displayTitle(se), style = OmegaType.Body.copy(fontSize = 15.5.sp), color = s.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                    if (se.id in unread) { Spacer(Modifier.width(8.dp)); Box(Modifier.size(8.dp).clip(CircleShape).background(s.accent)) }
+                                }
+                            }
+                        }
                         Text(
                             if (engineH.modelOk) "引擎 ${engineH.status.label} · 本地运行" else "模型未配置 · 在「我的」里添加",
                             style = OmegaType.Caption.copy(fontSize = 13.sp), color = s.ink2,

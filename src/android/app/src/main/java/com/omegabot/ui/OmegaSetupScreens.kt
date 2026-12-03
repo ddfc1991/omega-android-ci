@@ -385,53 +385,49 @@ fun OmegaOnboardingScreen(nav: NavController) {
  * header, then grouped borderless rows. Every real entry of the old page is here.
  */
 @Composable
-fun OmegaSettingsScreen(a: MibotSettingsActions, onBack: () -> Unit, onControl: () -> Unit, onMagpie: () -> Unit) {
+fun OmegaSettingsScreen(a: MibotSettingsActions, onBack: () -> Unit, onControl: () -> Unit, onMagpie: () -> Unit, onRoute: (String) -> Unit = {}) {
     val ctx = LocalContext.current
     val app = ctx.applicationContext as? MinisApp
     val providers = remember { runCatching { app?.providerRepositoryOrNull?.instances?.size ?: 0 }.getOrDefault(0) }
     val autonomy by com.omegabot.core.OmegaControl.autonomyFlow.collectAsState()
     val modules = remember { runCatching { com.openminis.app.mibot.module.ModuleRegistry.all().filter { it.showInGrid } }.getOrDefault(emptyList()) }
+    // [omegabot 1.0.8] Same 6 groups as 我的 (SETTINGS_IA.md §3). Duplicates merged: 权限 / 权限与自动化 / 自治等级 /
+    // 应用接入 → one 权限与自动化 hub; 后台操控与虚拟屏 → 设备 tab only; 终端 / 文件 live inside 沙箱; 外观 = one Omega page.
     val groups: List<Pair<String, List<OmegaRowSpec>>> = listOf(
+        "Omega" to listOf(
+            OmegaRowSpec("人格", onClick = a.soul),
+            OmegaRowSpec("记忆", onClick = a.memory),
+        ),
         "模型" to listOf(
             OmegaRowSpec("服务商", "API Key、一键登录、免费可用", trailing = "$providers 个", onClick = a.providers),
             OmegaRowSpec("magpie 网关", "本机或 VPS 模型网关", onClick = onMagpie),
             OmegaRowSpec("AI 网关", "账号池、故障切换、健康检查", onClick = a.gateway),
             OmegaRowSpec("模型组", "别名、回退与负载均衡", onClick = a.modelGroups),
         ),
-        "Omega" to listOf(
-            OmegaRowSpec("自治等级与确认", trailing = listOf("建议", "半自动", "全自动")[autonomy.coerceIn(0, 2)], onClick = onControl),
-        ),
         "账号" to listOf(
             OmegaRowSpec("账号台账", "AI 服务、登录与密钥", onClick = a.vault),
-            OmegaRowSpec("邮箱台账", "临时邮箱与验证码", onClick = a.mail),
-            OmegaRowSpec("AI 邮箱", "能发信的邮箱与发信记录", onClick = a.aiMail),
+            OmegaRowSpec("邮箱", "临时邮箱、验证码与 AI 邮箱", onClick = a.mail),
         ),
-        "伙伴与能力" to (listOf(
-            OmegaRowSpec("伙伴与子代理", onClick = a.bots),
-            OmegaRowSpec("人格", onClick = a.soul),
+        "能力" to (listOf(
             OmegaRowSpec("技能", onClick = a.skills),
-            OmegaRowSpec("记忆", onClick = a.memory),
+            OmegaRowSpec("插件市场", "已装插件与 DSH 插件广场", onClick = a.plugins),
             OmegaRowSpec("工具服务器（MCP）", onClick = a.mcp),
             OmegaRowSpec("工具开关", "浏览器、提问卡片等", onClick = a.tools),
+            OmegaRowSpec("伙伴与子代理", onClick = a.bots),
             OmegaRowSpec("定时任务", onClick = a.scheduled),
-            OmegaRowSpec("插件市场", onClick = a.plugins),
         ) + modules.map { m -> OmegaRowSpec(m.name, onClick = { a.module(m.id) }) }),
-        "手机与运行环境" to listOf(
-            OmegaRowSpec("权限", "手机控制、隐私数据", onClick = a.permissions),
-            OmegaRowSpec("权限与自动化", "已授予什么、用来做什么", onClick = a.capabilities),
-            OmegaRowSpec("后台操控与虚拟屏", onClick = a.virtualDisplay),
+        "手机与电脑" to listOf(
+            OmegaRowSpec("权限与自动化", "自治等级 · 系统授权 · 工具权限 · 应用接入", trailing = listOf("手动", "半自动", "全自动")[autonomy.coerceIn(0, 2)], onClick = { onRoute(OmegaRoutes.PERMS_HUB) }),
+            OmegaRowSpec("权限", "手机控制、隐私数据（工具级 允许/询问/禁止）", onClick = a.permissions),
             OmegaRowSpec("后台运行", "电池优化与自启动", onClick = a.background),
-            OmegaRowSpec("沙箱与运行环境", "Linux 终端、文件、重置", onClick = a.sandbox),
-            OmegaRowSpec("终端", onClick = a.terminal),
-            OmegaRowSpec("文件", onClick = a.files),
-            OmegaRowSpec("网络路由", onClick = a.network),
-            OmegaRowSpec("Tailscale", onClick = a.tailscale),
-            OmegaRowSpec("代理", onClick = a.proxies),
-            OmegaRowSpec("存储与备份", onClick = a.backup),
+            OmegaRowSpec("连接电脑", "USB、Wi-Fi / Tailscale、MCP", onClick = { onRoute(OmegaRoutes.PC_LINK) }),
+            OmegaRowSpec("网络", "路由、Tailscale、代理", onClick = a.network),
         ),
-        "外观" to listOf(
-            OmegaRowSpec("背景与主题", onClick = a.backdrop),
-            OmegaRowSpec("字体、语言与显示", onClick = a.appearance),
+        "系统" to listOf(
+            OmegaRowSpec("功能自检", "每项能力 通过 / 失败 / 未配置，一键修复", onClick = { onRoute(OmegaRoutes.SELF_CHECK) }),
+            OmegaRowSpec("沙箱 · 终端 · 文件", "Linux 环境、终端、文件、重置", onClick = a.sandbox),
+            OmegaRowSpec("外观", "皮肤、字体、导航栏、背景", onClick = { onRoute(OmegaRoutes.APPEARANCE) }),
+            OmegaRowSpec("存储与备份", onClick = a.backup),
         ),
         "诊断与关于" to listOf(
             OmegaRowSpec("诊断", "日志、测试与上报", onClick = a.diagnostics),
