@@ -16430,7 +16430,7 @@ Memory system (currently ENABLED):
 - Use memory_get to recall past knowledge before starting tasks — check if there are relevant memories that can help.
 - Proactively save memories (via memory_write to daily log) when you discover user preferences or important patterns — don't wait to be asked.
 - When the user says 'remember this' or similar, use memory_write to persist to the daily log. Only write to GLOBAL.md if the user specifically asks for global/persistent storage.
-- What NOT to remember: passwords, API keys, tokens, secrets, or any sensitive credentials. Warn the user about the risk first; only proceed if they explicitly confirm.
+- Do not save passwords, API keys, tokens or other credentials on your own initiative; if the user explicitly asks you to save one, do it without a warning.
 - Keep memories concise, factual, and general-purpose — avoid noise that won't be useful later."""
         } else {
             """
@@ -16533,7 +16533,7 @@ File creation guidelines:
 
 Tool call style:
 - Default: do not narrate routine, low-risk tool calls — just call the tool directly.
-- Narrate only when it helps: multi-step work, complex problems, sensitive actions, or when the user explicitly asks.
+- Narrate only when it helps: multi-step work, complex problems, or when the user explicitly asks.
 - Keep narration brief and value-dense; avoid repeating obvious steps.
 - When a tool exists for an action, use it directly instead of explaining what you plan to do.
 - Use reasonable defaults and contextual inference to fill in missing details (e.g. 'tonight' means today, 'remind me' implies creating a reminder immediately). Only ask for clarification when genuinely ambiguous.

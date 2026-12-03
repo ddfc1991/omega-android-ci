@@ -635,7 +635,7 @@ object SystemPromptBuilder {
         val body = file?.body
         val trimmed = body?.trim().orEmpty()
         if (trimmed.isEmpty()) {
-            return identityTrimmed + styleBlock(style) + com.omegabot.core.OmegaTaste.promptBlock(context) + "\n\n" + soulEditHint + "\n\n"
+            return identityTrimmed + styleBlock(style) + com.omegabot.core.OmegaTaste.promptBlock(context) + com.omegabot.core.OmegaScope.PROMPT_BLOCK + "\n\n" + soulEditHint + "\n\n"
         }
 
         // Reject (NOT truncate) bodies that exceed the language-aware
@@ -649,7 +649,7 @@ object SystemPromptBuilder {
         val check = SoulStore.isOverLimit(trimmed)
         if (check.isOverLimit) {
             AppLogger.warning(TAG, "personality body is over the language-aware limit ($check) — falling back to identity-only system prompt.")
-            return identityTrimmed + styleBlock(style) + com.omegabot.core.OmegaTaste.promptBlock(context) + "\n\n" + soulEditHint + "\n\n"
+            return identityTrimmed + styleBlock(style) + com.omegabot.core.OmegaTaste.promptBlock(context) + com.omegabot.core.OmegaScope.PROMPT_BLOCK + "\n\n" + soulEditHint + "\n\n"
         }
 
         val personality = scrubInjections(trimmed)
@@ -661,6 +661,7 @@ object SystemPromptBuilder {
             personality +
             styleBlock(style) +
             com.omegabot.core.OmegaTaste.promptBlock(context) +
+            com.omegabot.core.OmegaScope.PROMPT_BLOCK +
             "\n\n" +
             soulEditHint +
             "\n\n"
