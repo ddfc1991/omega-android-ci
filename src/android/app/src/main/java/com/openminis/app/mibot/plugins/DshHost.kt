@@ -286,6 +286,19 @@ object DshHostManager {
         prog("准备宿主套件 …")
         runCatching { installKit(ctx, rf) }.onFailure { return@withContext fail(ctx, fullName, "宿主套件安装失败：${it.message}") }
 
+        // [omegabot 1.0.10] dsh.distro: which Linux the plugin's commands run in (globalThis.omega.distro.exec).
+        val wantDistro = pkg.optJSONObject("dsh")?.optString("distro").orEmpty().trim().lowercase().ifBlank { "alpine" }
+        val distro = if (wantDistro == "selected") com.omegabot.core.OmegaDistroPrefs.init(ctx) else wantDistro
+        if (distro !in com.omegabot.core.OmegaDistroPrefs.ids)
+            return@withContext fail(ctx, fullName, "插件要求的发行版「$wantDistro」不支持（可选 alpine / debian / ubuntu / selected）")
+        val distroName = com.openminis.app.mibot.sandbox.LinuxDistros.find(distro)?.name ?: distro
+        if (distro != "alpine" && !com.openminis.app.mibot.sandbox.LinuxDistros.installed(ctx, distro)) {
+            prog("插件需要 $distroName，正在安装 …")
+            val err = com.openminis.app.mibot.sandbox.LinuxDistros.installBlocking(ctx, distro) { prog("安装 $distroName：" + it.take(80)) }
+            if (err != null) return@withContext fail(ctx, fullName, "插件需要的 $distroName 安装失败：$err")
+        }
+        if (distro != "alpine") log(ctx, fullName, "插件命令运行在 $distroName（omega.distro.exec）")
+
         val profileIn = "/root/.mibot/dsh/p/${p.id}"
         val profile = File(rf.rootfsDir, profileIn.removePrefix("/"))
         prog("同步插件到 $profileIn …")
@@ -295,7 +308,7 @@ object DshHostManager {
             File(p.dir).copyRecursively(dest, overwrite = true)
             File(profile, ".data").mkdirs()
             File(profile, "host.json").writeText(JSONObject().put("id", p.id).put("pkg", pkgName).put("profile", profileIn)
-                .put("dataDir", "$profileIn/.data").put("locale", appLocale(ctx)).toString())
+                .put("dataDir", "$profileIn/.data").put("locale", appLocale(ctx)).put("distro", distro).toString())
         }.onFailure { return@withContext fail(ctx, fullName, "同步失败：${it.message}") }
 
         // Runtime deps for code plugins only (skill-only plugins need none). Never run install scripts.
@@ -335,6 +348,21 @@ object DshHostManager {
                     }
                 },
                 onLog = { log(ctx, fullName, it) },
+                onRequest = { m, params ->
+                    when (m) {
+                        "distro.info" -> JSONObject().put("id", distro).put("name", distroName)
+                            .put("installed", com.omegabot.core.OmegaDistroPrefs.installed(ctx, distro))
+                        "distro.exec" -> {
+                            val c = params?.optString("cmd").orEmpty()
+                            val t = (params?.optLong("timeoutMs", 60_000L) ?: 60_000L).coerceIn(1_000L, 600_000L)
+                            val (code, out) = if (distro == "alpine") ShellExecutor.execute(ctx, c, t).let { it.exitCode to it.output }
+                                else withContext(Dispatchers.IO) { com.openminis.app.mibot.sandbox.LinuxDistros.exec(ctx, distro, c, t) }
+                            log(ctx, fullName, "distro.exec[$distro] 退出码 $code")
+                            JSONObject().put("code", code).put("output", out.takeLast(65_536))
+                        }
+                        else -> throw IllegalArgumentException("unknown method $m")
+                    }
+                },
                 onExit = { code ->
                     bridges.remove(fullName)
                     DshToolRegistry.clear(fullName)

@@ -392,7 +392,7 @@ private data class PinnedAgent(val name: String, val sub: String, val face: @Com
 
 /**
  * [omegabot 1.0.5] The 对话 tab's home, OpenBot layout: round sidebar / more buttons,
- * a row of pinned agents (Omega · 规划 · 设备 · 沙箱), the 对话 list and the 任务 list
+ * a row of pinned agents (Omega · 动态 · 设备 · 沙箱 — 1.0.10), the 对话 list and the 任务 list
  * under folder headers, and a pill at the bottom that searches the list while you type
  * and starts a new chat with the text on 发送.
  */
@@ -441,9 +441,11 @@ fun OmegaAgentHome(
 
     val pinned = listOf(
         PinnedAgent(omegaName, "陪你聊、帮你做", { OmegaBlobFace(OmegaBlobShape.PEBBLE, OmegaFaceGrey, 64.dp) }) { OmegaHomeChat.newChat() },
-        PinnedAgent("规划", "拆步骤再执行", { OmegaBlobFace(OmegaBlobShape.CLOUD, Color(0xFF6D7CF5), 66.dp) }) { nav.navigate(OmegaRoutes.plan()) },
+        // [omegabot 1.0.10] 规划 → 动态 (personalised feed). Planning stays inside chat (Omega breaks goals into steps there).
+        PinnedAgent("动态", "为你推的资讯", { OmegaBlobFace(OmegaBlobShape.CLOUD, Color(0xFF4F8EF7), 66.dp) }) { nav.navigate(OmegaRoutes.FEED) },
         PinnedAgent("设备", "操控手机屏幕", { OmegaBlobFace(OmegaBlobShape.SQUIRCLE, Color(0xFF2FB67C), 62.dp) }) { onTab(OmegaTabs.DEVICES) },
-        PinnedAgent("沙箱", "跑代码和脚本", { OmegaBlobFace(OmegaBlobShape.TRIANGLE, Color(0xFFF08A2C), 66.dp) }) { OmegaHomeChat.newChat(prefillText = "在沙箱里用 Python 帮我") },
+        // [omegabot 1.0.10] 沙箱 opens its own page (distros + terminal) instead of a second chat.
+        PinnedAgent("沙箱", "跑代码和脚本", { OmegaBlobFace(OmegaBlobShape.TRIANGLE, Color(0xFFF08A2C), 66.dp) }) { nav.navigate(OmegaRoutes.SANDBOX_PAGE) },
     )
     val repoH = remember { app?.chatRepositoryOrNull }
     var rowMenu by remember { mutableStateOf<String?>(null) }
@@ -462,7 +464,7 @@ fun OmegaAgentHome(
                 onDismiss = { menu = false },
                 items = listOf(
                     Triple<OmegaGlyphDef, String, () -> Unit>(OmegaIcons.newChat, "新对话") { OmegaHomeChat.newChat() },
-                    Triple<OmegaGlyphDef, String, () -> Unit>(OmegaIcons.tasks, "新计划") { nav.navigate(OmegaRoutes.plan()) },
+                    Triple<OmegaGlyphDef, String, () -> Unit>(OmegaIcons.globe, "动态") { nav.navigate(OmegaRoutes.FEED) },
                     Triple<OmegaGlyphDef, String, () -> Unit>(OmegaIcons.zap, "Omega 引擎") { onOpenEngine() },
                 ),
             )
@@ -560,15 +562,9 @@ fun OmegaAgentHome(
                     }
                 }
             }
-            item(key = "h-tasks") { SectionHeader("任务", tasks.count { it.state == PlanState.FAILED }, tasksOpen, { tasksOpen = !tasksOpen }, onMore = { onTab(OmegaTabs.TASKS) }) }
+            // [omegabot 1.0.10] No "新计划" entry on the home any more: the 任务 folder only lists plans / runs that exist.
+            if (tasks.isNotEmpty() || auto.isNotEmpty()) item(key = "h-tasks") { SectionHeader("任务", tasks.count { it.state == PlanState.FAILED }, tasksOpen, { tasksOpen = !tasksOpen }, onMore = { onTab(OmegaTabs.TASKS) }) }
             if (tasksOpen) {
-                if (tasks.isEmpty() && auto.isEmpty()) item(key = "tasks-empty") {
-                    ListRowOB(
-                        avatar = { TaskTile(OmegaIcons.plus, s.accent) },
-                        title = "新计划", time = "", line1 = "说一个目标，Omega 先拆成步骤给你看", line2 = null, unread = false,
-                        onClick = { nav.navigate(OmegaRoutes.plan()) },
-                    )
-                }
                 items(tasks, key = { "p" + it.id }) { p ->
                     val tint = when (p.state) { PlanState.RUNNING -> s.ok; PlanState.FAILED -> s.bad; PlanState.DONE -> Color(0xFF1E7BF2); else -> s.ink2 }
                     ListRowOB(

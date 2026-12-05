@@ -19,13 +19,16 @@ import java.util.concurrent.atomic.AtomicLong
  * object go to [onLog] as plain text.
  *
  * Kotlin → host: request(method, params) → result (JSONObject/JSONArray/primitive) or throws.
- * host → Kotlin: notifications (`hello`, `log`, `status`) via [onNotify].
+ * host → Kotlin: notifications (`hello`, `log`, `status`) via [onNotify]; requests with an id
+ * (`distro.info`, `distro.exec` — 1.0.10) via [onRequest], answered on the same channel.
  */
 class DshHostBridge private constructor(
     private val process: Process,
     private val onNotify: (String, JSONObject?) -> Unit,
     private val onLog: (String) -> Unit,
     private val onExit: (Int) -> Unit,
+    /** [omegabot 1.0.10] host → Kotlin requests (e.g. distro.exec); null = answer "unsupported". */
+    private val onRequest: suspend (String, JSONObject?) -> Any? = NO_REQUESTS,
 ) {
     private val writer = BufferedWriter(OutputStreamWriter(process.outputStream, StandardCharsets.UTF_8))
     private val pending = ConcurrentHashMap<Long, CompletableDeferred<Any?>>()
@@ -62,7 +65,24 @@ class DshHostBridge private constructor(
             return
         }
         val m = o.optString("method")
+        if (m.isNotEmpty() && o.has("id")) { handleRequest(o.opt("id"), m, o.optJSONObject("params")); return }
         if (m.isNotEmpty()) runCatching { onNotify(m, o.optJSONObject("params")) }.onFailure { Log.w(TAG, "notify $m: ${it.message}") }
+    }
+
+    /** [omegabot 1.0.10] Answer one host → Kotlin request on its own thread (it may run a long command). */
+    private fun handleRequest(id: Any?, method: String, params: JSONObject?) {
+        val h = onRequest
+        Thread({
+            val reply = JSONObject().put("jsonrpc", "2.0").put("id", id)
+            try {
+                val r = kotlinx.coroutines.runBlocking { h(method, params) }
+                reply.put("result", r ?: JSONObject.NULL)
+            } catch (e: Throwable) {
+                reply.put("error", JSONObject().put("code", -32000).put("message", e.message ?: e.javaClass.simpleName))
+            }
+            runCatching { synchronized(writer) { writer.write(reply.toString()); writer.write("\n"); writer.flush() } }
+                .onFailure { Log.w(TAG, "reply $method: ${it.message}") }
+        }, "dsh-host-req").apply { isDaemon = true }.start()
     }
 
     suspend fun request(method: String, params: JSONObject? = null, timeoutMs: Long = 30_000): Any? {
@@ -89,6 +109,8 @@ class DshHostBridge private constructor(
 
     companion object {
         private const val TAG = "DshHost"
+        /** Default host → Kotlin request handler: none supported. */
+        val NO_REQUESTS: suspend (String, JSONObject?) -> Any? = { m, _ -> throw UnsupportedOperationException("unsupported method $m") }
 
         /**
          * Spawn [shellCommand] in its own PRoot process with the same environment
@@ -101,6 +123,7 @@ class DshHostBridge private constructor(
             onNotify: (String, JSONObject?) -> Unit,
             onLog: (String) -> Unit,
             onExit: (Int) -> Unit,
+            onRequest: suspend (String, JSONObject?) -> Any? = NO_REQUESTS,
         ): DshHostBridge {
             check(PRootKernel.isBooted) { "PRootKernel must be booted" }
             val pb = ProcessBuilder(PRootKernel.buildProotCommand(shellCommand))
@@ -113,7 +136,7 @@ class DshHostBridge private constructor(
             for ((k, v) in PRootKernel.customEnvironment) env[k] = v
             env.putAll(com.openminis.app.network.NetworkShellEnvironment.proxyVariables())
             val p = com.openminis.app.sandbox.SpawnSignalMask.start(pb)
-            return DshHostBridge(p, onNotify, onLog, onExit).also { it.startReaders() }
+            return DshHostBridge(p, onNotify, onLog, onExit, onRequest).also { it.startReaders() }
         }
     }
 }

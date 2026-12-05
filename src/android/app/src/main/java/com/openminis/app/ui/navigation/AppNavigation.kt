@@ -578,6 +578,9 @@ fun AppNavigation(
         composable(com.omegabot.ui.OmegaRoutes.A11Y_GUIDE) { com.omegabot.ui.OmegaA11yGuideScreen(onBack = { navController.safePopBackStack() }) }
         composable(com.omegabot.ui.OmegaRoutes.PERMS_HUB) { com.omegabot.ui.OmegaPermissionsHubScreen(navController, onBack = { navController.safePopBackStack() }) }
         composable(com.omegabot.ui.OmegaRoutes.PC_LINK) { com.omegabot.ui.OmegaPcLinkScreen(navController, onBack = { navController.safePopBackStack() }) }
+        // [omegabot 1.0.10] Home tiles 动态 / 沙箱.
+        composable(com.omegabot.ui.OmegaRoutes.FEED) { com.omegabot.ui.OmegaFeedScreen(navController, onBack = { navController.safePopBackStack() }) }
+        composable(com.omegabot.ui.OmegaRoutes.SANDBOX_PAGE) { com.omegabot.ui.OmegaSandboxPage(navController, onBack = { navController.safePopBackStack() }) }
         composable(com.omegabot.ui.OmegaRoutes.APP_ACCESS) { com.omegabot.ui.OmegaAppAccessScreen(onBack = { navController.safePopBackStack() }) }
         composable(com.omegabot.ui.OmegaRoutes.APPEARANCE) {
             com.omegabot.ui.OmegaAppearanceScreen(onBack = { navController.safePopBackStack() }, onMore = { navController.safeNavigate(Routes.APPEARANCE) })

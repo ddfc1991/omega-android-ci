@@ -902,6 +902,18 @@ class MainActivity : ComponentActivity() {
             com.omegabot.ui.OmegaPrefs.setSkin(this, com.omegabot.ui.OmegaSkins.byId(it))
         }
         intent.getStringExtra("ci_appearance_anchor")?.let { com.omegabot.ui.OmegaShellDebug.appearanceAnchor.value = it }
+        // [omegabot 1.0.10] 动态 demo items (no network needed for the gallery) and the distro mirror self-check
+        //   (resolves every Debian / Ubuntu mirror and probes the first byte; one logcat line per mirror).
+        if (intent.getBooleanExtra("ci_feed_demo", false)) kotlinx.coroutines.MainScope().launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { com.omegabot.feed.FeedRepo.seedDemo(applicationContext) }.onFailure { android.util.Log.w("OmegaFeedCI", "seed: ${it.message}") }
+            android.util.Log.i("OmegaFeedCI", "seeded demo items")
+        }
+        if (intent.getBooleanExtra("ci_distro_probe", false)) Thread {
+            for (id in listOf("debian", "ubuntu")) runCatching {
+                com.openminis.app.mibot.sandbox.LinuxDistros.probe(id).forEach { android.util.Log.i("OmegaDistroCI", "$id $it") }
+            }.onFailure { android.util.Log.w("OmegaDistroCI", "$id probe: ${it.message}") }
+            android.util.Log.i("OmegaDistroCI", "DONE")
+        }.start()
         intent.getStringExtra("ci_route")?.let { com.omegabot.ui.OmegaShellDebug.route.value = it }
         // [omegabot 1.0.5] Gallery: open the newest chat; pick a backdrop scene / chat colour.
         if (intent.getBooleanExtra("ci_open_chat", false)) com.omegabot.ui.OmegaShellDebug.openChat.value = true

@@ -149,6 +149,9 @@ object OmegaRoutes {
     const val LEGACY_SKILLS = "omega_legacy_skills"
     const val LEGACY_MEMORY = "omega_legacy_memory"
     const val LEGACY_MCP = "omega_legacy_mcp"
+    /** [omegabot 1.0.10] 动态 feed and the 沙箱 page (home tiles). */
+    const val FEED = "omega_feed"
+    const val SANDBOX_PAGE = "omega_sandbox_page"
     const val PLAN = "omega_plan?goal={goal}&id={id}"
     fun plan(goal: String? = null, id: String? = null) = "omega_plan?goal=${android.net.Uri.encode(goal.orEmpty())}&id=${id.orEmpty()}"
 }

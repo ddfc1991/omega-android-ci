@@ -7,6 +7,12 @@
  * PAX 扩展头、symlink/hardlink/目录）、发行版初始化（resolv.conf/hosts/group/镜像源/PS1）、
  * 安装编排（busy 标记 + 后台线程 + 多镜像回退）、installed/.ok 状态。
  *
+ * [omegabot 1.0.10] Downloads go to a cache file first (HTTP Range resume, sha256 from the
+ * mirror's SHA256SUMS / yaml / proot-distro plugin), then extract; mirrors are tried in order and
+ * each failure is reported as "host：HTTP 403" etc. UA is a non-browser string (TUNA 403s
+ * browser-like UAs). Debian/Ubuntu fall back to proot-distro release assets on GitHub (direct +
+ * ghfast.top / gh-proxy.com, sha256-checked), stripped of their top-level directory.
+ *
  * 与 Harkbox 的差异（有意的简化/修正）：
  *  - 进度/忙标记与 Harkbox 一致使用进程内 HashMap（Harkbox 并未用 SharedPreferences
  *    持久化 progress/busy；安装完成状态由 <dir>/.ok 文件持久化）。
@@ -98,12 +104,23 @@ object LinuxDistros {
 
     private fun set(id: String, msg: String, cb: (String) -> Unit) {
         synchronized(progress) { progress[id] = msg }
-        cb(msg)
+        if (id.isNotEmpty()) _live.value = _live.value + (id to msg)
+        runCatching { cb(msg) }
     }
 
     // ---------------------------------------------------------------------
     // 安装编排
     // ---------------------------------------------------------------------
+
+    /**
+     * [omegabot 1.0.10] Live install message per distro for Compose ("" = idle / done,
+     * "安装失败：…" = failed). Mirrors the in-process [progress] map.
+     */
+    private val _live = kotlinx.coroutines.flow.MutableStateFlow<Map<String, String>>(emptyMap())
+    val live: kotlinx.coroutines.flow.StateFlow<Map<String, String>> get() = _live
+
+    /** [omegabot 1.0.10] Non-browser UA: TUNA answers 403 to browser-looking UAs ("Mozilla/5.0 …"). */
+    val USER_AGENT: String = "OmegaBot/" + runCatching { com.openminis.app.BuildConfig.VERSION_NAME }.getOrDefault("1") + " (Linux; Android) proot-rootfs"
 
     /**
      * 一键安装（任务要求的签名）。progress 为 0f..1f 进度；消息内部转换为进度。
@@ -113,22 +130,52 @@ object LinuxDistros {
     }
 
     /**
-     * 一键安装（Harkbox Cb 等价）。onMessage 收到与 Harkbox 一致的进度文案，
-     * 例如 "下载并解压中 45% · 12 个文件 · mirrors.tuna.tsinghua.edu.cn"。
+     * 一键安装（Harkbox Cb 等价）。onMessage 收到进度文案，
+     * 例如 "下载中 45% · 12.3/35.4 MB · mirrors.tuna.tsinghua.edu.cn"。
      */
     fun installWithMessage(ctx: Context, id: String, onMessage: (String) -> Unit = {}) {
         installInternal(ctx, id, onMessage)
     }
 
+    /**
+     * [omegabot 1.0.10] Install and wait (plugins that ask for this distro). Returns null on
+     * success, else the error text. Joins an install that is already running.
+     */
+    suspend fun installBlocking(ctx: Context, id: String, onMessage: (String) -> Unit = {}): String? {
+        if (installed(ctx, id)) return null
+        if (!isBusy(id)) installInternal(ctx, id, onMessage)
+        var last = ""
+        while (true) {
+            kotlinx.coroutines.delay(500)
+            val st = state(id)
+            if (st != last) { last = st; if (st.isNotEmpty()) onMessage(st) }
+            if (!isBusy(id)) break
+        }
+        return if (installed(ctx, id)) null else state(id).ifBlank { "安装失败" }
+    }
+
     /** 消息 → 0f..1f 进度（粗粒度映射）。 */
     private fun messageToProgress(msg: String): Float = when {
-        msg.contains('%') -> (msg.substringBefore('%').trim().substringAfterLast(' ').toFloatOrNull() ?: 0f) / 100f
-        msg.contains(" MB") -> 0.5f
         msg.startsWith("安装失败") -> 0f
+        msg.contains('%') -> {
+            val p = (msg.substringBefore('%').trim().substringAfterLast(' ').toFloatOrNull() ?: 0f) / 100f
+            if (msg.startsWith("解压")) 0.6f + p * 0.38f else p * 0.6f
+        }
+        msg.contains(" MB") -> 0.5f
         msg.contains("最后设置") -> 0.99f
         msg.isEmpty() -> 1f
         else -> 0f
     }
+
+    /** One download candidate: URL, expected sha256 (null = mirror publishes none), leading path components to drop. */
+    data class Candidate(val url: String, val sha256: String?, val strip: Int = 0) {
+        val host: String get() = runCatching { URL(url).host }.getOrDefault(url)
+    }
+
+    /** A mirror that turns into a [Candidate] list when asked (directory listing / checksum file). */
+    class Mirror(val label: String, val resolve: () -> List<Candidate>)
+
+    private class HttpStatus(val code: Int, url: String) : IOException("HTTP $code（${runCatching { URL(url).host }.getOrDefault(url)}）")
 
     private fun installInternal(ctx: Context, id: String, onMessage: (String) -> Unit) {
         synchronized(busy) {
@@ -140,28 +187,48 @@ object LinuxDistros {
                 val app = ctx.applicationContext
                 val d = dir(app, id)
                 set(id, "正在找下载地址…", onMessage)
-                val urls = urls(id)
-                if (urls.isEmpty()) throw IOException("所有镜像都连不上，检查一下网络")
+                val mirrors = mirrors(id)
+                if (mirrors.isEmpty()) throw IOException("未知发行版：$id")
                 if (d.exists()) deleteTree(d)
                 val root = rootfs(app, id)
                 root.mkdirs()
+                val errors = ArrayList<String>()
+                val tried = HashSet<String>()
                 var ok = false
-                for (url in urls) {
-                    try {
-                        download(url, root, id, onMessage)
-                        set(id, "正在做最后设置…", onMessage)
-                        setup(app, id, root)
-                        FileOutputStream(File(d, ".ok")).use { }
-                        set(id, "", onMessage)
-                        ok = true
-                        break
+                loop@ for (m in mirrors) {
+                    val cands = try {
+                        m.resolve()
                     } catch (e: Exception) {
-                        // 单个镜像失败：清掉半成品，尝试下一个镜像
-                        deleteTree(root)
-                        root.mkdirs()
+                        errors.add("${m.label}：${e.message ?: e.javaClass.simpleName}")
+                        android.util.Log.w(TAG, "mirror ${m.label} unresolved: ${e.message}")
+                        continue
+                    }
+                    if (cands.isEmpty()) { errors.add("${m.label}：没有找到镜像文件"); continue }
+                    for (c in cands) {
+                        if (!tried.add(c.url)) continue
+                        try {
+                            val file = fetch(app, id, c, onMessage)
+                            set(id, "解压中 0% · ${c.host}", onMessage)
+                            extract(file, root, id, c, onMessage)
+                            set(id, "正在做最后设置…", onMessage)
+                            setup(app, id, root)
+                            FileOutputStream(File(d, ".ok")).use { }
+                            File(d, ".source").writeText(c.url + "\n")
+                            file.delete()
+                            set(id, "", onMessage)
+                            ok = true
+                            break@loop
+                        } catch (e: Exception) {
+                            val why = e.message ?: e.javaClass.simpleName
+                            errors.add("${c.host}：$why")
+                            android.util.Log.w(TAG, "candidate ${c.url} failed: $why")
+                            // 单个镜像失败：清掉半成品，尝试下一个镜像（已校验的下载缓存保留以便续传）
+                            deleteTree(root)
+                            root.mkdirs()
+                        }
                     }
                 }
-                if (!ok) throw IOException("所有镜像都连不上，检查一下网络")
+                if (!ok) throw IOException("所有镜像都失败 —— " + errors.joinToString("；").take(900))
             } catch (e: Exception) {
                 set(id, "安装失败：" + (e.message ?: ""), onMessage)
             } finally {
@@ -170,56 +237,101 @@ object LinuxDistros {
         }.start()
     }
 
+    /** [omegabot 1.0.10] Delete an installed distro (rootfs + markers); the download cache too. */
+    fun remove(ctx: Context, id: String): Boolean {
+        if (isBusy(id)) return false
+        deleteTree(dir(ctx.applicationContext, id))
+        synchronized(progress) { progress.remove(id) }
+        _live.value = _live.value - id
+        return true
+    }
+
     // ---------------------------------------------------------------------
-    // 下载地址解析（镜像源前缀 + 最新版本匹配）
+    // 下载地址（镜像列表，按顺序尝试）
     // ---------------------------------------------------------------------
 
+    private const val TAG = "LinuxDistros"
+
+    /** GitHub proot-distro release assets (termux, v4 format: one top-level dir → strip 1) with published sha256. */
+    private const val PD_DEBIAN = "termux/proot-distro/releases/download/v4.26.0/debian-trixie-aarch64-pd-v4.26.0.tar.xz"
+    private const val PD_DEBIAN_SHA = "cda75346f2c9e09e8a802665745b5a7e2bd6d8584dbf1c86c8c57ef54c4e2d3c"
+    private const val PD_UBUNTU = "termux/proot-distro/releases/download/v4.17.3/ubuntu-noble-aarch64-pd-v4.17.3.tar.xz"
+    private const val PD_UBUNTU_SHA = "81ac0fb0d16ded12ab11cede62f67b875ff56f9fa1aa9eb786415c3ec5c477d2"
+
+    /** GitHub download hosts tried in order (direct, then two CN proxies; sha256 guards the proxies). */
+    private val GH = listOf("https://github.com/", "https://ghfast.top/https://github.com/", "https://gh-proxy.com/https://github.com/")
+
+    private val LXC = listOf(
+        "https://mirrors.tuna.tsinghua.edu.cn/lxc-images",
+        "https://mirrors.cernet.edu.cn/lxc-images",
+        "https://images.linuxcontainers.org",
+    )
+
     /**
-     * 返回该发行版按优先级排列的 rootfs 下载地址（每个镜像源一个候选）。
-     * 与 Harkbox urls() 一致：先 GET 目录/清单页，用 last() 取"最大"匹配项。
+     * [omegabot 1.0.10] Mirrors for a distro, in the order they are tried. Each resolves lazily
+     * (one mirror's 403/404 never stops the rest — before 1.0.10 the first failing directory
+     * listing aborted the whole install with "HTTP 403").
      */
-    fun urls(id: String): List<String> {
-        val result = ArrayList<String>()
-        when (id) {
-            "alpine" -> {
-                val prefixes = arrayOf(
-                    "https://mirrors.tuna.tsinghua.edu.cn/alpine",
-                    "https://dl-cdn.alpinelinux.org/alpine",
-                    "https://mirrors.aliyun.com/alpine"
-                )
-                for (prefix in prefixes) {
-                    val content = get("$prefix/latest-stable/releases/aarch64/latest-releases.yaml")
-                    val file = last(content, "alpine-minirootfs-[0-9.]+-aarch64\\.tar\\.gz") ?: continue
-                    result.add("$prefix/latest-stable/releases/aarch64/$file")
-                }
-            }
-            "ubuntu" -> {
-                val prefixes = arrayOf(
-                    "https://mirrors.tuna.tsinghua.edu.cn/ubuntu-cdimage",
-                    "https://cdimage.ubuntu.com",
-                    "https://mirrors.aliyun.com/ubuntu-cdimage"
-                )
-                for (prefix in prefixes) {
-                    val content = get("$prefix/ubuntu-base/releases/24.04/release/")
-                    val file = last(content, "ubuntu-base-24\\.04(\\.[0-9]+)?-base-arm64\\.tar\\.gz") ?: continue
-                    result.add("$prefix/ubuntu-base/releases/24.04/release/$file")
-                }
-            }
-            "debian" -> {
-                val prefixes = arrayOf(
-                    "https://mirrors.tuna.tsinghua.edu.cn/lxc-images",
-                    "https://images.linuxcontainers.org",
-                    "https://mirrors.cernet.edu.cn/lxc-images"
-                )
-                for (prefix in prefixes) {
-                    val content = get("$prefix/images/debian/trixie/arm64/default/")
-                    val stamp = last(content, "20[0-9]{6}_[0-9]{2}:[0-9]{2}") ?: continue
-                    result.add("$prefix/images/debian/trixie/arm64/default/$stamp/rootfs.tar.xz")
-                }
+    fun mirrors(id: String): List<Mirror> = when (id) {
+        "alpine" -> listOf(
+            "https://mirrors.tuna.tsinghua.edu.cn/alpine",
+            "https://mirrors.ustc.edu.cn/alpine",
+            "https://dl-cdn.alpinelinux.org/alpine",
+        ).map { p ->
+            Mirror(hostOf(p)) {
+                val base = "$p/latest-stable/releases/aarch64/"
+                val yaml = get(base + "latest-releases.yaml")
+                val m = Pattern.compile("file:\\s*(alpine-minirootfs-[0-9.]+-aarch64\\.tar\\.gz)[\\s\\S]*?sha256:\\s*([0-9a-f]{64})").matcher(yaml)
+                if (m.find()) listOf(Candidate(base + m.group(1), m.group(2)))
+                else listOfNotNull(last(yaml, "alpine-minirootfs-[0-9.]+-aarch64\\.tar\\.gz")?.let { Candidate(base + it, null) })
             }
         }
-        return result
+        "debian" -> LXC.map { lxcMirror(it, "debian/trixie") } + GH.map { g -> Mirror(hostOf(g)) { listOf(Candidate(g + PD_DEBIAN, PD_DEBIAN_SHA, 1)) } }
+        "ubuntu" -> listOf(
+            "https://mirrors.tuna.tsinghua.edu.cn/ubuntu-cdimage",
+            "https://mirrors.aliyun.com/ubuntu-cdimage",
+            "https://mirrors.ustc.edu.cn/ubuntu-cdimage",
+            "https://cdimage.ubuntu.com",
+        ).map { p ->
+            Mirror(hostOf(p)) {
+                val base = "$p/ubuntu-base/releases/24.04/release/"
+                val sums = get(base + "SHA256SUMS")
+                val m = Pattern.compile("([0-9a-f]{64})\\s+\\*?(ubuntu-base-24\\.04(?:\\.([0-9]+))?-base-arm64\\.tar\\.gz)").matcher(sums)
+                var best: Candidate? = null; var bestPt = -1
+                while (m.find()) {
+                    val pt = m.group(3)?.toIntOrNull() ?: 0
+                    if (pt > bestPt) { bestPt = pt; best = Candidate(base + m.group(2), m.group(1)) }
+                }
+                listOfNotNull(best)
+            }
+        } + LXC.map { lxcMirror(it, "ubuntu/noble") } + GH.map { g -> Mirror(hostOf(g)) { listOf(Candidate(g + PD_UBUNTU, PD_UBUNTU_SHA, 1)) } }
+        else -> emptyList()
     }
+
+    /**
+     * LXC image server: newest build directories first (a mirror can list today's directory before
+     * its files have synced — TUNA did on 2026-12-06), each taken only when its SHA256SUMS exists.
+     */
+    private fun lxcMirror(prefix: String, path: String) = Mirror(hostOf(prefix)) {
+        val dirUrl = "$prefix/images/$path/arm64/default/"
+        val listing = get(dirUrl)
+        val m = Pattern.compile("20[0-9]{6}_[0-9]{2}(?::|%3A|%3a)[0-9]{2}").matcher(listing)
+        val stamps = java.util.TreeSet<String>()
+        while (m.find()) stamps.add(m.group().replace("%3A", ":").replace("%3a", ":"))
+        val out = ArrayList<Candidate>()
+        for (st in stamps.descendingSet().take(3)) {
+            val sums = try { get("$dirUrl$st/SHA256SUMS") } catch (e: Exception) { continue }
+            val h = Pattern.compile("([0-9a-f]{64})\\s+\\*?rootfs\\.tar\\.xz").matcher(sums)
+            if (h.find()) out.add(Candidate("$dirUrl$st/rootfs.tar.xz", h.group(1)))
+        }
+        if (out.isEmpty()) throw IOException("没有完整的镜像目录")
+        out
+    }
+
+    private fun hostOf(u: String): String = runCatching { URL(u).host }.getOrDefault(u)
+
+    /** Legacy flat URL list (first candidate of each mirror). Network calls; never throws. */
+    fun urls(id: String): List<String> = mirrors(id).mapNotNull { m -> runCatching { m.resolve().firstOrNull()?.url }.getOrNull() }
 
     /**
      * 取 text 中正则 regex 的"最大"匹配（字典序最大 = 最新版本/时间戳）。
@@ -235,47 +347,152 @@ object LinuxDistros {
         return best
     }
 
-    /** GET 并返回 UTF-8 文本（跟随重定向；非 200 抛 IOException("HTTP x")）。 */
-    private fun get(url: String): String {
+    private fun open(url: String, connectMs: Int = 10000, readMs: Int = 20000): HttpURLConnection {
         val conn = URL(url).openConnection() as HttpURLConnection
-        conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) HarkMulti")
-        conn.connectTimeout = 10000
-        conn.readTimeout = 15000
+        conn.setRequestProperty("User-Agent", USER_AGENT)
+        conn.setRequestProperty("Accept-Encoding", "identity")
+        conn.connectTimeout = connectMs
+        conn.readTimeout = readMs
         conn.instanceFollowRedirects = true
-        if (conn.responseCode != 200) throw IOException("HTTP ${conn.responseCode}")
-        val baos = ByteArrayOutputStream()
-        conn.inputStream.use { ins ->
-            val buf = ByteArray(8192)
-            while (true) {
-                val r = ins.read(buf)
-                if (r <= 0) break
-                baos.write(buf, 0, r)
-            }
+        return conn
+    }
+
+    /** GET 并返回 UTF-8 文本（跟随重定向；非 200 抛 HttpStatus）。 */
+    private fun get(url: String): String {
+        val conn = open(url)
+        try {
+            val code = conn.responseCode
+            if (code != 200) throw HttpStatus(code, url)
+            return conn.inputStream.use { String(it.readBytes(), Charsets.UTF_8) }
+        } finally { conn.disconnect() }
+    }
+
+    /**
+     * [omegabot 1.0.10] Self-check: resolve every mirror and probe the first byte of each
+     * candidate. One line per mirror: "host 206 url" or "host ERR why". Network; call off main.
+     */
+    fun probe(id: String): List<String> = mirrors(id).map { m ->
+        try {
+            val c = m.resolve().firstOrNull() ?: return@map "${m.label} ERR 没有候选"
+            val conn = open(c.url)
+            conn.setRequestProperty("Range", "bytes=0-0")
+            val code = try { conn.responseCode } finally { conn.disconnect() }
+            "${m.label} $code ${c.url}" + if (c.sha256 != null) " sha256=${c.sha256.take(12)}…" else ""
+        } catch (e: Exception) {
+            "${m.label} ERR ${e.message ?: e.javaClass.simpleName}"
         }
-        return baos.toString("UTF-8")
     }
 
     // ---------------------------------------------------------------------
-    // 下载 + 解压
+    // 下载（可续传）+ 校验 + 解压
     // ---------------------------------------------------------------------
 
+    private fun cacheFile(ctx: Context, id: String, c: Candidate): File {
+        val key = c.sha256 ?: Integer.toHexString(c.url.hashCode())
+        return File(File(base(ctx), "cache"), "$id-$key.part").apply { parentFile?.mkdirs() }
+    }
+
     /**
-     * HTTP 下载并直接解压到 file（rootfs 目录）。
-     * .xz（Debian）走 org.tukaani.xz.XZInputStream（反射加载），.gz 走 GZIPInputStream。
+     * Download [c] into the cache with HTTP Range resume (3 attempts, a verified file is reused —
+     * the same image on two LXC mirrors shares one cache file), then check sha256.
+     */
+    private fun fetch(ctx: Context, id: String, c: Candidate, cb: (String) -> Unit): File {
+        val dest = cacheFile(ctx, id, c)
+        val host = c.host
+        var attempt = 0
+        while (true) {
+            val have = if (dest.exists()) dest.length() else 0L
+            val conn = open(c.url, 15000, 30000)
+            if (have > 0) conn.setRequestProperty("Range", "bytes=$have-")
+            try {
+                val code = conn.responseCode
+                if (code == 416 && have > 0) { conn.disconnect(); break } // already complete
+                if (code != 200 && code != 206) throw HttpStatus(code, c.url)
+                val append = code == 206 && have > 0
+                val total = if (code == 206) {
+                    conn.getHeaderField("Content-Range")?.substringAfterLast('/')?.trim()?.toLongOrNull() ?: -1L
+                } else conn.contentLengthLong
+                if (total > 0) {
+                    val free = runCatching { android.os.StatFs(base(ctx).apply { mkdirs() }.path).availableBytes }.getOrDefault(Long.MAX_VALUE)
+                    if (free < total * 4) throw IOException("手机空间不足（需要约 ${(total * 4) shr 20} MB，剩 ${free shr 20} MB）")
+                }
+                var done = if (append) have else 0L
+                FileOutputStream(dest, append).use { out ->
+                    conn.inputStream.use { ins ->
+                        val buf = ByteArray(65536)
+                        var lastUpdate = 0L
+                        while (true) {
+                            val n = ins.read(buf)
+                            if (n < 0) break
+                            out.write(buf, 0, n)
+                            done += n
+                            val now = System.currentTimeMillis()
+                            if (now - lastUpdate >= 400) {
+                                lastUpdate = now
+                                val mb = String.format(java.util.Locale.US, "%.1f", done / 1048576.0)
+                                set(id, if (total > 0) "下载中 ${done * 100 / total}% · $mb/${String.format(java.util.Locale.US, "%.1f", total / 1048576.0)} MB · $host"
+                                        else "下载中 $mb MB · $host", cb)
+                            }
+                        }
+                    }
+                }
+                if (total > 0 && dest.length() < total) throw java.io.EOFException("下载中断（${dest.length()}/$total）")
+                break
+            } catch (e: HttpStatus) {
+                throw e
+            } catch (e: IOException) {
+                if (e.message?.startsWith("手机空间不足") == true) throw e
+                attempt++
+                if (attempt >= 3) throw IOException("下载失败（重试 3 次）：${e.message}")
+                set(id, "网络中断，正在续传（第 ${attempt + 1} 次）· $host", cb)
+                Thread.sleep(1500L * attempt)
+            } finally {
+                conn.disconnect()
+            }
+        }
+        if (c.sha256 != null) {
+            set(id, "正在校验 sha256 · $host", cb)
+            val got = sha256(dest)
+            if (!got.equals(c.sha256, ignoreCase = true)) {
+                dest.delete()
+                throw IOException("sha256 校验失败（期望 ${c.sha256.take(12)}…，实际 ${got.take(12)}…）")
+            }
+        }
+        return dest
+    }
+
+    private fun sha256(f: File): String {
+        val md = java.security.MessageDigest.getInstance("SHA-256")
+        FileInputStream(f).use { ins ->
+            val buf = ByteArray(65536)
+            while (true) { val n = ins.read(buf); if (n <= 0) break; md.update(buf, 0, n) }
+        }
+        return md.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    /** Extract a downloaded archive (xz or gzip by magic bytes) into [root]. */
+    private fun extract(file: File, root: File, id: String, c: Candidate, cb: (String) -> Unit) {
+        val total = file.length()
+        val counting = Counting(BufferedInputStream(FileInputStream(file), 65536))
+        val stream = openDecompressor(counting, file)
+        try {
+            untar(BufferedInputStream(stream, 65536), root, id, cb, counting, total, c.host, c.strip)
+        } finally {
+            runCatching { stream.close() }
+        }
+    }
+
+    /**
+     * HTTP 下载并解压到 file（rootfs 目录）。保留旧签名：先下载到缓存再解压。
      */
     fun download(url: String, file: File, id: String, cb: (String) -> Unit = {}) {
-        val conn = URL(url).openConnection() as HttpURLConnection
-        conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) HarkMulti")
-        conn.connectTimeout = 15000
-        conn.readTimeout = 30000
-        if (conn.responseCode != 200) throw IOException("HTTP ${conn.responseCode}")
-        val total = conn.contentLength.toLong()
-        val counting = Counting(BufferedInputStream(conn.inputStream, 65536))
-        val stream = openDecompressor(counting, url)
-        val host = URL(url).host
-        untar(BufferedInputStream(stream, 65536), file, id, cb, counting, total, host)
-        stream.close()
-        conn.disconnect()
+        val tmp = File(file.parentFile ?: file, ".dl-${Integer.toHexString(url.hashCode())}.part")
+        val conn = open(url, 15000, 30000)
+        try {
+            if (conn.responseCode != 200) throw HttpStatus(conn.responseCode, url)
+            FileOutputStream(tmp).use { o -> conn.inputStream.use { it.copyTo(o, 65536) } }
+        } finally { conn.disconnect() }
+        try { extract(tmp, file, id, Candidate(url, null), cb) } finally { tmp.delete() }
     }
 
     /**
@@ -286,18 +503,19 @@ object LinuxDistros {
         download(url, file, "", { msg -> progress(messageToProgress(msg)) })
     }
 
-    /**
-     * 按扩展名选择解压流。.xz 需 org.tukaani:xz（Harkbox 同款）；通过反射避免编译期依赖，
-     * 缺库时抛出带部署说明的 IOException。
-     */
-    private fun openDecompressor(raw: InputStream, url: String): InputStream {
-        if (!url.endsWith(".xz")) return GZIPInputStream(raw, 65536)
+    /** xz (FD 37 7A 58 5A 00) → org.tukaani.xz; gzip (1F 8B) → GZIPInputStream; else plain tar. */
+    private fun openDecompressor(raw: InputStream, file: File): InputStream {
+        val head = ByteArray(6)
+        FileInputStream(file).use { it.read(head) }
+        val xz = (head[0].toInt() and 0xff) == 0xFD && head[1] == '7'.code.toByte() && head[2] == 'z'.code.toByte()
+        val gz = (head[0].toInt() and 0xff) == 0x1F && (head[1].toInt() and 0xff) == 0x8B
+        if (gz) return GZIPInputStream(raw, 65536)
+        if (!xz) return raw
         return try {
             val cls = Class.forName("org.tukaani.xz.XZInputStream")
             cls.getConstructor(InputStream::class.java).newInstance(raw) as InputStream
         } catch (e: Exception) {
-            throw IOException("需要 XZ 解压库 org.tukaani.xz（Debian rootfs 为 .tar.xz）。" +
-                    "请在 Omega build.gradle 添加 org.tukaani:xz 依赖。原因：${e.message}")
+            throw IOException("需要 XZ 解压库 org.tukaani.xz：${e.message}")
         }
     }
 
@@ -309,7 +527,8 @@ object LinuxDistros {
         cb: (String) -> Unit,
         counting: Counting,
         total: Long,
-        host: String
+        host: String,
+        strip: Int = 0
     ) {
         val header = ByteArray(512)
         val links = ArrayList<Array<String>>()   // 硬链接 [安全目标, 安全路径]
@@ -321,6 +540,7 @@ object LinuxDistros {
         var longlink = ""    // GNU 'K'
         var paxPath: String? = null
         var paxLink: String? = null
+        var paxSize: Long? = null
 
         while (true) {
             readFully(input, header, 512)
@@ -328,7 +548,7 @@ object LinuxDistros {
 
             var hName = str(header, 0, 100)
             val mode = octal(header, 100, 8).toInt()
-            val size = octal(header, 124, 12)
+            val size = paxSize?.takeIf { header[156].toInt().toChar() !in charArrayOf('x', 'g', 'L', 'K') } ?: octal(header, 124, 12)
             val typeflag = header[156].toInt().toChar()
             linkname = str(header, 157, 100)
             if (str(header, 257, 5) == "ustar") {
@@ -349,6 +569,7 @@ object LinuxDistros {
                     parsePax(readData(input, size)) { k, v ->
                         if (k == "path") paxPath = v
                         if (k == "linkpath") paxLink = v
+                        if (k == "size") paxSize = v.trim().toLongOrNull()
                     }
                     continue
                 }
@@ -360,9 +581,10 @@ object LinuxDistros {
 
             val entryName = paxPath ?: if (longname.isNotEmpty()) longname else hName
             val entryLink = paxLink ?: if (longlink.isNotEmpty()) longlink else linkname
-            paxPath = null; paxLink = null; longname = ""; longlink = ""
+            paxPath = null; paxLink = null; paxSize = null; longname = ""; longlink = ""
 
-            val safePath = safe(entryName)
+            // [omegabot 1.0.10] proot-distro tarballs wrap the rootfs in one top-level directory.
+            val safePath = stripped(safe(entryName), strip)
             val f = if (safePath == null) null else File(dir, safePath)
             if (f != null) f.parentFile?.mkdirs()
 
@@ -382,7 +604,7 @@ object LinuxDistros {
                     skip(input, roundUp(size))
                 }
                 '1' -> { // 硬链接：延迟到末尾统一处理
-                    val target = safe(entryLink)
+                    val target = stripped(safe(entryLink), strip)
                     if (safePath != null && target != null) links.add(arrayOf(target, safePath))
                     skip(input, roundUp(size))
                 }
@@ -412,7 +634,7 @@ object LinuxDistros {
             val now = System.currentTimeMillis()
             if (now - lastUpdate >= 400) {
                 val prog = if (total > 0) "${counting.n * 100 / total}%" else "${counting.n shr 20} MB"
-                set(id, "下载并解压中 $prog · $count 个文件 · $host", cb)
+                set(id, "解压中 $prog · $count 个文件 · $host", cb)
                 lastUpdate = now
             }
         }
@@ -456,6 +678,14 @@ object LinuxDistros {
         untar(input, dir, "", {}, Counting(input), -1L, "")
     }
 
+    /** Drop [n] leading components ("debian-trixie-aarch64/usr/bin" → "usr/bin"); null when nothing is left. */
+    private fun stripped(path: String?, n: Int): String? {
+        if (path == null || n <= 0) return path
+        val parts = path.split('/')
+        if (parts.size <= n) return null
+        return parts.drop(n).joinToString("/").ifEmpty { null }
+    }
+
     /** PAX 记录解析："LEN key=value\n" 序列。 */
     private fun parsePax(data: ByteArray, on: (String, String) -> Unit) {
         val s = String(data, Charsets.UTF_8)
@@ -491,17 +721,42 @@ object LinuxDistros {
     }
 
     // ---------------------------------------------------------------------
-    // 发行版初始化（等价 Harkbox setup()）
+    // 发行版初始化（首启修复）
     // ---------------------------------------------------------------------
 
-    /** 解压完成后初始化 rootfs：DNS、hosts、tmp/root 权限、group 补充、镜像源、PS1 欢迎。 */
+    /** apt mirrors probed in order at first boot; the first that answers wins. */
+    private val DEBIAN_APT = listOf(
+        "https://mirrors.aliyun.com" to "https://mirrors.aliyun.com",
+        "https://mirrors.tuna.tsinghua.edu.cn" to "https://mirrors.tuna.tsinghua.edu.cn",
+        "https://mirrors.ustc.edu.cn" to "https://mirrors.ustc.edu.cn",
+        "http://deb.debian.org" to "http://security.debian.org",
+    )
+    private val UBUNTU_APT = listOf(
+        "https://mirrors.aliyun.com/ubuntu-ports",
+        "https://mirrors.tuna.tsinghua.edu.cn/ubuntu-ports",
+        "https://mirrors.ustc.edu.cn/ubuntu-ports",
+        "http://ports.ubuntu.com/ubuntu-ports",
+    )
+
+    private fun reachable(url: String): Boolean = try {
+        val c = open(url, 6000, 8000)
+        c.setRequestProperty("Range", "bytes=0-0")
+        try { c.responseCode in 200..299 } finally { c.disconnect() }
+    } catch (e: Exception) { false }
+
+    private fun codename(dir: File, fallback: String): String =
+        read(File(dir, "etc/os-release"))?.lineSequence()?.firstOrNull { it.startsWith("VERSION_CODENAME=") }
+            ?.substringAfter('=')?.trim('"', ' ')?.ifBlank { null } ?: fallback
+
+    /** 解压完成后初始化 rootfs：DNS、hosts、tmp/root 权限、group 补充、可达的 apt 镜像源、PS1 欢迎。 */
     private fun setup(ctx: Context, id: String, dir: File) {
-        write(File(dir, "etc/resolv.conf"), "nameserver 223.5.5.5\nnameserver 8.8.8.8\n")
+        write(File(dir, "etc/resolv.conf"), "nameserver 223.5.5.5\nnameserver 119.29.29.29\nnameserver 8.8.8.8\n")
         write(File(dir, "etc/hosts"), "127.0.0.1 localhost\n::1 localhost ip6-localhost\n")
         val tmp = File(dir, "tmp")
         tmp.mkdirs()
-        Os.chmod(tmp.path, 0x1FF) // 0o777
+        Os.chmod(tmp.path, 0x3FF) // 0o1777
         File(dir, "root").mkdirs()
+        File(dir, "dev/shm").mkdirs()
 
         // 把 app 的 supplementary groups / uid 写进 etc/group，避免 rootfs 内权限问题
         val status = read(File("/proc/self/status"))
@@ -528,31 +783,91 @@ object LinuxDistros {
             }
         }
 
-        if (id == "alpine") {
-            replaceIn(File(dir, "etc/apk/repositories"), "dl-cdn.alpinelinux.org", "mirrors.aliyun.com")
-        } else {
-            write(File(dir, "etc/apt/apt.conf.d/01-proot"), "APT::Sandbox::User \"root\";\n")
-            for (f in arrayOf(
-                "etc/apt/sources.list.d/debian.sources",
-                "etc/apt/sources.list.d/ubuntu.sources",
-                "etc/apt/sources.list"
-            )) {
-                val file = File(dir, f)
-                replaceIn(file, "deb.debian.org", "mirrors.aliyun.com")
-                replaceIn(file, "security.debian.org", "mirrors.aliyun.com")
-                replaceIn(file, "ports.ubuntu.com", "mirrors.aliyun.com")
+        when (id) {
+            "alpine" -> {
+                val repo = File(dir, "etc/apk/repositories")
+                val pick = listOf("https://mirrors.tuna.tsinghua.edu.cn", "https://mirrors.ustc.edu.cn")
+                    .firstOrNull { reachable("$it/alpine/latest-stable/main/aarch64/APKINDEX.tar.gz") }
+                if (pick != null) replaceIn(repo, "https://dl-cdn.alpinelinux.org", pick)
+            }
+            "debian" -> {
+                aptCommon(dir)
+                val suite = codename(dir, "trixie")
+                val (m, sec) = DEBIAN_APT.firstOrNull { reachable("${it.first}/debian/dists/$suite/Release") } ?: DEBIAN_APT.last()
+                val comps = "main contrib non-free non-free-firmware"
+                val key = "/usr/share/keyrings/debian-archive-keyring.gpg"
+                write(File(dir, "etc/apt/sources.list.d/debian.sources"),
+                    "Types: deb\nURIs: $m/debian\nSuites: $suite $suite-updates\nComponents: $comps\nSigned-By: $key\n\n" +
+                    "Types: deb\nURIs: $sec/debian-security\nSuites: $suite-security\nComponents: $comps\nSigned-By: $key\n")
+                write(File(dir, "etc/apt/sources.list"), "# OmegaBot: see sources.list.d/debian.sources\n")
+            }
+            "ubuntu" -> {
+                aptCommon(dir)
+                val suite = codename(dir, "noble")
+                val m = UBUNTU_APT.firstOrNull { reachable("$it/dists/$suite/Release") } ?: UBUNTU_APT.last()
+                write(File(dir, "etc/apt/sources.list.d/ubuntu.sources"),
+                    "Types: deb\nURIs: $m\nSuites: $suite $suite-updates $suite-backports $suite-security\n" +
+                    "Components: main restricted universe multiverse\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n")
+                write(File(dir, "etc/apt/sources.list"), "# OmegaBot: see sources.list.d/ubuntu.sources\n")
             }
         }
 
-        val distroName = find(id)?.name ?: id
-        val hark = buildString {
+        val profile = buildString {
             append("export TERM=dumb\n")
             append("export LANG=C.UTF-8\n")
             append("export PS1='\\u@").append(id).append(":\\w\\$ '\n")
-            append("[ -f /root/.hark_welcome ] || { echo '欢迎！这是装在 HarkMulti 里的 ")
-            append(distroName).append("（PRoot）。'; echo '手机存储在 /sdcard。退出输入 exit。'; touch /root/.hark_welcome; }\n")
         }
-        write(File(dir, "etc/profile.d/hark.sh"), hark)
+        rm(File(dir, "etc/profile.d/hark.sh"))
+        write(File(dir, "etc/profile.d/omega.sh"), profile)
+    }
+
+    /** apt under PRoot: no _apt sandbox user, retries, no recommends, no interactive dpkg prompts. */
+    private fun aptCommon(dir: File) {
+        write(File(dir, "etc/apt/apt.conf.d/01-proot"),
+            "APT::Sandbox::User \"root\";\nAcquire::Retries \"3\";\nAPT::Install-Recommends \"false\";\nDpkg::Options { \"--force-confdef\"; \"--force-confold\"; };\n")
+        File(dir, "var/lib/dpkg/updates").mkdirs()
+        File(dir, "var/cache/apt/archives/partial").mkdirs()
+        // termux/lxc images may ship a docker-clean hook that fails under PRoot
+        rm(File(dir, "etc/apt/apt.conf.d/docker-clean"))
+    }
+
+    // ---------------------------------------------------------------------
+    // 命令执行（插件 / 沙箱页）
+    // ---------------------------------------------------------------------
+
+    /**
+     * [omegabot 1.0.10] Run [cmd] (`/bin/sh -lc`) in distro [id]; returns exit code + merged output
+     * (≤ 256 KB kept). Blocking; call off the main thread. Exit 124 = timeout.
+     */
+    fun exec(ctx: Context, id: String, cmd: String, timeoutMs: Long = 60_000): Pair<Int, String> {
+        if (!installed(ctx, id)) return 127 to "${find(id)?.name ?: id} 还没安装"
+        val p = builder(ctx.applicationContext, id, 0, 0, cmd).start()
+        runCatching { p.outputStream.close() }
+        val out = StringBuilder()
+        val reader = Thread {
+            runCatching {
+                p.inputStream.bufferedReader(Charsets.UTF_8).use { r ->
+                    val buf = CharArray(8192)
+                    while (true) {
+                        val n = r.read(buf); if (n < 0) break
+                        synchronized(out) { if (out.length < 262_144) out.append(buf, 0, minOf(n, 262_144 - out.length)) }
+                    }
+                }
+            }
+        }.apply { isDaemon = true; start() }
+        val done = p.waitFor(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
+        if (!done) { p.destroyForcibly(); reader.join(1000); return 124 to synchronized(out) { out.toString() } + "\n（超时）" }
+        reader.join(2000)
+        return p.exitValue() to synchronized(out) { out.toString() }
+    }
+
+    /** [omegabot 1.0.10] Quick health check inside the distro (os-release, arch, package manager, DNS). */
+    fun selfCheck(ctx: Context, id: String): Pair<Boolean, String> {
+        val (code, out) = exec(ctx, id,
+            "head -n 2 /etc/os-release; echo \"arch: \$(uname -m)\"; " +
+            "(command -v apt-get >/dev/null && apt-get --version | head -n 1) || (command -v apk >/dev/null && apk --version); " +
+            "(getent hosts mirrors.aliyun.com || nslookup mirrors.aliyun.com 2>/dev/null | tail -n 2) | head -n 1; echo OMEGA_OK", 45_000)
+        return (code == 0 && out.contains("OMEGA_OK")) to out.replace("OMEGA_OK", "").trim()
     }
 
     // ---------------------------------------------------------------------

@@ -241,7 +241,7 @@ home
 gal home-list 3
 has g-home-list "发消息给" && note "PASS home shows the bottom pill (发消息给 …)" || note "WARN home pill not found in dump"
 has g-home-list 'content-desc="新对话"' && note "PASS home has the separate new-chat button" || note "WARN new-chat button not in dump"
-has g-home-list '"规划"' && note "PASS home shows the pinned agents" || note "WARN pinned agents not found in dump"
+has g-home-list '"动态"' && note "PASS home shows the pinned agents" || note "WARN pinned agents not found in dump"
 launch --ez ci_open_chat true; gal chat 4
 has g-chat 'content-desc="返回"' && note "PASS chat screen has the back button" || note "WARN chat back button not in dump"
 home
@@ -314,6 +314,7 @@ sys.exit(0 if ok else 1)
 PY
 [ -f "$HERE/smoke-ux107.sh" ] && . "$HERE/smoke-ux107.sh"
 [ -f "$HERE/smoke-108.sh" ] && . "$HERE/smoke-108.sh"
+[ -f "$HERE/smoke-110.sh" ] && . "$HERE/smoke-110.sh"
 note "INFO gallery: $(ls "$OUT"/g-*.png 2>/dev/null | wc -l) screenshots"
 
 alive || bad "app died during the smoke test"

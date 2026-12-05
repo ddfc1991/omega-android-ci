@@ -36,6 +36,15 @@ const STATE = ['PENDING', 'LOADING', 'ACTIVE', 'FAILED', 'DISPOSED', 'UNLOADING'
 const out = (obj) => { try { fs.writeSync(1, JSON.stringify(obj) + '\n') } catch {} }
 const notify = (method, params) => out({ jsonrpc: '2.0', method, params })
 const log = (level, name, text) => notify('log', { level, name, text: String(text).slice(0, 4000), ts: Date.now() })
+// [omegabot 1.0.10] host → app requests (answered by DshHostBridge.onRequest): distro.info / distro.exec.
+let hostSeq = 0
+const hostPending = new Map()
+const hostCall = (method, params, timeoutMs = 120000) => new Promise((resolve, reject) => {
+  const id = 'h' + (++hostSeq)
+  const t = setTimeout(() => { hostPending.delete(id); reject(new Error(method + ' timed out')) }, timeoutMs)
+  hostPending.set(id, { resolve, reject, t })
+  out({ jsonrpc: '2.0', id, method, params })
+})
 
 // Plugin code must not write to our RPC channel: route console.* to the log.
 for (const [k, lv] of [['log', 'info'], ['info', 'info'], ['warn', 'warn'], ['error', 'error'], ['debug', 'debug']]) {
@@ -51,6 +60,20 @@ function safeJson(x) { try { return JSON.stringify(x) } catch { return String(x)
 const specPath = process.argv[2]
 if (!specPath) { log('error', 'host', 'usage: host.mjs <spec.json>'); process.exit(2) }
 const spec = JSON.parse(fs.readFileSync(specPath, 'utf8'))
+// [omegabot 1.0.10] package.json dsh.distro picks the Linux a plugin's commands run in
+// ("alpine" default · "debian" · "ubuntu" · "selected" = the 沙箱 page's choice). Node itself
+// stays in the built-in Alpine sandbox; plugins reach their distro through globalThis.omega.distro.
+const distroId = String(spec.distro || 'alpine')
+globalThis.omega = Object.assign(globalThis.omega ?? {}, {
+  distro: Object.freeze({
+    id: distroId,
+    info: () => hostCall('distro.info', {}),
+    exec: (cmd, opts = {}) => {
+      const timeoutMs = Math.min(Math.max(Number(opts.timeoutMs) || 60000, 1000), 600000)
+      return hostCall('distro.exec', { cmd: String(cmd), timeoutMs }, timeoutMs + 15000)
+    },
+  }),
+})
 const profile = path.resolve(spec.profile)
 const baseUrl = pathToFileURL(profile + '/').href
 const pkgDir = path.join(profile, 'node_modules', spec.pkg)
@@ -722,6 +745,11 @@ const rl = readline.createInterface({ input: process.stdin })
 let ready = null
 rl.on('line', async (line) => {
   let msg; try { msg = JSON.parse(line) } catch { return }
+  if (msg && msg.method == null && typeof msg.id === 'string' && hostPending.has(msg.id)) {
+    const p = hostPending.get(msg.id); hostPending.delete(msg.id); clearTimeout(p.t)
+    if (msg.error) p.reject(new Error(msg.error.message || 'error')); else p.resolve(msg.result)
+    return
+  }
   if (!msg || msg.method == null || msg.id == null) return
   const reply = (result) => out({ jsonrpc: '2.0', id: msg.id, result })
   const fail = (e) => out({ jsonrpc: '2.0', id: msg.id, error: { code: -32000, message: String(e?.message || e) } })
