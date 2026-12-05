@@ -38,9 +38,11 @@ has g-settings-108 '"手机与电脑"' || scroll_find "手机与电脑" settings
 home; launch --es ci_tab chat; sleep 2; dump h108
 if tap desc "更多选项"; then
   sleep 2; gal home-more-sheet 1
-  n=0; for t in 新对话 新计划 "Omega 引擎"; do has g-home-more-sheet "text=\"$t\"" && n=$((n+1)); done
+  # [1.0.10] 新计划 left the home (planning lives in chat); the sheet's second item is 动态.
+  n=0; for t in 新对话 动态 "Omega 引擎"; do has g-home-more-sheet "text=\"$t\"" && n=$((n+1)); done
+  has g-home-more-sheet 'text="新计划"' && bad "⋯ still lists 新计划 (removed from the home in 1.0.10)"
   has g-home-more-sheet 'text="外观"' && bad "⋯ still lists 外观 (should be 3 items)"
-  [ "$n" = 3 ] && note "PASS ⋯ sheet has 新对话 / 新计划 / Omega 引擎" || bad "⋯ sheet items: $n/3"
+  [ "$n" = 3 ] && note "PASS ⋯ sheet has 新对话 / 动态 / Omega 引擎" || bad "⋯ sheet items: $n/3"
   if dy=$(bounds_y "$OUT/xml/h108.xml" "设备") && sy=$(bounds_y "$OUT/xml/g-home-more-sheet.xml" "新对话"); then
     set -- $dy; dev_bottom=$2; set -- $sy; sheet_top=$1
     if [ "$sheet_top" -gt "$dev_bottom" ]; then note "PASS ⋯ sheet (y=$sheet_top) sits below the agents row (设备 bottom y=$dev_bottom): no overlap"
