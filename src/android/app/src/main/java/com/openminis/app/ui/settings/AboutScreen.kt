@@ -118,6 +118,15 @@ fun AboutScreen(onBack: () -> Unit) {
                 // LocalInAppBrowserLauncher ambient defaults to a no-op when
                 // no InAppBrowserHost is in the tree above this screen — and
                 // nothing wraps Settings, so the row used to be a dead tap.
+                onClick = { openExternalUrl(context, "https://github.com/ddfc1991/omega-android-ci") },
+                trailing = { ExternalLinkIcon() },
+            )
+            // GPL-3.0 attribution: OmegaBot is a fork of OpenMinis. Kept as its
+            // own row so the primary source-code entry opens our repo.
+            SettingsRow(
+                icon = Icons.Outlined.Code,
+                iconColor = tileBlue,
+                title = "基于 OpenMinis（GPL-3.0）",
                 onClick = { openExternalUrl(context, "https://github.com/OpenMinis/OpenMinis") },
                 trailing = { ExternalLinkIcon() },
                 showDivider = false,

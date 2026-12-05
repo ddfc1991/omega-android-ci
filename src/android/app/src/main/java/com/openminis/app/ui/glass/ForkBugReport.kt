@@ -16,7 +16,7 @@ import com.openminis.app.R
  * docs/fork/bug-report.md.
  */
 object ForkBugReport {
-    const val REPO = "dl1991/OpenMinis"
+    const val REPO = "ddfc1991/omega-android-ci"
 
     fun deviceSummary(): String = buildString {
         appendLine("| Field | Value |")

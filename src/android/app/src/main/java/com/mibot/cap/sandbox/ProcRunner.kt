@@ -44,7 +44,7 @@ object ProcRunner {
         /** 容器的网络代理;空串表示不用(见 NetProxyStore)。不允许联网时调用方给空串。 */
         proxy: String = "",
     ): Map<String, String> = buildMap {
-        put("PROOT_LOADER", dirs.lib("libproot_loader.so").path)
+        put("PROOT_LOADER", dirs.lib("libproot-loader.so").path)
         put("PROOT_TMP_DIR", dirs.tmp.path)
         put("HOME", "/root")
         put("PATH", PATH)
