@@ -425,23 +425,33 @@ object FeedRepo {
         _version.value = _version.value + 1
     }
 
+    /** [id] "tag:<t>" clears both the learned weight and the chat prior of a topic; "s:<id>" a source. */
     suspend fun removeInterest(ctx: Context, id: String) = withContext(Dispatchers.IO) {
-        dao(ctx).upsertInterests(listOf(FeedInterestEntity(id, 0.0, System.currentTimeMillis())))
+        val now = System.currentTimeMillis()
+        val ids = if (id.startsWith("tag:")) id.removePrefix("tag:").let { listOf("t:$it", "c:$it") } else listOf(id)
+        dao(ctx).upsertInterests(ids.map { FeedInterestEntity(it, 0.0, now) })
         _version.value = _version.value + 1
     }
 
-    /** Strongest interests first (learned + from chats), for 调整兴趣. */
+    /** Strongest interests first, one row per topic (learned + from chats merged) and per source, for 调整兴趣. */
     suspend fun topInterests(ctx: Context, n: Int = 14): List<Interest> = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         val names = dao(ctx).sources().associate { it.id to it.name }
-        dao(ctx).interests().map { e ->
-            val (kind, label) = when {
-                e.id.startsWith("t:") -> "话题" to e.id.removePrefix("t:")
-                e.id.startsWith("s:") -> "来源" to (names[e.id.removePrefix("s:")] ?: e.id.removePrefix("s:"))
-                else -> "来自对话" to e.id.removePrefix("c:")
+        val all = dao(ctx).interests()
+        val topics = all.filter { it.id.startsWith("t:") || it.id.startsWith("c:") }.groupBy { it.id.substring(2) }.map { (tag, es) ->
+            val learned = es.filter { it.id.startsWith("t:") }.sumOf { decayed(it, now) }
+            val prior = es.filter { it.id.startsWith("c:") }.sumOf { decayed(it, now) }
+            val kind = when {
+                kotlin.math.abs(prior) >= 0.05 && kotlin.math.abs(learned) >= 0.05 -> "话题 · 含对话"
+                kotlin.math.abs(prior) >= 0.05 -> "来自对话"
+                else -> "话题"
             }
-            Interest(e.id, label, decayed(e, now), kind)
-        }.filter { kotlin.math.abs(it.weight) >= 0.05 }.sortedByDescending { it.weight }.take(n)
+            Interest("tag:$tag", tag, learned + prior, kind)
+        }
+        val srcs = all.filter { it.id.startsWith("s:") }.map { e ->
+            Interest(e.id, names[e.id.removePrefix("s:")] ?: e.id.removePrefix("s:"), decayed(e, now), "来源")
+        }
+        (topics + srcs).filter { kotlin.math.abs(it.weight) >= 0.05 }.sortedByDescending { it.weight }.take(n)
     }
 
     /**
