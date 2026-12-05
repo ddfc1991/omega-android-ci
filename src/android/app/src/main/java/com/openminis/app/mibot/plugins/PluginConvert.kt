@@ -142,7 +142,7 @@ object PluginConverter {
     private fun writeShims(root: File, controlAllowed: Boolean) {
         val shim = File(root, ".mibot-shim").apply { mkdirs() }
         val nm = File(shim, "node_modules")
-        val bridge = "process.env.MIBOT_BRIDGE || require('path').join(process.cwd(), '.mibot-bridge')"
+        val bridge = "process.env.OMEGA_BRIDGE || process.env.MIBOT_BRIDGE || require('path').join(process.cwd(), '.mibot-bridge')"
         fun mod(name: String, body: String) {
             val d = File(nm, name).apply { mkdirs() }
             File(d, "package.json").writeText("""{"name":"$name","version":"0.0.0-mibot-shim","main":"index.js"}""")
@@ -157,7 +157,7 @@ object PluginConverter {
               loadFile(f) { return this.loadURL('file://' + path.resolve(f)); }
               on() { return this; } once() { return this; } show() {} hide() {} close() {} setMenu() {} isDestroyed() { return false; } }
             const app = { whenReady: () => Promise.resolve(), on() { return app; }, quit() {}, getPath: (k) => path.join(process.env.HOME || '/tmp', k), isPackaged: false };
-            module.exports = { app, BrowserWindow, ipcMain: { on() {}, handle() {} }, Menu: { setApplicationMenu() {}, buildFromTemplate: () => ({}) }, Tray: class {}, shell: { openExternal(u) { fs.appendFileSync(path.join(dir, 'open.jsonl'), JSON.stringify({ url: u }) + '\n'); } }, dialog: { showMessageBox: async () => ({ response: 0 }) }, __mibotShim: true };
+            module.exports = { app, BrowserWindow, ipcMain: { on() {}, handle() {} }, Menu: { setApplicationMenu() {}, buildFromTemplate: () => ({}) }, Tray: class {}, shell: { openExternal(u) { fs.appendFileSync(path.join(dir, 'open.jsonl'), JSON.stringify({ url: u }) + '\n'); } }, dialog: { showMessageBox: async () => ({ response: 0 }) }, __mibotShim: true, __omegaShim: true };
         """.trimIndent())
         val auto = """
             // Mibot shim: desktop automation → Mibot virtual-screen / accessibility bridge queue.
@@ -169,7 +169,7 @@ object PluginConverter {
               fs.appendFileSync(path.join(dir, 'control.jsonl'), JSON.stringify({ op, args, at: Date.now() }) + '\n');
             }
             const api = new Proxy({}, { get: (_, k) => (...a) => q(String(k), a) });
-            module.exports = api; module.exports.default = api; module.exports.__mibotShim = true;
+            module.exports = api; module.exports.default = api; module.exports.__mibotShim = true; module.exports.__omegaShim = true;
         """.trimIndent()
         listOf("robotjs", "@nut-tree/nut-js", "@nut-tree-fork/nut-js", "iohook", "uiohook-napi", "active-win", "screenshot-desktop").forEach { mod(it, auto) }
         val py = File(shim, "py").apply { mkdirs() }
@@ -180,7 +180,7 @@ object PluginConverter {
             def _q(op, *a, **k):
                 if not _ALLOWED:
                     raise PermissionError('Mibot: 未授予「无障碍/虚拟屏操控」权限')
-                d = os.environ.get('MIBOT_BRIDGE', os.path.join(os.getcwd(), '.mibot-bridge'))
+                d = os.environ.get('OMEGA_BRIDGE') or os.environ.get('MIBOT_BRIDGE') or os.path.join(os.getcwd(), '.mibot-bridge')
                 os.makedirs(d, exist_ok=True)
                 with open(os.path.join(d, 'control.jsonl'), 'a') as f:
                     f.write(json.dumps({'op': op, 'args': [str(x) for x in a], 'at': time.time()}) + '\n')
@@ -244,7 +244,7 @@ object PluginConverter {
         val dirIn = "/root/.mibot/plugins/${p.id}"
         val env = "cd ${shq(dirIn)} && export HOME=${shq("$dirIn/.home")} XDG_CONFIG_HOME=${shq("$dirIn/.home/.config")} " +
             "APPDATA=${shq("$dirIn/.home/AppData")} LOCALAPPDATA=${shq("$dirIn/.home/AppData/Local")} " +
-            "MIBOT_BRIDGE=${shq("$dirIn/.mibot-bridge")} NODE_PATH=${shq("$dirIn/.mibot-shim/node_modules")} " +
+            "MIBOT_BRIDGE=${shq("$dirIn/.mibot-bridge")} OMEGA_BRIDGE=${shq("$dirIn/.mibot-bridge")} NODE_PATH=${shq("$dirIn/.mibot-shim/node_modules")} " +
             "PYTHONPATH=${shq("$dirIn/.mibot-shim/py")} && mkdir -p \"\$HOME/.config\" \"\$APPDATA/Local\" && "
 
         suspend fun sh(cmd: String, timeoutMs: Long): com.openminis.app.sandbox.ShellExecutor.ShellResult =
