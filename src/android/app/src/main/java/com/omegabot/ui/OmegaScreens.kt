@@ -238,6 +238,25 @@ fun OmegaControlScreen(onBack: () -> Unit) {
                 ToggleRow("失败时自动重新规划", null, OmegaControl.flag(ctx, "auto_replan", true)) { OmegaControl.setFlag(ctx, "auto_replan", it); tick++ }
             }
         }
+        // [omegabot 1.0.11] 插件：自动使用插件 (default ON) + the plugin tools the agent sees right now.
+        item { SectionLabel("插件", Modifier.padding(horizontal = 16.dp)) }
+        card {
+            key(tick) {
+                ToggleRow("自动使用插件", "默认开启：已安装插件的工具始终交给 AI，需要时自动启动", com.omegabot.core.OmegaPlugins.autoUse(ctx)) {
+                    com.omegabot.core.OmegaPlugins.setAutoUse(ctx, it); tick++
+                }
+                val pluginTools = remember(tick) {
+                    runCatching { com.omegabot.core.OmegaPlugins.syncDormant(ctx); com.openminis.app.mibot.plugins.DshToolRegistry.snapshot().tools }
+                        .getOrDefault(emptyList())
+                }
+                Text(if (pluginTools.isEmpty()) "AI 可用的插件工具：暂无（安装插件并启动一次后出现）" else "AI 可用的插件工具（${pluginTools.size}）",
+                    style = OmegaType.Caption, color = s.ink2, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                pluginTools.take(12).forEach { t ->
+                    Text(t.agentName, style = OmegaType.Mono, color = s.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
+                }
+            }
+        }
         item { SectionLabel("上限（0 = 不限，默认不限）", Modifier.padding(horizontal = 16.dp)) }
         card {
             key(tick) {

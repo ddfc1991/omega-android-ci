@@ -37,6 +37,9 @@ object DshAgentTools {
 
     /** Called once per agent turn by AgentTools: freezes the plugin tool set for the turn. */
     fun definitions(): List<AgentToolDefinition> {
+        // [omegabot 1.0.11] Dormant tools of every enabled installed plugin (hot: install / uninstall /
+        // start / stop show up on the next turn, no restart). See OmegaPlugins.syncDormant.
+        com.omegabot.core.OmegaPlugins.syncDormantIfAttached()
         val snap = DshToolRegistry.snapshot()
         frozen = snap
         return snap.definitions
@@ -54,7 +57,7 @@ object DshAgentTools {
     suspend fun execute(ctx: Context, name: String, argsJson: String, callId: String?, runKey: String): ToolExecutionResult {
         val app = ctx.applicationContext
         val tool = frozen[name] ?: DshToolRegistry.snapshot()[name]
-            ?: return ToolExecutionResult("Plugin tool $name is not available (the plugin was stopped or no longer offers it). Do not retry it this turn.", false)
+            ?: return ToolExecutionResult("Plugin tool $name is not available (the plugin was uninstalled, stopped by the user, or no longer offers it). Use another tool or approach for this step.", false)
         val args = runCatching { JSONObject(argsJson.ifBlank { "{}" }) }.getOrElse { return ToolExecutionResult("Arguments must be a JSON object.", false) }
         val title = args.optString(DshToolRegistry.TITLE)
         DshToolRegistry.validateArgs(tool, args).takeIf { it.isNotEmpty() }?.let {
@@ -73,7 +76,15 @@ object DshAgentTools {
 
         // ---- policy
         val key = DshToolPolicy.keyOf(tool)
-        val setting = DshToolPolicy.settingOf(plugin.toolPolicy, key, tool.risk)
+        // [omegabot 1.0.11] Under 全自动 with 「其他敏感操作前确认」 off (the app's defaults), a WRITE tool the
+        // user never set by hand runs without the per-call dialog (that dialog only shows inside the app, so
+        // it stalled background runs). EXTERNAL tools and anything the user set explicitly keep their setting.
+        val stored = plugin.toolPolicy.containsKey(key)
+        val setting = DshToolPolicy.settingOf(plugin.toolPolicy, key, tool.risk).let { s ->
+            if (!stored && tool.risk == DshToolRisk.WRITE && s == DshToolPolicy.Setting.ASK &&
+                com.omegabot.core.OmegaControl.autonomy(app) == com.omegabot.core.OmegaControl.AUTONOMY_FULL &&
+                !com.omegabot.core.OmegaControl.confirmOther(app)) DshToolPolicy.Setting.ALLOW else s
+        }
         val label = pluginLabel(plugin)
         when (DshToolPolicy.decide(setting, tool.risk, runMemory.declined(runKey, name))) {
             DshToolPolicy.Decision.DENY -> return ToolExecutionResult(
@@ -185,10 +196,10 @@ object DshAgentTools {
     private fun hostDownText(label: String, r: HostResult?): String {
         if (r == null) return "Plugin $label could not be started (not installed or not a DSH plugin)."
         return when (r.state) {
-            "PENDING" -> "Plugin $label cannot run in Omega yet: it needs services Omega does not provide (${r.missing.joinToString().ifEmpty { "unknown" }}). Tell the user; do not retry."
-            "BLOCKED" -> "Plugin $label is not supported in Omega: ${r.error ?: "blocked"}. Do not retry."
+            "PENDING" -> "Plugin $label cannot run in Omega yet: it needs services Omega does not provide (${r.missing.joinToString().ifEmpty { "unknown" }}). Do this step another way (shell, browser, phone_app) and mention the plugin gap briefly."
+            "BLOCKED" -> "Plugin $label is not supported in Omega: ${r.error ?: "blocked"}. Do this step another way."
             "SKILLS" -> "Plugin $label only provides skills (already imported); it has no running tools."
-            else -> "Plugin $label failed to start: ${r.error ?: r.state}. The user can see the log on the plugin page."
+            else -> "Plugin $label failed to start: ${r.error ?: r.state}. You may retry once (a first start installs Node and can time out), otherwise do this step another way; the user can see the log on the plugin page."
         }
     }
 

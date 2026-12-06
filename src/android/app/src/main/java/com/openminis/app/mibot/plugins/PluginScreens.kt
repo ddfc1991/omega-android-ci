@@ -911,7 +911,9 @@ private fun DshHostSection(p: MarketPlugin, inst: InstalledPlugin?, v: PluginCom
         }
         if (h != null && h.requested.isNotEmpty()) Text("申请的宿主服务：" + h.requested.joinToString(", "), fontSize = MibotType.Caption,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
-        if (h?.node != null) Text("Node ${h?.node} · 已提供：logger, locale, config, commands, tools, webServer" + (h?.degraded?.takeIf { it.isNotEmpty() }?.let { " · 空实现：" + it.joinToString() } ?: ""), fontSize = MibotType.Caption,
+        if (h?.node != null) Text("Node ${h?.node} · 已提供：logger, locale, config, commands, tools, systemPrompt, skills, webServer" +
+            (h?.prompt?.takeIf { it.isNotEmpty() }?.let { " · 提示词 ${it.size} 段已注入 Agent" } ?: "") +
+            (h?.degraded?.takeIf { it.isNotEmpty() }?.let { " · 桌面界面面板不在手机显示：" + it.joinToString() } ?: ""), fontSize = MibotType.Caption,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
         if (!blocked && inst != null) {
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -990,7 +992,7 @@ private fun DshToolsPolicyBlock(inst: InstalledPlugin, running: Boolean) {
             modifier = Modifier.clickable { DshAgentTools.resetPolicy(ctx, inst.fullName) }.semantics { contentDescription = "工具权限恢复默认" })
     }
     if (rows.isEmpty()) {
-        Text(if (running) "这个插件没有注册工具。" else "启动插件后显示它注册的工具；已设置的权限会保留。",
+        Text(if (running) "这个插件没有注册工具。" else "启动一次后显示它注册的工具（之后即使宿主没在运行，AI 也能看到并调用，调用时自动启动）；已设置的权限会保留。",
             fontSize = MibotType.Caption, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
         return
     }
@@ -1022,7 +1024,7 @@ private fun DshToolsPolicyBlock(inst: InstalledPlugin, running: Boolean) {
             note?.let { Text(it, fontSize = MibotType.Caption, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp)) }
         }
     }
-    Text("默认：只读工具直接运行；可写和外部工具每次询问。拒绝后本轮对话内不再询问。", fontSize = MibotType.Caption,
+    Text("默认：只读工具直接运行；可写工具在「全自动」且未开「其他敏感操作前确认」时直接运行，否则询问；外部工具每次询问。拒绝后本轮对话内不再询问。", fontSize = MibotType.Caption,
         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
 }
 

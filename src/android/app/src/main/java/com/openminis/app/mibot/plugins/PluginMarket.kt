@@ -146,7 +146,7 @@ object PluginCompat {
             when (h.state) {
                 "SKILLS" -> return Verdict(Fit.PHONE, listOf("已导入为 Omega 技能"))
                 "RUNNING", "STOPPED" -> return if (h.degraded.isNotEmpty())
-                    Verdict(Fit.PARTIAL, listOf("部分可用：工具和命令已加载；桌面界面服务（${h.degraded.take(5).joinToString()}）在手机上以空实现提供"))
+                    Verdict(Fit.PARTIAL, listOf("部分可用：工具、命令和提示词已加载，AI 可直接调用；只有桌面界面面板（${h.degraded.take(5).joinToString()}）不在手机上显示"))
                 else Verdict(Fit.PHONE, listOf("DSH 宿主已加载"))
                 "PENDING" -> return Verdict(Fit.PENDING, listOf("待支持：" + h.missing.ifEmpty { listOf("宿主服务") }.joinToString(", ")))
                 "BLOCKED" -> return Verdict(Fit.UNSUPPORTED, listOfNotNull(h.error ?: "不支持"))
@@ -168,7 +168,7 @@ object PluginCompat {
         // [omegabot 1.0.8] Rule 8: a DSH code plugin is no longer blanket 「待支持」. Kit 4 stubs desktop-UI
         // services (slots/layout/sidebar/tui/theme…) and serves webServer locally, so most load with their
         // tools; only a missing core service (llm, sessions…) found at the first start makes it PENDING.
-        if (m.dshHost) return Verdict(Fit.PARTIAL, listOf("部分可用（安装后自动启动核实）：桌面界面服务以空实现提供，缺少的核心服务会在启动后列出"))
+        if (m.dshHost) return Verdict(Fit.PARTIAL, listOf("部分可用（安装后自动启动核实）：工具、命令、提示词会交给 AI；桌面界面面板不在手机显示，缺少的核心服务会在启动后列出"))
         if (!m.hasPackageJson && !m.hasRequirements) return Verdict(Fit.UNVERIFIED, listOf("仓库没有 package.json / requirements.txt"))
         return Verdict(Fit.PHONE, emptyList())
     }

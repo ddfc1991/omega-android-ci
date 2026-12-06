@@ -1,0 +1,16 @@
+{
+  "name": "omega-echo",
+  "version": "1.0.0",
+  "description": "Omega 自带示例插件：回显文本、报当前时间（用来自检「插件 → AI 工具」链路）",
+  "type": "module",
+  "main": "index.js",
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "tools": [
+      { "name": "echo", "description": "Echo the given text back (sample plugin self-check).", "risk": "read",
+        "parameters": { "type": "object", "properties": { "text": { "type": "string", "description": "Text to echo" } }, "required": ["text"] } },
+      { "name": "time", "description": "Current date and time on the phone (ISO 8601 + time zone).", "risk": "read",
+        "parameters": { "type": "object", "properties": {} } }
+    ]
+  }
+}

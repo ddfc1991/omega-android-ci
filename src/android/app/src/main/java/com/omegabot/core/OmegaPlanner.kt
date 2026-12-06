@@ -124,7 +124,7 @@ object OmegaPlanner {
     private fun systemPrompt(ctx: Context) = """
 你是 Omega 的规划器。把用户目标拆成可执行步骤，只输出 JSON，不要任何解释：
 {"steps":[{"id":"s1","title":"动词开头的短句","detail":"怎么做/在哪个 App","deps":["前置步骤id"],"estimate_min":5,"display":1,"needs_approval":false,"priority":0,"deadline":null}]}
-规则：步骤 2-8 个；能并行的不要互相依赖，并分配不同 display（1,2,3…）；涉及付款、对外发消息、删除数据的步骤 needs_approval=true；priority 越大越先做；deadline 用毫秒时间戳或 null。
+规则：步骤 1-8 个（简单目标 1 步即可，不要为了凑数拆分）；detail 写目标和要点即可，不必规定具体工具，执行时可自由选择工具和方法；能并行的不要互相依赖，并分配不同 display（1,2,3…）；只有付款、对外发消息、不可恢复的删除才 needs_approval=true；priority 越大越先做；deadline 用毫秒时间戳或 null。
 ${OmegaTaste.voiceAndProactive(ctx).take(1500)}
 """.trimIndent()
 
@@ -192,7 +192,7 @@ ${OmegaTaste.voiceAndProactive(ctx).take(1500)}
                 if (ready.isEmpty()) {
                     val failed = plan.steps.firstOrNull { it.status == StepStatus.FAILED }
                     val waiting = plan.steps.any { it.status == StepStatus.WAITING }
-                    if (failed != null && replans < 1 && OmegaControl.flag(app, "auto_replan", true)) {
+                    if (failed != null && replans < 2 && OmegaControl.flag(app, "auto_replan", true)) { // [1.0.11] two replans (was one)
                         replans++
                         replan(app, planId, "步骤「${failed.title}」失败：${failed.result.orEmpty().take(200)}")
                         continue
@@ -223,7 +223,8 @@ ${OmegaTaste.voiceAndProactive(ctx).take(1500)}
             if (s.detail.isNotBlank()) append("细节：${s.detail}\n")
             if (prior.isNotBlank()) append("前置步骤结果：\n$prior\n")
             append("需要操作手机时，在后台虚拟屏 #${s.display} 上进行（不要占用用户的主屏）。遇到图片/滑块验证码，交给用户处理。")
-            append("完成后用一句话汇报结果；失败就说明原因。")
+            append("可以自由选择任何工具和方法（shell、浏览器、phone_app、已安装插件等）；某个方法失败就读报错、换一种再试，不要停在第一次失败。")
+            append("完成后用一句话汇报结果；确实做不到再说明原因。")
         }
         val app = ctx.applicationContext as? MinisApp
         val sid = runCatching {

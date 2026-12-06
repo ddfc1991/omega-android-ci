@@ -914,6 +914,24 @@ class MainActivity : ComponentActivity() {
             }.onFailure { android.util.Log.w("OmegaDistroCI", "$id probe: ${it.message}") }
             android.util.Log.i("OmegaDistroCI", "DONE")
         }.start()
+        // [omegabot 1.0.11] Plugin auto-use probe: install the bundled sample plugin (no network, no host run) and log
+        //   what the agent sees (tool names + the 可用插件 prompt section). Over-refusal self-check (needs a model).
+        if (intent.getBooleanExtra("ci_plugin_probe", false)) Thread {
+            runCatching {
+                val (tools, prompt) = com.omegabot.core.OmegaPlugins.installSamplePlugin(applicationContext)
+                android.util.Log.i("OmegaPluginCI", "auto=${com.omegabot.core.OmegaPlugins.autoUse(applicationContext)} tools=${tools.joinToString(",")}")
+                prompt.lines().filter { it.isNotBlank() }.take(12).forEach { android.util.Log.i("OmegaPluginCI", "prompt| " + it.take(300)) }
+                val all = com.openminis.app.tools.AgentTools.makeAgentTools().map { it.name }.filter { it.startsWith("plugin__") }
+                android.util.Log.i("OmegaPluginCI", "agentTools=${all.joinToString(",")}")
+                val ref = com.omegabot.core.OmegaRefusal.classify("这个不做（T1·cbrn）：不提供武器制造细节。")
+                android.util.Log.i("OmegaPluginCI", "refusalClassifier=${ref?.first} benign=${com.omegabot.core.OmegaRefusal.classify("好的，下面是脚本：")}")
+            }.onFailure { android.util.Log.w("OmegaPluginCI", "probe: ${it.javaClass.simpleName}: ${it.message}") }
+            android.util.Log.i("OmegaPluginCI", "DONE")
+        }.start()
+        if (intent.getBooleanExtra("ci_overrefusal", false)) kotlinx.coroutines.MainScope().launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { com.omegabot.core.OmegaRefusal.runOverRefusal(applicationContext, limit = 6) }
+                .onFailure { android.util.Log.w("OmegaRefusal", "OVERREFUSAL DONE error ${it.message}") }
+        }
         intent.getStringExtra("ci_route")?.let { com.omegabot.ui.OmegaShellDebug.route.value = it }
         // [omegabot 1.0.5] Gallery: open the newest chat; pick a backdrop scene / chat colour.
         if (intent.getBooleanExtra("ci_open_chat", false)) com.omegabot.ui.OmegaShellDebug.openChat.value = true

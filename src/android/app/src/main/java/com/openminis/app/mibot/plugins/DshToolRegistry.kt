@@ -23,7 +23,7 @@ import java.util.concurrent.atomic.AtomicLong
  *  - [snapshot] freezes the whole set: call it once at the start of an agent turn
  *    (Mika's freeze). A plugin that changes its tools mid-turn shows up next turn.
  *
- * Not wired into AgentTools / ChatViewModel yet (D3). The host side feeds it from
+ * Wired into AgentTools / ChatViewModel (D3). The host side feeds it from
  * DshHostManager (tools/change, tools.list, commands.list) and clears it on stop.
  * Everything below the state section is pure and JVM-unit-tested (DshToolRegistryTest).
  */
@@ -45,6 +45,11 @@ data class DshToolSpec(
     val risk: DshToolRisk,
     val timeoutMs: Long? = null,
 ) {
+    /** [omegabot 1.0.11] Same shape as host.mjs `tools.list` (round-trips through [fromJson]); the dormant-tool cache. */
+    fun toJson(): JSONObject = JSONObject().put("name", name).put("description", description)
+        .put("parameters", runCatching { JSONObject(parametersJson) }.getOrElse { JSONObject().put("type", "object") })
+        .put("risk", risk.wire).also { o -> timeoutMs?.let { o.put("timeoutMs", it) } }
+
     companion object {
         fun fromJson(o: JSONObject): DshToolSpec? {
             val name = o.optString("name").trim().ifEmpty { return null }
@@ -133,10 +138,27 @@ object DshToolRegistry {
 
     fun clearAll() = synchronized(lock) { if (plugins.isNotEmpty()) { plugins.clear(); bump() } }
 
-    /** Tools currently mirrored for one plugin (UI, D4). */
-    fun toolsOf(fullName: String): List<DshToolSpec> = synchronized(lock) { plugins[fullName]?.tools.orEmpty() }
+    // [omegabot 1.0.11] Dormant tools: the last known (or manifest-declared, package.json `dsh.tools`) tools of
+    // every enabled installed plugin whose host is not running right now. They stay in the agent's schema so
+    // the model can always see and call them; DshAgentTools.execute starts the host on the first call. A live
+    // host's own tool set (plugins map) always wins over its dormant copy. Fed by OmegaPlugins.syncDormant.
+    private val dormant = LinkedHashMap<String, DshPluginTools>()
 
-    fun commandsOf(fullName: String): List<DshCommandSpec> = synchronized(lock) { plugins[fullName]?.commands.orEmpty() }
+    /** Replace the whole dormant set (OmegaPlugins.syncDormant); no-op when unchanged. */
+    fun setDormant(entries: List<DshPluginTools>) = synchronized(lock) {
+        val next = entries.associateBy { it.fullName }
+        if (next != dormant) { dormant.clear(); dormant.putAll(next); bump() }
+    }
+
+    fun dormantOf(fullName: String): DshPluginTools? = synchronized(lock) { dormant[fullName] }
+
+    /** True when [fullName]'s tools come from a running host (not the dormant copy). */
+    fun isLive(fullName: String): Boolean = synchronized(lock) { plugins[fullName]?.let { it.tools.isNotEmpty() || it.commands.isNotEmpty() } == true }
+
+    /** Tools currently mirrored for one plugin (UI, D4). */
+    fun toolsOf(fullName: String): List<DshToolSpec> = synchronized(lock) { plugins[fullName]?.tools?.ifEmpty { null } ?: dormant[fullName]?.tools.orEmpty() }
+
+    fun commandsOf(fullName: String): List<DshCommandSpec> = synchronized(lock) { plugins[fullName]?.commands?.ifEmpty { null } ?: dormant[fullName]?.commands.orEmpty() }
 
     /**
      * The frozen tool set. Call once at the start of an agent turn and resolve every
@@ -144,8 +166,15 @@ object DshToolRegistry {
      */
     fun snapshot(): DshToolSnapshot = synchronized(lock) {
         val v = version.get()
-        cached.takeIf { it.version == v } ?: DshToolSnapshot(v, build(plugins.values.toList()))
+        cached.takeIf { it.version == v } ?: DshToolSnapshot(v, build(merged()))
             .also { cached = it }
+    }
+
+    /** Live entries plus the dormant copy of every plugin that has no live tools (caller holds [lock]). */
+    private fun merged(): List<DshPluginTools> {
+        val live = plugins.values.filter { it.tools.isNotEmpty() || it.commands.isNotEmpty() }
+        val liveNames = live.map { it.fullName }.toHashSet()
+        return live + dormant.values.filter { it.fullName !in liveNames }
     }
 
     private inline fun mutate(fullName: String, label: String?, f: (DshPluginTools) -> DshPluginTools) = synchronized(lock) {

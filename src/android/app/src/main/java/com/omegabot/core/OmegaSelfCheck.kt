@@ -98,6 +98,7 @@ object OmegaSelfCheck {
                     async { timed { scheduling(app) } },
                     async { timed { listOf(pcLink(app)) } },
                     async { timed { listOf(storage(app)) } },
+                    async { timed { listOf(refusals(app)) } },
                 ).awaitAll().flatten()
             }
             Report(items, System.currentTimeMillis()).also { _last.value = it; runCatching { save(app, it) } }
@@ -288,6 +289,17 @@ object OmegaSelfCheck {
         return listOf(Item("alarms", "系统", "定时任务 / 精确闹钟", if (exact) Status.PASS else Status.FAIL,
             if (exact) "可以按时触发定时任务" else "精确闹钟权限被关闭：定时任务可能延迟",
             if (exact) Fix("查看定时任务", route = com.openminis.app.ui.navigation.Routes.SCHEDULED_TASKS) else Fix("去设置", intent = "android.settings.REQUEST_SCHEDULE_EXACT_ALARM")))
+    }
+
+    /** [omegabot 1.0.11] Refusal log: Tier 1 refusals are expected; untiered ones are suspected over-refusals. */
+    private fun refusals(ctx: Context): Item {
+        val all = OmegaRefusal.load(ctx)
+        val untiered = all.count { it.category == "untiered" }
+        val last = OmegaRefusal.report.value
+        val tail = last?.let { if (it.note != null) "；过度拒答自检：${it.note}" else "；过度拒答自检 ${it.refused}/${it.total}" }.orEmpty()
+        return Item("refusals", "系统", "拒答记录", if (untiered == 0 && (last?.refused ?: 0) == 0) Status.PASS else Status.FAIL,
+            "共 ${all.size} 条，第一层 ${all.count { it.category in OmegaScope.TIER1_CATEGORIES }} 条，疑似过度拒答 $untiered 条$tail",
+            Fix("查看", route = com.omegabot.ui.OmegaRoutes.REFUSALS))
     }
 
     private fun pcLink(ctx: Context): Item = Item("pc", "手机与电脑", "连接电脑", Status.UNSET,

@@ -338,6 +338,16 @@ fun OmegaPermissionsHubScreen(nav: NavController, onBack: () -> Unit) {
                 HubRow("应用接入", "哪些应用允许 Omega 操作（读屏、点按都会检查）", null) { runCatching { nav.navigate(OmegaRoutes.APP_ACCESS) } }
                 OmegaDivider(start = 16.dp)
                 HubRow("确认与上限、紧急停止", "付款 / 发消息确认、每日上限", null) { runCatching { nav.navigate(OmegaRoutes.CONTROL) } }
+                OmegaDivider(start = 16.dp)
+                // [omegabot 1.0.11] 自动使用插件 (default ON).
+                var pluginsAuto by remember { mutableStateOf(com.omegabot.core.OmegaPlugins.autoUse(ctx)) }
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("自动使用插件", style = OmegaType.Row.copy(fontSize = 15.5.sp), color = s.ink)
+                        Text("已安装插件的工具始终交给 AI，需要时自动启动宿主", style = OmegaType.Caption, color = s.ink2)
+                    }
+                    OmegaSwitch(pluginsAuto, { v -> pluginsAuto = v; com.omegabot.core.OmegaPlugins.setAutoUse(ctx, v) })
+                }
             }
         }
     }

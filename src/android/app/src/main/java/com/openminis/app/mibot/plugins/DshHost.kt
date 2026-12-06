@@ -112,15 +112,18 @@ data class HostResult(
     val at: Long,
     /** [omegabot 1.0.8] kit 4: desktop-UI services stubbed for this plugin (non-empty = 部分可用). */
     val degraded: List<String> = emptyList(),
+    /** [omegabot 1.0.11] kit 5: systemPrompt fragments the plugin registered (injected into the agent prompt). */
+    val prompt: List<String> = emptyList(),
 ) {
     fun toJson(): JSONObject = JSONObject().put("state", state).put("missing", JSONArray(missing)).put("requested", JSONArray(requested))
         .put("error", error ?: "").put("skills", JSONArray(skills)).put("node", node ?: "").put("at", at).put("degraded", JSONArray(degraded))
+        .put("prompt", JSONArray(prompt))
 
     companion object {
         fun from(j: JSONObject?): HostResult? = j?.let {
             fun arr(k: String) = it.optJSONArray(k)?.let { a -> List(a.length()) { i -> a.optString(i) } } ?: emptyList()
             HostResult(it.optString("state"), arr("missing"), arr("requested"), it.optString("error").ifBlank { null }, arr("skills"),
-                it.optString("node").ifBlank { null }, it.optLong("at"), arr("degraded"))
+                it.optString("node").ifBlank { null }, it.optLong("at"), arr("degraded"), arr("prompt"))
         }
     }
 }
@@ -343,7 +346,15 @@ object DshHostManager {
                             Unit
                         } else Unit
                         // D2: the plugin's tool set changed (register / dispose / restrict).
-                        "tools/change" -> DshToolRegistry.updateTools(fullName, DshToolSpec.listFrom(params?.optJSONArray("tools")))
+                        "tools/change" -> {
+                            DshToolRegistry.updateTools(fullName, DshToolSpec.listFrom(params?.optJSONArray("tools")))
+                            com.omegabot.core.OmegaPlugins.saveToolCache(ctx, fullName)
+                        }
+                        // [omegabot 1.0.11] kit 5: live systemPrompt fragments → the agent's system prompt.
+                        "prompt/change" -> {
+                            val frags = params?.optJSONArray("prompt").strings()
+                            PluginStore.update(ctx, fullName) { cur -> cur.host?.let { h -> cur.copy(host = h.copy(prompt = frags)) } ?: cur }
+                        }
                         else -> Unit
                     }
                 },
@@ -383,7 +394,8 @@ object DshHostManager {
         val state = st.optString("state")
         val error = st.optString("error").ifBlank { null }
         log(ctx, fullName, "宿主报告：$state" + (if (missing.isNotEmpty()) " · 缺少 ${missing.joinToString()}" else "") +
-            st.optJSONArray("degraded").strings().takeIf { it.isNotEmpty() }?.let { " · 部分可用（界面服务空实现：${it.joinToString()}）" }.orEmpty())
+            st.optJSONArray("degraded").strings().takeIf { it.isNotEmpty() }?.let { " · 部分可用（桌面界面面板在手机上不显示：${it.joinToString()}；工具、命令、提示词照常可用）" }.orEmpty() +
+            st.optJSONArray("prompt").strings().takeIf { it.isNotEmpty() }?.let { " · 提示词 ${it.size} 段已注入 Agent" }.orEmpty())
 
         // Skills → Mibot skill repository.
         val imported = mutableListOf<String>()
@@ -401,12 +413,13 @@ object DshHostManager {
                 if (imported.isEmpty()) HostResult("FAILED", emptyList(), requested, "没有可导入的 SKILL.md", emptyList(), node, now())
                 else HostResult("SKILLS", emptyList(), requested, null, imported, node, now())
             }
-            "ACTIVE" -> HostResult("RUNNING", emptyList(), requested, null, imported, node, now(), degraded = st.optJSONArray("degraded").strings())
+            "ACTIVE" -> HostResult("RUNNING", emptyList(), requested, null, imported, node, now(), degraded = st.optJSONArray("degraded").strings(),
+                prompt = st.optJSONArray("prompt").strings())
             "PENDING" -> { bridge.stop(); bridges.remove(fullName); HostResult("PENDING", missing, requested, error, imported, node, now()) }
             "BLOCKED" -> { bridge.stop(); bridges.remove(fullName); HostResult("BLOCKED", emptyList(), requested, error, emptyList(), node, now()) }
             else -> { bridge.stop(); bridges.remove(fullName); HostResult("FAILED", missing, requested, error ?: "加载失败（见日志）", imported, node, now()) }
         }
-        if (result.state == "RUNNING") seedTools(fullName, bridge) else DshToolRegistry.clear(fullName)
+        if (result.state == "RUNNING") { seedTools(fullName, bridge); com.omegabot.core.OmegaPlugins.saveToolCache(ctx, fullName) } else DshToolRegistry.clear(fullName)
         finish(ctx, fullName, result, st.optJSONArray("commands").strings())
     }
 
@@ -463,6 +476,7 @@ object DshHostManager {
         DshToolRegistry.clear(fullName)
         val p = PluginStore.get(ctx, fullName) ?: return@withContext
         p.host?.skills.orEmpty().forEach { id -> runCatching { skillRepo(ctx)?.delete(id) } }
+        runCatching { com.omegabot.core.OmegaPlugins.deleteToolCache(ctx, p) }
         runCatching {
             val rf = RootfsManager.getInstance(ctx)
             if (rf.isInstalled) File(rf.rootfsDir, "root/.mibot/dsh/p/${p.id}").deleteRecursively()

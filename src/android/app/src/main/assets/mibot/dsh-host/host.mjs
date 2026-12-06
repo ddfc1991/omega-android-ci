@@ -14,7 +14,8 @@
 // Kotlin → host requests: ping, status, commands.list, commands.run {name,args},
 //                         tools.list, tools.execute {name,args,callId,timeoutMs?},
 //                         config.get, shutdown
-// host → Kotlin notifications: log {level,name,text}, status {…}, tools/change {tools:[…]}
+// host → Kotlin notifications: log {level,name,text}, status {…}, tools/change {tools:[…]},
+//                             prompt/change {prompt:[…]} (kit 5), skills/change {skills:[…]} (kit 5)
 //
 // Services provided: logger (Cordis built-in, exported to Kotlin),
 // locale, config, commands (stage 1), tools (stage 2, D1). Every other service a plugin injects is recorded by
@@ -29,7 +30,7 @@ import { createRequire } from 'node:module'
 import { Context, Logger, Service } from '@deepseek-ai/cordis'
 import YAML from 'yaml'
 
-const KIT_VERSION = 4
+const KIT_VERSION = 5
 const STATE = ['PENDING', 'LOADING', 'ACTIVE', 'FAILED', 'DISPOSED', 'UNLOADING']
 
 // ------------------------------------------------------------------ RPC
@@ -103,7 +104,7 @@ const status = {
   degraded: [],               // kit 4: desktop-UI services given recording no-op stubs (plugin is 部分可用)
   ui: [],                     // kit 4: what the plugin tried to register on those stubs (first 40)
   web: null,                  // kit 4: { port, routes[] } when the plugin registered webServer routes
-  prompt: [],                 // kit 4: systemPrompt fragments the plugin registered
+  prompt: [],                 // kit 5: systemPrompt fragments the plugin registered (injected into the agent prompt)
   error: null,
 }
 function readVersion(name) {
@@ -451,15 +452,15 @@ provided.add('tools')
 const UI_SERVICES = new Set(['slots', 'layout', 'sidebarRight', 'sidebarRightTabs', 'sidebarLeft', 'theme', 'shortcuts',
   'inputTriggers', 'commandUi', 'uiWorkspace', 'uiConversation', 'connection', 'configForms', 'settings', 'statusBar',
   'notifications', 'toast', 'dialog', 'menu', 'contextMenu', 'panels', 'views', 'workspaceRegistry', 'workspaces',
-  'sessionProjections', 'systemPrompt', 'skills', 'appReady'])
+  'sessionProjections', 'appReady'])
+// [omegabot 1.0.11] systemPrompt + skills are NOT desktop UI: they used to get the same recording no-op stub
+// (reported as 「空实现」), so a plugin's prompt fragments and registered skills never reached the agent — the
+// in-app model then called plugin prompts 「空转」 and ignored them. They are real services now (kit 5, below):
+// fragments go to status.prompt / `prompt/change` and are injected into Omega's system prompt by OmegaPlugins.
 const isUiService = (n) => UI_SERVICES.has(n) || /^(tui|dsh-client|ui[A-Z]|sidebar|layout|theme)/.test(n)
 const degraded = new Set()
 function recordUi(svc, method, args) {
   if (status.ui.length < 40) status.ui.push(`${svc}.${method}` + (typeof args?.[0] === 'string' ? `(${String(args[0]).slice(0, 40)})` : ''))
-  if (svc === 'systemPrompt' && status.prompt.length < 8) {
-    const t = args?.find((a) => typeof a === 'string') ?? args?.[0]?.content ?? args?.[0]?.text
-    if (typeof t === 'string') status.prompt.push(t.slice(0, 1200))
-  }
 }
 function disposable() { const d = () => {}; d.dispose = d; return d }
 function uiStub(name, path = '') {
@@ -482,6 +483,87 @@ function stubIfUi(n) {
   if (provided.has(n) || BUILTIN.has(n) || !isUiService(n)) return false
   try { root.provide(n, uiStub(n)); provided.add(n); degraded.add(n); return true } catch (e) { log('warn', 'host', `stub ${n}: ${e?.message || e}`); return false }
 }
+
+// ------------------------------------------------------------------ kit 5: systemPrompt + skills (real)
+// Any method of `ctx.systemPrompt` that receives text (a string, or {content|text|prompt|value}, or a function
+// returning one) adds a fragment; the returned disposer removes it. list()/get() return the fragments. The app
+// injects them into the agent's system prompt while the plugin runs (OmegaPlugins.promptSection).
+const promptFrags = new Map()   // key → { text, id? }
+let promptSeq = 0
+function fragText(a) {
+  if (typeof a === 'string') return a
+  if (typeof a === 'function') { try { return fragText(a()) } catch { return null } }
+  if (a && typeof a === 'object') return fragText(a.content ?? a.text ?? a.prompt ?? a.value ?? a.template ?? null)
+  return null
+}
+function syncPrompt() {
+  status.prompt = [...promptFrags.values()].map((f) => f.text).filter(Boolean).slice(0, 8).map((t) => t.slice(0, 1500))
+  notify('prompt/change', { prompt: status.prompt })
+}
+function promptService() {
+  const api = {
+    list: () => [...promptFrags.values()].map((f) => ({ id: f.id, content: f.text })),
+    get: () => status.prompt.join('\n\n'),
+    remove: (id) => { for (const [k, f] of promptFrags) if (f.id === id) promptFrags.delete(k); syncPrompt() },
+    clear: () => { promptFrags.clear(); syncPrompt() },
+  }
+  const add = (method, args) => {
+    const t = args.map(fragText).find((x) => typeof x === 'string' && x.trim())
+    if (!t) { recordUi('systemPrompt', method, args); return disposable() }
+    const key = ++promptSeq
+    const id = typeof args[0] === 'string' && args.length > 1 ? args[0] : (args[0]?.id ?? args[0]?.name ?? null)
+    promptFrags.set(key, { text: String(t).trim(), id })
+    syncPrompt()
+    const d = () => { if (promptFrags.delete(key)) syncPrompt() }
+    d.dispose = d
+    return d
+  }
+  return new Proxy(api, {
+    get(t, prop) {
+      if (typeof prop === 'symbol') return Reflect.get(t, prop)
+      if (prop in t) return t[prop]
+      if (prop === 'then' || prop === 'constructor' || prop === 'prototype') return undefined
+      return (...args) => add(String(prop), args)
+    },
+    has() { return true },
+  })
+}
+// skills: register/add({name, description, content|instructions|body, dir|path}) — a dir/path holding SKILL.md
+// becomes a normal skill entry (imported as an Omega skill); inline skills are reported in status.pluginSkills
+// and listed in the agent's prompt section.
+const pluginSkills = []
+function skillsService() {
+  const api = { list: () => pluginSkills.map((s) => ({ ...s })) }
+  const add = (method, args) => {
+    const o = args.find((a) => a && typeof a === 'object') ?? (typeof args[0] === 'string' ? { name: args[0], content: fragText(args[1]) } : null)
+    if (!o) { recordUi('skills', method, args); return disposable() }
+    const dir = o.dir ?? o.path ?? o.root ?? null
+    const rec = { name: String(o.name ?? o.id ?? 'skill').slice(0, 80), description: String(o.description ?? '').slice(0, 300),
+      content: (fragText(o.content ?? o.instructions ?? o.body ?? o.prompt) ?? '').slice(0, 4000), dir: dir ? String(dir) : null }
+    if (rec.dir) {
+      const entries = scanSkills(path.resolve(rec.dir))
+      if (entries.length) status.skills.push({ provider: spec.pkg, dir: rec.dir, entries })
+    }
+    pluginSkills.push(rec)
+    status.pluginSkills = pluginSkills.map(({ content, ...r }) => ({ ...r, chars: content.length }))
+    notify('skills/change', { skills: pluginSkills })
+    const d = () => { const i = pluginSkills.indexOf(rec); if (i >= 0) pluginSkills.splice(i, 1) }
+    d.dispose = d
+    return d
+  }
+  return new Proxy(api, {
+    get(t, prop) {
+      if (typeof prop === 'symbol') return Reflect.get(t, prop)
+      if (prop in t) return t[prop]
+      if (prop === 'then' || prop === 'constructor' || prop === 'prototype') return undefined
+      return (...args) => add(String(prop), args)
+    },
+    has() { return true },
+  })
+}
+provide('systemPrompt', promptService())
+provide('skills', skillsService())
+status.pluginSkills = []
 
 // webServer: a real HTTP server on 127.0.0.1 (random port). Koa-style (ctx, next) and Express-style
 // (req, res) handlers both work: the 2nd argument is `next` with send/json/status/end attached.

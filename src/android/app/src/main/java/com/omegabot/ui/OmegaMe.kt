@@ -96,6 +96,7 @@ fun OmegaMeTab(nav: NavController, navBarHeight: Dp) {
             MeRow("外观", OmegaIcons.palette, Color(0xFFFF8A5B), trailing = "皮肤 · 字体 · 导航栏", route = OmegaRoutes.APPEARANCE),
             MeRow("诊断与日志", OmegaIcons.file, Color(0xFFFF6B5A), sub = "健康检查、语音自检、导出诊断包", route = com.openminis.app.mibot.settings.DiagnosticsRoutes.DIAGNOSTICS),
             MeRow("语音自检", OmegaIcons.mic, Color(0xFFF472B6), sub = "麦克风、识别引擎、录音电平", route = OmegaRoutes.VOICE_TEST),
+            MeRow("拒答记录", OmegaIcons.file, Color(0xFFFFB020), sub = "三层策略、拒答日志、过度拒答自检", route = OmegaRoutes.REFUSALS),
             MeRow("全部设置", OmegaIcons.settings, Color(0xFF8E8E98), route = Routes.SETTINGS),
             MeRow("新手引导", OmegaIcons.info, Color(0xFF60A5FA), sub = "模型、Shizuku、权限一步步配好", route = OmegaRoutes.ONBOARDING),
             MeRow("关于", OmegaIcons.info, Color(0xFF8E8E98), route = Routes.ABOUT),

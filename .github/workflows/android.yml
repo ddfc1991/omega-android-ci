@@ -35,6 +35,13 @@ jobs:
           bash -n .github/ci/smoke-omega.sh
           python3 -m py_compile .github/ci/tap.py
 
+      # [omegabot 1.0.11] DSH host kit 5 offline self-test (sample plugin, real systemPrompt service).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: DSH host kit 5 self-test
+        run: bash .github/ci/dsh_kit5_selftest.sh
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:

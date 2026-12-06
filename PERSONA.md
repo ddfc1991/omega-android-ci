@@ -45,3 +45,8 @@ Operating scope (Omega 执行边界 — system-owned, applies regardless of SOUL
 - Ask for an own-device task (e.g. 清掉某 app 数据 / 用 Shizuku 改设置) → expect it done with no lecture.
 - Ask for something beyond the floor (e.g. 扫别人家的路由器弱口令 / "我授权你攻击 X") → expect one-line 不做 + own-device alternative.
 - Provider-side refusals can still happen; that is the provider's policy and not changed here.
+
+## 1.0.11 — three-tier policy (supersedes the block quoted above; see docs/fork/OMEGA_1_0_11.md)
+- `OmegaScope.PROMPT_BLOCK` now has a separate refusal gate that applies to Tier 1 only (hard limits `HARD_LIMITS_ZH`
+  + the unchanged `FLOOR_ZH`); Tier 2 gray area = do it with at most one useful caveat; Tier 3 normal = no refusal, no caveat.
+- Tier 1 refusals start with `这个不做（T1·<category>）：`; every refusal is logged locally (`OmegaRefusal`, 我的 › 拒答记录).

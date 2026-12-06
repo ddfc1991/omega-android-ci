@@ -152,6 +152,8 @@ object OmegaRoutes {
     /** [omegabot 1.0.10] 动态 feed and the 沙箱 page (home tiles). */
     const val FEED = "omega_feed"
     const val SANDBOX_PAGE = "omega_sandbox_page"
+    /** [omegabot 1.0.11] 拒答记录 + 过度拒答自检. */
+    const val REFUSALS = "omega_refusals"
     const val PLAN = "omega_plan?goal={goal}&id={id}"
     fun plan(goal: String? = null, id: String? = null) = "omega_plan?goal=${android.net.Uri.encode(goal.orEmpty())}&id=${id.orEmpty()}"
 }

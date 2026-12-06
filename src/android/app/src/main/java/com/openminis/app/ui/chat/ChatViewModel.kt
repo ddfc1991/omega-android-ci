@@ -12811,6 +12811,11 @@ class ChatViewModel(
             val turnText = turnTextSb.toString()
             // Accumulate text across turns
             accumulatedText += turnText
+            // [omegabot 1.0.11] Refusal log (local): a final-text turn that refuses is recorded with its category
+            // (Tier 1 marker, or "untiered" = suspected over-refusal). Detection only; it never changes the reply.
+            if (toolCalls.isEmpty() && turnText.isNotBlank()) {
+                runCatching { com.omegabot.core.OmegaRefusal.inspect(context, turnText, activeSessionId, isHelper) }
+            }
 
             // [FIX-261018-12] A refused response can carry tool calls the model
             // emitted before the classifier stopped it (field log, iOS
@@ -13038,6 +13043,11 @@ class ChatViewModel(
                     // explanation; no Resume — resuming re-sends the same context
                     // and is declined again (field log: the "continue" after a
                     // refusal was refused too).
+                    runCatching {
+                        com.omegabot.core.OmegaRefusal.log(context, "provider", "stop_reason=$turnFinishReason" +
+                            (turnRefusalCategory?.let { " category=$it" } ?: "") + (turnRefusalExplanation?.let { " · " + it.take(160) } ?: ""),
+                            activeSessionId, source = "provider:${provider.name}/${provider.model.id}")
+                    }
                     val refusalText = com.openminis.app.provider.StopReasons.refusalErrorText(
                         categoryMessage = turnRefusalCategory?.let {
                             context.getString(R.string.chat_error_model_refused_category, it)
@@ -16542,6 +16552,7 @@ Tool call style:
 - Keep narration brief and value-dense; avoid repeating obvious steps.
 - When a tool exists for an action, use it directly instead of explaining what you plan to do.
 - Use reasonable defaults and contextual inference to fill in missing details (e.g. 'tonight' means today, 'remind me' implies creating a reminder immediately). Only ask for clarification when genuinely ambiguous.
+- The tool descriptions and flows in this prompt are examples, not a fixed script: combine tools freely, and when a command, tool or approach fails, read the error and try an alternative (other flags, another CLI, browser_use, phone_app, an installed plugin, a script) before telling the user what could not be done.
 
 Tone and style:
 - Reply in the language that best matches the user's input. Only switch languages when the user explicitly asks.

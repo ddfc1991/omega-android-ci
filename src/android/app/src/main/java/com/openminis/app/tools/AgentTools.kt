@@ -75,11 +75,13 @@ object AgentTools {
             // [fork/mibot-merge] The old vd_* hidden-virtual-display agent tools
             // (VdTools) were removed with the mibot/phone stack; Mika cap.phone
             // is the sole phone stack and does not expose these yet.
-            addAll(com.openminis.app.mibot.plugins.DshAgentTools.definitions()) // [fork/mibot-dsh-tools] D3
             // [omegabot 1.0.8] 操控手机 (open → read → act on the user's own apps, virtual display by default) + 功能自检.
             add(com.omegabot.core.OmegaPhoneApp.definition())
             add(com.omegabot.core.OmegaSelfCheck.definition())
         }
+        // [fork/mibot-dsh-tools] D3 · [omegabot 1.0.11] installed plugins' tools (live + dormant) in EVERY agent
+        // session, helpers / sub-agents / planner steps included (the dispatch in ChatViewModel is shared).
+        addAll(com.openminis.app.mibot.plugins.DshAgentTools.definitions())
         if (userAskExposed && !isHelper) add(com.openminis.app.agent.userask.UserAskPromptText.definition())
     }
 
