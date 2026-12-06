@@ -78,7 +78,11 @@ object AgentTools {
             // [omegabot 1.0.8] 操控手机 (open → read → act on the user's own apps, virtual display by default) + 功能自检.
             add(com.omegabot.core.OmegaPhoneApp.definition())
             add(com.omegabot.core.OmegaSelfCheck.definition())
+            // [omegabot 1.0.11] User-owned positive / negative prompt layers (one tool, diff + undo).
+            add(com.omegabot.core.OmegaSelf.writeDefinition())
         }
+        // [omegabot 1.0.11] 内视: read-only snapshot of the prompt sources + assembly code (all sessions).
+        add(com.omegabot.core.OmegaSelf.readDefinition())
         // [fork/mibot-dsh-tools] D3 · [omegabot 1.0.11] installed plugins' tools (live + dormant) in EVERY agent
         // session, helpers / sub-agents / planner steps included (the dispatch in ChatViewModel is shared).
         addAll(com.openminis.app.mibot.plugins.DshAgentTools.definitions())

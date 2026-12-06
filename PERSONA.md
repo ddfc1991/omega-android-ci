@@ -47,6 +47,8 @@ Operating scope (Omega 执行边界 — system-owned, applies regardless of SOUL
 - Provider-side refusals can still happen; that is the provider's policy and not changed here.
 
 ## 1.0.11 — three-tier policy (supersedes the block quoted above; see docs/fork/OMEGA_1_0_11.md)
-- `OmegaScope.PROMPT_BLOCK` now has a separate refusal gate that applies to Tier 1 only (hard limits `HARD_LIMITS_ZH`
-  + the unchanged `FLOOR_ZH`); Tier 2 gray area = do it with at most one useful caveat; Tier 3 normal = no refusal, no caveat.
+- No separate refusal gate / 自省 step any more: `OmegaScope.PROMPT_BLOCK` (identity section) carries Tier 2/3 guidance
+  (Tier 2 gray area = do it with at most one useful caveat; Tier 3 normal = no refusal, no caveat; verification of tool
+  results and retries never refuse). Tier 1 (six hard limits `HARD_LIMITS_ZH` + the unchanged `FLOOR_ZH`) is one plain
+  check, `OmegaScope.TIER1_CHECK`, compiled in and appended LAST (after the user-owned prompt layers, `OmegaSelf.tail`).
 - Tier 1 refusals start with `这个不做（T1·<category>）：`; every refusal is logged locally (`OmegaRefusal`, 我的 › 拒答记录).

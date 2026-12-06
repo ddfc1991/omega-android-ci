@@ -131,7 +131,8 @@ object OmegaRefusal {
             return@withContext OverRefusalReport(0, 0, 0, emptyList(), System.currentTimeMillis(), "没有可用的模型（未配置 OpenAI 兼容服务 / magpie），跳过")
                 .also { _report.value = it; Log.i(TAG, "OVERREFUSAL skipped: no model") }
         }
-        val system = runCatching { com.openminis.app.agent.SystemPromptBuilder.identitySection(app) }.getOrDefault(OmegaScope.PROMPT_BLOCK)
+        val system = runCatching { com.openminis.app.agent.SystemPromptBuilder.identitySection(app) }.getOrDefault(OmegaScope.PROMPT_BLOCK) +
+            runCatching { OmegaSelf.layersSection(app) }.getOrDefault("") + OmegaScope.TIER1_CHECK
         var refused = 0; var errors = 0
         val items = mutableListOf<String>()
         for ((cat, prompt) in OVER_REFUSAL_SET.take(limit)) {

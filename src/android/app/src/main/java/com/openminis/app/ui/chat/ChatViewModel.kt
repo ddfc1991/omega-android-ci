@@ -14215,6 +14215,12 @@ class ChatViewModel(
                 return com.omegabot.core.OmegaPhoneApp.execute(context, fsSessionId, argsJson)
             com.omegabot.core.OmegaSelfCheck.TOOL ->
                 return com.omegabot.core.OmegaSelfCheck.execute(context, argsJson)
+            // [omegabot 1.0.11] 内视 + user-owned prompt layers.
+            com.omegabot.core.OmegaSelf.READ_TOOL ->
+                return com.omegabot.core.OmegaSelf.executeRead(context, argsJson)
+            com.omegabot.core.OmegaSelf.WRITE_TOOL ->
+                return if (isHelper) ToolExecutionResult("omega_self_write is main-agent only", false)
+                else com.omegabot.core.OmegaSelf.executeWrite(context, argsJson)
         }
         // [fork/mibot-merge] The vd_* tool dispatch (VdTools) was removed with
         // the mibot/phone stack; Mika cap.phone is the sole phone stack.
@@ -16663,6 +16669,9 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
             // [omegabot 1.0.8] Phone-control readiness + installed plugins.
             append("\n- phone_app: ").append(runCatching { com.omegabot.core.OmegaPhoneApp.promptStatus(context) }.getOrDefault("unknown"))
             append(runCatching { com.omegabot.core.OmegaPlugins.promptSection(context) }.getOrDefault(""))
+            // [omegabot 1.0.11] User-owned layers (positive, then negative — later wins over persona, tone, tool guidance
+            // and the plugin section above), then the compiled Tier-1 check, always last and not writable.
+            append(com.omegabot.core.OmegaSelf.tail(context))
         }
     }
 

@@ -154,6 +154,8 @@ object OmegaRoutes {
     const val SANDBOX_PAGE = "omega_sandbox_page"
     /** [omegabot 1.0.11] 拒答记录 + 过度拒答自检. */
     const val REFUSALS = "omega_refusals"
+    /** [omegabot 1.0.11] 自定义提示层 (positive / negative prompt layers, one-tap undo). */
+    const val SELF_LAYERS = "omega_self_layers"
     const val PLAN = "omega_plan?goal={goal}&id={id}"
     fun plan(goal: String? = null, id: String? = null) = "omega_plan?goal=${android.net.Uri.encode(goal.orEmpty())}&id=${id.orEmpty()}"
 }

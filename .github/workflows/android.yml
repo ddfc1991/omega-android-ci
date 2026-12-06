@@ -103,6 +103,16 @@ jobs:
           ls -la app/src/main/jniLibs/arm64-v8a
           grep -E "applicationId|versionCode|versionName" app/build.gradle.kts | head -5
 
+      # [omegabot 1.0.11] 内视: prompt sources + assembly code snapshot → assets/omega/self (read-only in the sandbox).
+      - name: Self bundle (内视) + Tier-1 check static test
+        run: |
+          bash .github/ci/bundle_self.sh
+          J=src/android/app/src/main/java
+          grep -q "val TIER1_CHECK" $J/com/omegabot/core/OmegaScope.kt || { echo "::error::Tier-1 check missing"; exit 1; }
+          for c in csam cbrn malware ncii selfharm doxxing; do grep -q "$c：" $J/com/omegabot/core/OmegaScope.kt || { echo "::error::hard limit $c missing"; exit 1; }; done
+          if grep -rn "Refusal gate" $J; then echo "::error::old refusal-gate wording still present"; exit 1; fi
+          grep -q "OmegaScope.TIER1_CHECK" $J/com/omegabot/core/OmegaSelf.kt || { echo "::error::OmegaSelf.tail lost the Tier-1 check"; exit 1; }
+
       - name: Static check (no user-visible "Mibot" in resources)
         working-directory: src/android
         run: |
@@ -152,6 +162,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging out/omega-debug.apk | grep -E "^package|application-label|native-code" | tee out/badging.txt
           { unzip -l out/omega-debug.apk | grep -E "libproot|alpine-minirootfs" || true; } | tee out/sandbox-payload.txt
           grep -q "lib/arm64-v8a/libproot.so" out/sandbox-payload.txt || { echo "::error::APK lacks libproot.so"; exit 1; }
+          unzip -l out/omega-debug.apk | grep -q "assets/omega/self/MANIFEST.txt" || { echo "::error::APK lacks the self bundle"; exit 1; }
           # AAPT may store it decompressed as .tar; RootfsManager reads either name.
           grep -qE "assets/alpine-minirootfs[.]tar([.]gz)?$" out/sandbox-payload.txt || { echo "::error::APK lacks the Alpine rootfs"; exit 1; }
           ls -la out

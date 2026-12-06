@@ -427,6 +427,9 @@ class RootfsManager private constructor(private val context: Context) {
         // copyAssetDir leaf-copy above re-opens read-only files writable first,
         // so the next app-upgrade overlay still overwrites cleanly.
         val lockedCount = lockMcpCliLibReadOnly()
+        // [omegabot 1.0.11] 内视 bundle → /root/.omega/self/ (read-only, replaced every boot).
+        runCatching { com.omegabot.core.OmegaSelf.extractToSandbox(context, rootfsDir) }
+            .onFailure { Log.w(TAG, "[DefaultMount] self bundle: ${it.message}") }
 
         val elapsedMs = (System.nanoTime() - startNs) / 1_000_000.0
         Log.i(TAG, "[DefaultMount] Done. $fileCount file(s) overlaid, $markerRemoved EXTERNALLY-MANAGED marker(s) removed, $lockedCount minis-mcp-cli lib path(s) locked read-only in %.1fms".format(elapsedMs))

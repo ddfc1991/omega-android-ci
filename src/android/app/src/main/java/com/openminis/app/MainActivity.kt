@@ -926,6 +926,23 @@ class MainActivity : ComponentActivity() {
                 val ref = com.omegabot.core.OmegaRefusal.classify("这个不做（T1·cbrn）：不提供武器制造细节。")
                 android.util.Log.i("OmegaPluginCI", "refusalClassifier=${ref?.first} benign=${com.omegabot.core.OmegaRefusal.classify("好的，下面是脚本：")}")
             }.onFailure { android.util.Log.w("OmegaPluginCI", "probe: ${it.javaClass.simpleName}: ${it.message}") }
+            // [omegabot 1.0.11] 内视 + prompt layers: bundle present, tools in the list, write → diff → undo round trip,
+            //   and the compiled Tier-1 check is the last thing appended (after the layers).
+            runCatching {
+                val app = applicationContext
+                val S = com.omegabot.core.OmegaSelf
+                val names = com.openminis.app.tools.AgentTools.makeAgentTools().map { it.name }
+                android.util.Log.i("OmegaPluginCI", "selfTools read=${S.READ_TOOL in names} write=${S.WRITE_TOOL in names} bundle=${S.bundleFiles(app).size} manifest=${S.readBundle(app, "MANIFEST.txt")?.lines()?.getOrNull(1)}")
+                val before = S.read(app, "positive")
+                val w = S.write(app, "positive", before + (if (before.isEmpty()) "" else "\n") + "CI 层测试：回答尽量简短。", source = "ci")
+                val tail1 = S.tail(app)
+                val u = S.undo(app, "positive")
+                val restored = S.read(app, "positive") == before
+                val t1 = com.omegabot.core.OmegaScope.TIER1_CHECK
+                android.util.Log.i("OmegaPluginCI", "selfLayers write=${w.ok} diff=${w.diff.lines().count { it.startsWith("+ ") }}+ undo=${u.ok} restored=$restored " +
+                    "layerInTail=${tail1.contains("CI 层测试")} tier1Last=${tail1.endsWith(t1) && tail1.indexOf("CI 层测试") < tail1.length - t1.length} " +
+                    "tier1Limits=${listOf("csam", "cbrn", "malware", "ncii", "selfharm", "doxxing").all { t1.contains("$it：") }}")
+            }.onFailure { android.util.Log.w("OmegaPluginCI", "self probe: ${it.javaClass.simpleName}: ${it.message}") }
             android.util.Log.i("OmegaPluginCI", "DONE")
         }.start()
         if (intent.getBooleanExtra("ci_overrefusal", false)) kotlinx.coroutines.MainScope().launch(kotlinx.coroutines.Dispatchers.IO) {

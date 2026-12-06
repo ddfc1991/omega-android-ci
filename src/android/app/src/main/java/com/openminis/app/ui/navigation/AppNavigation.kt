@@ -574,6 +574,7 @@ fun AppNavigation(
         composable(com.omegabot.ui.OmegaRoutes.ONBOARDING) { com.omegabot.ui.OmegaOnboardingScreen(navController) }
         composable(com.omegabot.ui.OmegaRoutes.VOICE_TEST) { com.omegabot.ui.OmegaVoiceTestScreen(onBack = { navController.safePopBackStack() }) }
         composable(com.omegabot.ui.OmegaRoutes.REFUSALS) { com.omegabot.ui.OmegaRefusalScreen(onBack = { navController.safePopBackStack() }) }
+        composable(com.omegabot.ui.OmegaRoutes.SELF_LAYERS) { com.omegabot.ui.OmegaSelfLayersScreen(onBack = { navController.safePopBackStack() }) }
         // [omegabot 1.0.8] 功能自检 · 无障碍引导 · 权限与自动化 · 连接电脑.
         composable(com.omegabot.ui.OmegaRoutes.SELF_CHECK) { com.omegabot.ui.OmegaSelfCheckScreen(navController, onBack = { navController.safePopBackStack() }) }
         composable(com.omegabot.ui.OmegaRoutes.A11Y_GUIDE) { com.omegabot.ui.OmegaA11yGuideScreen(onBack = { navController.safePopBackStack() }) }

@@ -251,6 +251,7 @@ object DeepLinkHandler {
             "diagnostics" -> DeepLinkAction.OpenSettingsScreen(com.openminis.app.mibot.settings.DiagnosticsRoutes.DIAGNOSTICS)
             // [omegabot 1.0.8] 功能自检 and the accessibility setup guide.
             "selfcheck", "self-check", "self_check" -> DeepLinkAction.OpenSettingsScreen(com.omegabot.ui.OmegaRoutes.SELF_CHECK)
+            "omega_self_layers", "self-layers", "prompt-layers" -> DeepLinkAction.OpenSettingsScreen(com.omegabot.ui.OmegaRoutes.SELF_LAYERS)
             "a11y-guide", "accessibility" -> DeepLinkAction.OpenSettingsScreen(com.omegabot.ui.OmegaRoutes.A11Y_GUIDE)
             "connect-pc", "pc" -> DeepLinkAction.OpenSettingsScreen(com.omegabot.ui.OmegaRoutes.PC_LINK)
             "about" -> DeepLinkAction.OpenSettingsScreen(Routes.ABOUT)
