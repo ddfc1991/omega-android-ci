@@ -22,6 +22,19 @@ awk '/private fun buildSystemPrompt\(\)/{on=1} on{print} on && /─── Legacy
   "$J/com/openminis/app/ui/chat/ChatViewModel.kt" > "$OUT/assembly/ChatViewModel.buildSystemPrompt.kt"
 test -s "$OUT/assembly/ChatViewModel.buildSystemPrompt.kt"
 grep -q "OmegaSelf.tail" "$OUT/assembly/ChatViewModel.buildSystemPrompt.kt" || { echo "::error::buildSystemPrompt no longer appends OmegaSelf.tail (Tier-1 check)"; exit 1; }
+# [omegabot 1.0.12] browser bridge + sandbox / offload sources (so the agent can read what it drives)
+mkdir -p "$OUT/browser/fixture" "$OUT/sandbox" "$OUT/offload" "$OUT/phone"
+B="$J/com/openminis/app/browser"
+for f in BrowserTabPool BrowserUseManager BrowserUseJS MikaBrowserAdapter BrowserActionInput BrowserActionResult BrowserAction; do cp "$B/$f.kt" "$OUT/browser/$f.kt"; done
+cp "$J/com/omegabot/core/OmegaBridge112.kt" "$J/com/omegabot/core/OmegaBrowserSelfTest.kt" "$OUT/browser/"
+cp "$A/web/page.js" "$OUT/browser/page.js"
+cp "$A/omega/browser-fixture/"* "$OUT/browser/fixture/"
+cp "$J/com/openminis/app/sandbox/NativeOffload.kt" "$J/com/openminis/app/sandbox/HandlerStub.kt" "$OUT/sandbox/"
+cp "$J/com/openminis/app/sandbox/offload/BrowserUseOffloadHandler.kt" "$OUT/offload/"
+cp "$A/default_mount/usr/local/lib/minis-mcp-cli/utils/deps.py" "$OUT/sandbox/mcp-deps.py"
+cp "$J/com/omegabot/core/OmegaPhoneApp.kt" "$J/com/omegabot/core/OmegaPhone112.kt" "$OUT/phone/"
+for f in "$J"/com/omegabot/core/OmegaVault112*.kt; do [ -f "$f" ] && cp "$f" "$OUT/sandbox/"; done
+[ -f "$ROOT/docs/fork/OMEGA_1_0_12.md" ] && cp "$ROOT/docs/fork/OMEGA_1_0_12.md" "$OUT/docs/OMEGA_1_0_12.md"
 cp "$ROOT/PERSONA.md" "$OUT/docs/PERSONA.md"
 cp "$ROOT/docs/fork/OMEGA_1_0_11.md" "$OUT/docs/OMEGA_1_0_11.md"
 {

@@ -1,0 +1,4 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Throws after load</title></head>
+<body><p id="p">loaded-but-throws</p>
+<script>window.addEventListener('load', function(){ throw new Error('post-load failure (fixture)'); }); undefinedFunctionCall();</script>
+</body></html>

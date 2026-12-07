@@ -197,6 +197,11 @@ class BrowserUseOffloadHandler(private val app: MinisApp) : NativeOffloadHandler
         args.getInt("scroll-count", "scroll_count")?.let { obj.put("scroll_count", it) }
         args.getInt("timeout")?.let { obj.put("timeout", it) }
         if (args.hasFlag("fuzzy")) obj.put("fuzzy", true)
+        // [omegabot 1.0.12] real input / read-only JS / SPA settle / cookie export
+        if (args.hasFlag("real-input", "real_input")) obj.put("real_input", true)
+        if (args.hasFlag("read-only", "read_only")) obj.put("read_only", true)
+        if (args.hasFlag("no-settle", "no_settle")) obj.put("settle", false)
+        if (args.hasFlag("export")) obj.put("export", true)
         args.get("keywords")?.let { raw ->
             // Comma- or whitespace-separated list.
             val tokens = raw.split(Regex("[,\\s]+"))
@@ -447,6 +452,7 @@ class BrowserUseOffloadHandler(private val app: MinisApp) : NativeOffloadHandler
         private val BOOLEAN_FLAGS = setOf(
             "compact", "quiet", "with-base64", "with_base64",
             "reset", "fuzzy", "help",
+            "real-input", "real_input", "read-only", "read_only", "no-settle", "no_settle", "export",
         )
 
         // Error codes — match iOS NOFF_ERR_* constants.
@@ -498,7 +504,14 @@ ACTIONS:
   scroll_and_collect --scroll-count <n> --item-selector <css> [--keywords <list>]
   wait_for_dom_stable [--timeout <ms>]
 
+SELECTORS (click / type / hover / get_text / scroll / find_elements):
+  CSS (searched in the page, then in open shadow roots and same-origin iframes), text=<visible text>, xpath=<expr>
+
 COMMON OPTIONS:
+  --real-input     click / type with native WebView touch + key events (default: DOM event dispatch)
+  --read-only      execute_js: real page globals, but form submit / window.open / navigation are blocked
+  --no-settle      click / type / navigate: do not wait for SPA route changes / DOM to settle
+  --export         get_cookies: write cookies to /var/minis/offloads/cookies/ (needs: omega cookie-export on)
   --tab-id <n>     Route the action to a specific tab (default: active tab)
   --json '<s>'     Pass the full input object as JSON (matches browser_use schema)
   --with-base64    Also include image_base64 in the screenshot output. Off by
@@ -520,6 +533,8 @@ OUTPUT:
     fetched_file      Filename of the downloaded resource (fetch action)
     fetched_path      Linux path of the persisted download under /var/minis/browser/
     fetched_minis_url minis://browser/<filename> for the download
+EXIT CODES:
+  0 ok · 1 error (envelope "ok": false) · 2 bad arguments · 69 unavailable · 77 turned off · 124 timeout
 
 EXAMPLES:
   omega-browser-use navigate --url https://example.com

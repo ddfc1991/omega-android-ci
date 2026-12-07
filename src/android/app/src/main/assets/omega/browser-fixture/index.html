@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Omega Fixture</title>
+<style>body{font:16px sans-serif;margin:12px}.item{height:140px;border:1px solid #bbb;margin:6px 0;padding:6px}button{font-size:18px;padding:8px 14px}</style>
+</head><body>
+<h1 id="h">Omega 浏览器桥自检</h1>
+<p id="para">fixture-text-marker 这是 Omega 1.0.12 浏览器桥的本地测试页。</p>
+<button id="btn">点我</button>
+<div id="out">none</div>
+<input id="name" placeholder="名字">
+<div id="echo"></div>
+<div id="hov" style="padding:8px;background:#eef">hover me</div>
+<form id="f" action="/submitted.html" method="get"><input name="q" value="x"><button id="sub" type="submit">提交</button></form>
+<a id="lnk" href="/spa.html">to spa</a>
+<div id="list"></div>
+<script>
+(function(){
+  var n = 0;
+  document.getElementById('btn').addEventListener('click', function(ev){
+    n++; document.getElementById('out').textContent = 'clicked:' + n + ':' + (ev.isTrusted ? 'trusted' : 'synthetic');
+  });
+  document.getElementById('name').addEventListener('input', function(){ document.getElementById('echo').textContent = this.value; });
+  document.getElementById('hov').addEventListener('mouseover', function(){ this.dataset.h = '1'; this.textContent = 'hovered'; });
+  var list = document.getElementById('list');
+  for (var i = 1; i <= 24; i++) { var d = document.createElement('div'); d.className = 'item'; d.textContent = 'item-' + i; list.appendChild(d); }
+})();
+</script>
+</body></html>

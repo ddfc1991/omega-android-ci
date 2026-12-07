@@ -479,7 +479,7 @@ object NativeOffloadServer {
             runCatching { Thread.currentThread().name = OffloadInFlight.workerThreadName(name) }
             inFlight.begin(name)
         }
-        val result = try {
+        val rawResult = try {
             if (handler == null) {
                 Log.w(TAG, "no handler registered for '$name' (known=${handlers.keys})")
                 NativeOffloadResult(exitCode = 127, output = "native_offload: no handler for '$name'\n")
@@ -500,6 +500,8 @@ object NativeOffloadServer {
         } finally {
             if (handler != null) inFlight.end()
         }
+        // [omegabot 1.0.12] CLI exit-code contract: a JSON envelope with "ok": false never exits 0.
+        val result = com.omegabot.core.OmegaCliExit.apply(name, rawResult)
         val elapsedMs = (System.nanoTime() - t0) / 1_000_000
         val tmpGuest = writeReply(output, pid, result)
         Log.d(TAG, "reply name='$name' exit=${result.exitCode} outBytes=${result.output.length} " +

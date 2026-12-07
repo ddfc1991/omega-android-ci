@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Omega uni-app fixture</title>
+<style>uni-app,uni-page,uni-page-body,uni-view,uni-button,uni-input{display:block}uni-button{padding:10px;margin:8px 0;background:#007aff;color:#fff;text-align:center}uni-input{border:1px solid #999;padding:4px}iframe{width:100%;height:70px;border:1px solid #ccc}</style>
+</head><body>
+<!-- A uni-app-like H5 SPA: custom uni-* tags, hash router with an async (delayed) route render,
+     a tap handler that navigates after a timeout, an open shadow root and a same-origin iframe. -->
+<uni-app><uni-page><uni-page-body id="app"></uni-page-body></uni-page></uni-app>
+<script>
+(function(){
+  var app = document.getElementById('app');
+  function home(){
+    app.innerHTML = '<uni-view class="title">首页</uni-view>' +
+      '<uni-button id="go">进入详情</uni-button>' +
+      '<uni-input id="kwbox"><input id="kw" class="uni-input-input" placeholder="搜索"></uni-input><div id="kwout"></div>' +
+      '<x-card id="card"></x-card><div id="shout"></div>' +
+      '<iframe id="fr"></iframe><div id="frout"></div>';
+    var go = document.getElementById('go');
+    var tapped = false;
+    // uni-app style tap: touch first, click as fallback; route changes asynchronously
+    go.addEventListener('click', function(){ if (tapped) return; tapped = true; setTimeout(function(){ location.hash = '#/detail'; }, 200); });
+    document.getElementById('kw').addEventListener('input', function(){ document.getElementById('kwout').textContent = this.value; });
+    var root = document.getElementById('card').attachShadow({mode: 'open'});
+    root.innerHTML = '<button id="shadow-btn">影子按钮</button>';
+    root.getElementById('shadow-btn').addEventListener('click', function(){ document.getElementById('shout').textContent = 'shadow-clicked'; });
+    var fr = document.getElementById('fr');
+    fr.srcdoc = '<button id="frame-btn">frame</button><script>document.getElementById("frame-btn").onclick=function(){parent.document.getElementById("frout").textContent="frame-clicked"};<\/script>';
+  }
+  function detail(){ app.innerHTML = '<uni-view class="title" id="dt">详情页</uni-view><uni-button id="back">返回</uni-button>'; }
+  function render(){ if (location.hash === '#/detail') detail(); else home(); }
+  window.addEventListener('hashchange', function(){ app.innerHTML = '<uni-view>加载中…</uni-view>'; setTimeout(render, 300); });
+  render();
+})();
+</script>
+</body></html>

@@ -172,7 +172,8 @@ object AgentTools {
             "fetch to download files/resources using the page's session (returns metadata and a minis:// URL), " +
             "new_tab to open an additional tab, close_tab to close a tab, and list_tabs to see all open tabs. " +
             "Use set_viewport with viewport_width + viewport_height to override the viewport for the current session (e.g. before screenshotting a 1920×1080 HTML composition that would otherwise be cropped to the phone viewport); pass reset=true to drop the session override and fall back to the global browser setting. " +
-            "Use get_cookies to retrieve cookies for the current page URL / current site root domain only (including HttpOnly cookies). get_cookies supports optional 'keywords' (filter by cookie name) and 'fuzzy' (true=contains match, false=exact match, default true). It returns only a summary and an offload env file path — raw cookie values are NOT included in the tool response. To reuse cookies in shell commands: `. /var/minis/offloads/env_cookies_xxx.sh && command`. You may define alias variables when needed. " +
+            "Use get_cookies to retrieve cookies for the current page URL (including HttpOnly cookies); optional 'keywords' (filter by cookie name) and 'fuzzy' (true=contains match, false=exact match). With export=true (only when the user turned on 允许导出 Cookie) it instead writes /var/minis/offloads/cookies/<host>.cookies.txt (curl -b) and env_cookies_<host>.sh (`. that.sh && curl -H \"${'$'}COOKIE_HEADER\" …`) so sandbox requests reuse the browser session; values are then not shown. " +
+            "Selectors accept CSS (also searched inside open shadow roots and same-origin iframes), text=<visible text> and xpath=<expr>. click/type/navigate wait for SPA route changes and async renders to settle (settle=false skips it). real_input=true clicks/types with native touch/key events. execute_js runs in the page's main world with the real globals; read_only=true still allows events but blocks form submission, window.open and navigation. Every result ends with a [bridge] line (instance id, engine, ms); failures add a [context] line. " +
             "Use set_cookies to write cookies into the current page's cookie store via the native cookie store (so even HttpOnly cookies, which JS cannot set, land). Pass a 'cookies' array of objects, each with name + value (required) and optional domain (defaults to the current page host), path (defaults to '/'), secure, http_only, and expires (Unix timestamp in seconds; omit for a session cookie). " +
             "Use wait_for_dom_stable to wait until the page DOM stops changing (useful after navigation or interactions that trigger async data loading — polls every 0.5s, resolves when mutation rate gradient is stable for 3+ intervals, default timeout 10s). " +
             "Use tab_id to target a specific tab (defaults to the most recently used tab).",
@@ -208,10 +209,14 @@ object AgentTools {
             // mechanism differs (Android stretches the WebView's viewport
             // rather than resizing a WKWebView), the cap and the truncation
             // reporting are identical.
+            "real_input" to AgentToolParam("boolean", "For click / type: use native WebView touch + key events (isTrusted input) instead of DOM event dispatch. Default false."),
+            "read_only" to AgentToolParam("boolean", "For execute_js: block side effects that leave the page (form submit, window.open, link navigation, location changes); events and DOM reads still work. Default false."),
+            "settle" to AgentToolParam("boolean", "For click / type / navigate: wait up to ~1.5–2.5 s for SPA route changes / DOM updates to finish (default true)."),
+            "export" to AgentToolParam("boolean", "For get_cookies: write the cookies to /var/minis/offloads/cookies/ for sandbox use (requires the user's 允许导出 Cookie setting)."),
             "full_page" to AgentToolParam("boolean", "For screenshot: capture the entire scrollable page by temporarily stretching the browser viewport to document.documentElement.scrollHeight. Default false captures the visible viewport only. Capped at 32768px tall; when capped, the result text includes 'Truncated: true' and the original height, so you can scroll and capture the remainder separately."),
         ),
         required = listOf("tool_title", "action"),
-        propertyOrdering = listOf("tool_title", "action", "tab_id", "url", "selector", "text", "coordinate_x", "coordinate_y", "direction", "amount", "scroll_count", "item_selector", "script", "user_agent", "max_depth", "keywords", "fuzzy", "cookies", "timeout", "viewport_width", "viewport_height", "reset", "full_page"),
+        propertyOrdering = listOf("tool_title", "action", "tab_id", "url", "selector", "text", "coordinate_x", "coordinate_y", "direction", "amount", "scroll_count", "item_selector", "script", "user_agent", "max_depth", "keywords", "fuzzy", "cookies", "timeout", "viewport_width", "viewport_height", "reset", "full_page", "real_input", "read_only", "settle", "export"),
     )
 
     // Aligned with iOS AIChatViewModel.swift:5059-5067

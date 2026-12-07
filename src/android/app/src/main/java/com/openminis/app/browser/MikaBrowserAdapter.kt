@@ -17,6 +17,7 @@ import com.mibot.core.uistate.ActionResult
 import com.mibot.core.uistate.ScreenSnapshot
 import com.mibot.core.uistate.UiElement
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.atomic.AtomicBoolean
@@ -120,17 +121,165 @@ class MikaBrowserAdapter(
             BrowserAction.LIST_TABS -> listTabs(port)
             BrowserAction.FIND_ELEMENTS -> findElements(port, input)
             BrowserAction.GET_BACKBONE -> getBackbone(port, input)
-            else -> BrowserActionResult.error(
-                "Omega browser: action '${input.action.value}' is not wired in this bridge yet " +
-                    "(pending = set_user_agent, set_viewport, get_cookies, set_cookies, fetch, scroll_and_collect, wait_for_dom_stable)"
-            )
+            // [omegabot 1.0.12] The seven actions 1.0.11 answered with "not wired in this bridge yet".
+            BrowserAction.SET_USER_AGENT -> setUserAgent(port, input)
+            BrowserAction.SET_VIEWPORT -> setViewport(port, input)
+            BrowserAction.GET_COOKIES -> getCookies(port, input)
+            BrowserAction.SET_COOKIES -> setCookies(port, input)
+            BrowserAction.FETCH -> fetch(port, input)
+            BrowserAction.SCROLL_AND_COLLECT -> scrollAndCollect(port, input)
+            BrowserAction.WAIT_FOR_DOM_STABLE -> waitForDomStable(port, input)
         }
+
+    // ---------- [omegabot 1.0.12] main-world JS + the formerly pending actions ----------
+
+    /** Runs an async function body in the page's main world (real globals); falls back to the port's evaluate. */
+    private suspend fun mainJs(port: WebPort, body: String, timeoutMs: Long = 15_000L): EvalJs =
+        (port as? com.mibot.cap.web.WebScreen)?.evaluateMain(body, timeoutMs) ?: port.evaluate(body, timeoutMs)
+
+    private fun okText(r: EvalJs): String? = (r as? EvalJs.Ok)?.json
+
+    private suspend fun currentUrl(port: WebPort): String? =
+        runCatching { port.tabs().firstOrNull { it.current }?.url }.getOrNull()?.takeIf { it.isNotBlank() }
+
+    private fun looksCss(sel: String) = sel.startsWith("#") || sel.startsWith(".") || sel.startsWith("[") ||
+        sel.startsWith("text=") || sel.startsWith("xpath=") || sel.startsWith("//") || sel.contains(Regex("[#.\\[>:=]"))
+
+    /** Centre of [selector] in view pixels (deep query: shadow roots + same-origin iframes), or null. */
+    private suspend fun cssCenter(port: WebPort, selector: String): Pair<Int, Int>? {
+        val js = BrowserUseJS.DEEP_QUERY_JS + "\nvar el = __oq(" + org.json.JSONObject.quote(selector) + ");" +
+            "if (!el) return null; try { el.scrollIntoView({block:'center'}); } catch (e) {}" +
+            "var r = el.getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2, iw: window.innerWidth};"
+        val o = okText(mainJs(port, js))?.let { runCatching { org.json.JSONObject(it) }.getOrNull() } ?: return null
+        val snap = port.snapshot()
+        val iw = o.optDouble("iw", 0.0)
+        val scale = if (iw > 0 && snap.width > 0) snap.width / iw else 1.0
+        return (o.optDouble("x") * scale).toInt() to (o.optDouble("y") * scale).toInt()
+    }
+
+    private suspend fun setUserAgent(port: WebPort, input: BrowserActionInput): BrowserActionResult {
+        val p = input.userAgent ?: return BrowserActionResult.error("set_user_agent needs user_agent desktop_chrome or mobile_chrome")
+        val r = try { port.setSiteMode(mobile = p != UserAgentProfile.DESKTOP_CHROME) } catch (e: UnsupportedOperationException) {
+            return BrowserActionResult.error("set_user_agent: ${e.message}")
+        } ?: return BrowserActionResult.error("set_user_agent: no page is open")
+        return BrowserActionResult(text = "Switched ${r.host} to ${if (r.mobile) "mobile" else "desktop"} rendering" + if (r.reloaded) " (reloaded)" else "")
+    }
+
+    private suspend fun setViewport(port: WebPort, input: BrowserActionInput): BrowserActionResult {
+        val w = input.viewportWidth
+        val js = if (input.reset || w == null) "var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width=device-width,initial-scale=1');return window.innerWidth;"
+            else "var m=document.querySelector('meta[name=viewport]');if(!m){m=document.createElement('meta');m.name='viewport';document.head.appendChild(m);}m.setAttribute('content','width=$w');return window.innerWidth;"
+        val r = mainJs(port, js)
+        return when (r) {
+            is EvalJs.Ok -> BrowserActionResult(text = "Viewport set through the page's meta viewport (CSS width now ${r.json}; the Mika engine cannot resize its host view)")
+            is EvalJs.Failed -> BrowserActionResult.error("set_viewport: ${r.error}: ${r.message}")
+        }
+    }
+
+    private suspend fun getCookies(port: WebPort, input: BrowserActionInput): BrowserActionResult {
+        val url = currentUrl(port) ?: return BrowserActionResult.error("get_cookies: no page is loaded (navigate first)")
+        val raw = runCatching { android.webkit.CookieManager.getInstance().getCookie(url) }.getOrNull().orEmpty()
+        val pairs = raw.split(";").map { it.trim() }.filter { it.contains('=') }.map { it.substringBefore('=') to it.substringAfter('=') }
+        val kw = input.keywords
+        val filtered = if (kw.isNullOrEmpty()) pairs else pairs.filter { (n, _) -> kw.any { k -> if (input.fuzzy) n.contains(k, true) else n.equals(k, true) } }
+        if (input.export) {
+            if (!com.omegabot.core.OmegaBrowserPrefs.cookieExport(appContext)) return BrowserActionResult.error(com.omegabot.core.OmegaCookieExport.DISABLED_MESSAGE)
+            val ex = com.omegabot.core.OmegaCookieExport.export(appContext, null, url, filtered)
+            return if (ex.ok) BrowserActionResult(text = ex.text, pageURL = url) else BrowserActionResult.error(ex.text)
+        }
+        return BrowserActionResult(text = "Cookies for $url (${filtered.size} of ${pairs.size}):\n" + filtered.joinToString("\n") { "  ${it.first} = ${it.second.take(80)}" }, pageURL = url)
+    }
+
+    private suspend fun setCookies(port: WebPort, input: BrowserActionInput): BrowserActionResult {
+        val url = currentUrl(port) ?: return BrowserActionResult.error("set_cookies: no page is loaded (navigate first)")
+        val list = input.cookies ?: return BrowserActionResult.error("set_cookies needs a cookies array")
+        val cm = android.webkit.CookieManager.getInstance()
+        var n = 0
+        for (c in list) {
+            val name = c["name"]?.toString() ?: continue
+            val value = c["value"]?.toString() ?: ""
+            val path = c["path"]?.toString() ?: "/"
+            val sb = StringBuilder("$name=$value; Path=$path")
+            c["domain"]?.toString()?.let { sb.append("; Domain=").append(it) }
+            if (c["secure"] == true) sb.append("; Secure")
+            if (c["http_only"] == true || c["httpOnly"] == true) sb.append("; HttpOnly")
+            withContext(Dispatchers.Main) { cm.setCookie(url, sb.toString()) }
+            n++
+        }
+        withContext(Dispatchers.Main) { cm.flush() }
+        return BrowserActionResult(text = "Set $n cookie(s) for $url", pageURL = url)
+    }
+
+    private suspend fun fetch(port: WebPort, input: BrowserActionInput): BrowserActionResult {
+        val url = input.url ?: return BrowserActionResult.error("fetch needs a url")
+        val r = mainJs(port, "return await " + BrowserUseJS.fetch(url) + ";", 60_000L)
+        val raw = okText(r) ?: return BrowserActionResult.error("fetch: " + (r as EvalJs.Failed).let { "${it.error}: ${it.message}" })
+        val outer = runCatching { org.json.JSONTokener(raw).nextValue() }.getOrNull()
+        val json = when (outer) { is String -> runCatching { org.json.JSONObject(outer) }.getOrNull(); is org.json.JSONObject -> outer; else -> null }
+            ?: return BrowserActionResult.error("fetch: unreadable result")
+        if (json.has("error")) return BrowserActionResult.error("Fetch failed: ${json.optString("error")}")
+        val data = json.optString("base64").takeIf { it.isNotEmpty() }?.let { runCatching { Base64.decode(it, Base64.DEFAULT) }.getOrNull() }
+            ?: json.optString("text").takeIf { it.isNotEmpty() }?.toByteArray()
+            ?: return BrowserActionResult.error("Fetch returned no body (status=${json.optInt("status")})")
+        val name = "fetch_${System.currentTimeMillis()}.bin"
+        return BrowserActionResult(
+            text = "Fetched ${json.optString("url", url)}\n  Status: ${json.optInt("status")}\n  Content-Type: ${json.optString("contentType")}\n  Size: ${data.size} bytes\n  Filename: $name",
+            fetchedFileData = data, fetchedFileName = name,
+        )
+    }
+
+    private suspend fun scrollAndCollect(port: WebPort, input: BrowserActionInput): BrowserActionResult {
+        val sel = input.itemSelector ?: return BrowserActionResult.error("scroll_and_collect requires item_selector")
+        val n = (input.scrollCount ?: 5).coerceIn(1, 20)
+        val seen = LinkedHashSet<String>()
+        val q = org.json.JSONObject.quote(sel)
+        repeat(n) {
+            okText(mainJs(port, "return Array.prototype.map.call(document.querySelectorAll($q), function(e){return (e.innerText||e.textContent||'').trim();}).filter(Boolean);"))
+                ?.let { runCatching { org.json.JSONArray(it) }.getOrNull() }
+                ?.let { a -> for (i in 0 until a.length()) seen.add(a.optString(i)) }
+            mainJs(port, "window.scrollBy(0, window.innerHeight); return 1;")
+            delay(400)
+        }
+        val kw = input.keywords
+        val items = if (kw.isNullOrEmpty()) seen.toList() else seen.filter { t -> kw.any { t.contains(it, true) } }
+        return BrowserActionResult(text = "scroll_and_collect: $n scrolls, selector='$sel'\n  matched: ${items.size} / ${seen.size} total\n" +
+            items.mapIndexed { i, t -> "  [${i + 1}] ${t.take(160)}" }.joinToString("\n"))
+    }
+
+    private suspend fun waitForDomStable(port: WebPort, input: BrowserActionInput): BrowserActionResult {
+        val budget = ((input.timeoutMs ?: 10) * 1000L).coerceIn(1_000L, 60_000L)
+        val end = System.currentTimeMillis() + budget
+        var last: String? = null
+        var same = 0
+        while (System.currentTimeMillis() < end) {
+            val v = okText(mainJs(port, "return document.getElementsByTagName('*').length + ':' + ((document.body && document.body.innerText) || '').length;"))
+            if (v != null && v == last) { if (++same >= 2) return BrowserActionResult(text = "DOM stable ($v)") } else same = 0
+            last = v
+            delay(300)
+        }
+        return BrowserActionResult(text = "[warning] DOM did not stabilize within ${budget}ms", warnings = listOf("DOM not stable"))
+    }
 
     // ---------- navigation ----------
 
     private suspend fun navigate(port: WebPort, input: BrowserActionInput): BrowserActionResult {
         val url = input.url ?: return BrowserActionResult.error("navigate needs a url")
-        val r: NavResult = port.navigate(url, newTab = false)
+        // [omegabot 1.0.12] A post-load step that throws is a warning when the page is there, not a total failure.
+        val r: NavResult = try {
+            port.navigate(url, newTab = false)
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val now = currentUrl(port)
+            if (now != null && now != "about:blank") {
+                val title = runCatching { port.tabs().firstOrNull { it.current }?.title }.getOrNull().orEmpty()
+                return BrowserActionResult(
+                    text = "Loaded: $now\n  Title: $title\n[warning] a post-load step failed: ${e.javaClass.simpleName}: ${e.message}",
+                    pageURL = now, warnings = listOf("post-load step failed: ${e.message}"),
+                )
+            }
+            throw e
+        }
         val detail = buildString {
             append(if (r.loaded) "Loaded" else "Navigating")
             append(": ${r.tab.url}")
@@ -180,10 +329,15 @@ class MikaBrowserAdapter(
         // the first matching element to a ref, else fall back to coordinates.
         if (input.selector != null) {
             val snap = port.snapshot()
-            val el = snap.elements.firstOrNull { it.name == input.selector || it.role == input.selector }
+            val el = snap.elements.firstOrNull { it.name == input.selector || it.role == input.selector || it.ref == input.selector }
             if (el != null) {
                 val r = port.tapRef(el.ref, snap.snapshotId)
                 return resultOf(r, "click '${el.name.ifBlank { el.role }}'")
+            }
+            // [omegabot 1.0.12] CSS / text= / xpath= selectors (deep: shadow roots, same-origin iframes)
+            if (looksCss(input.selector)) {
+                val c = cssCenter(port, input.selector) ?: return BrowserActionResult.error("Element not found: ${input.selector}")
+                return resultOf(port.tapXY(c.first, c.second), "click ${input.selector}")
             }
         }
         val x = input.coordinateX ?: return BrowserActionResult.error("click needs a selector or coordinate_x/y")
@@ -195,9 +349,14 @@ class MikaBrowserAdapter(
     private suspend fun type(port: WebPort, input: BrowserActionInput): BrowserActionResult {
         val text = input.text ?: return BrowserActionResult.error("type needs text")
         val snap = port.snapshot()
-        val el = input.selector?.let { s -> snap.elements.firstOrNull { it.name == s || it.role == s } }
+        val el = input.selector?.let { s -> snap.elements.firstOrNull { it.name == s || it.role == s || it.ref == s } }
         val r = if (el != null) {
             port.typeText(el.ref, snap.snapshotId, text)
+        } else if (input.selector != null && looksCss(input.selector)) {
+            // [omegabot 1.0.12] focus the CSS-selected field with a tap, then type into the focused field
+            val c = cssCenter(port, input.selector) ?: return BrowserActionResult.error("Element not found: ${input.selector}")
+            port.tapXY(c.first, c.second)
+            port.typeText(null, null, text)
         } else {
             port.typeText(null, null, text)
         }
@@ -222,7 +381,10 @@ class MikaBrowserAdapter(
 
     private suspend fun executeJs(port: WebPort, input: BrowserActionInput): BrowserActionResult {
         val script = input.script ?: return BrowserActionResult.error("execute_js needs a script")
-        val r: EvalJs = port.evaluate(script, timeoutMs = input.timeoutMs?.toLong() ?: 10_000L)
+        // [omegabot 1.0.12] Main world with the real globals (the read-script sandbox hid navigator / globalThis /
+        // Event and refused document.createEvent). read_only only blocks submit / window.open / link navigation.
+        val body = if (input.readOnly) BrowserUseJS.readOnlyWrap(script) else script
+        val r: EvalJs = mainJs(port, body, (input.timeoutMs?.toLong()?.times(1000L)) ?: 30_000L)
         return when (r) {
             is EvalJs.Ok -> BrowserActionResult(text = r.json.take(MAX_TEXT))
             is EvalJs.Failed -> BrowserActionResult.error("${r.error}: ${r.message}")
@@ -271,8 +433,18 @@ class MikaBrowserAdapter(
     // ---------- reads ----------
 
     private suspend fun findElements(port: WebPort, input: BrowserActionInput): BrowserActionResult {
-        val snap = port.snapshot()
         val sel = input.selector ?: ""
+        if (sel.isNotBlank() && looksCss(sel)) {
+            val js = BrowserUseJS.DEEP_QUERY_JS + "\nvar els = __oqa(" + org.json.JSONObject.quote(sel) + ", 50);" +
+                "return {count: els.length, items: els.map(function(e){var r=e.getBoundingClientRect();return e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+' \"'+((e.innerText||e.value||'')+'').trim().slice(0,80)+'\" @('+Math.round(r.left)+','+Math.round(r.top)+')';})};"
+            val o = okText(mainJs(port, js))?.let { runCatching { org.json.JSONObject(it) }.getOrNull() }
+            if (o != null) {
+                val items = o.optJSONArray("items")
+                return BrowserActionResult(text = "Found ${o.optInt("count")} element(s) for $sel:\n" +
+                    (0 until (items?.length() ?: 0)).joinToString("\n") { "  [$it] " + items!!.optString(it) }, pageURL = currentUrl(port))
+            }
+        }
+        val snap = port.snapshot()
         val matched = snap.elements.filter { e ->
             sel.isBlank() || e.name.contains(sel, true) || e.role.contains(sel, true)
         }

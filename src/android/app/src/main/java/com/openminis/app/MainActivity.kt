@@ -945,6 +945,49 @@ class MainActivity : ComponentActivity() {
             }.onFailure { android.util.Log.w("OmegaPluginCI", "self probe: ${it.javaClass.simpleName}: ${it.message}") }
             android.util.Log.i("OmegaPluginCI", "DONE")
         }.start()
+        // [omegabot 1.0.12] CI probes: browser bridge on the local fixture (every action), 功能自检 quick ⊂ full + JSON,
+        //   sandbox fixes (TZ / wrappers / exit codes / pip + a tiny pip install / MCP deps), phone_app window pinning.
+        if (intent.getBooleanExtra("ci_browser_probe", false)) kotlinx.coroutines.MainScope().launch(kotlinx.coroutines.Dispatchers.IO) {
+            val app = applicationContext
+            runCatching {
+                val r = com.omegabot.core.OmegaBrowserSelfTest.run(app, com.omegabot.core.OmegaBrowserPrefs.ENGINE_BUILTIN)
+                android.util.Log.i("OmegaBrowserCI", "RESULT builtin ${if (r.ok) "PASS" else "FAIL"} ${r.summary()}")
+                if (intent.getBooleanExtra("ci_browser_mika", true)) {
+                    val m = runCatching { kotlinx.coroutines.withTimeoutOrNull(150_000) { com.omegabot.core.OmegaBrowserSelfTest.run(app, com.omegabot.core.OmegaBrowserPrefs.ENGINE_MIKA) } }.getOrNull()
+                    android.util.Log.i("OmegaBrowserCI", "RESULT mika INFO ${m?.summary() ?: "crashed"}")
+                }
+            }.onFailure { android.util.Log.e("OmegaBrowserCI", "RESULT builtin FAIL probe crashed: ${it.javaClass.simpleName}: ${it.message}", it) }
+            android.util.Log.i("OmegaBrowserCI", "DONE")
+        }
+        if (intent.getBooleanExtra("ci_selfcheck_probe", false)) kotlinx.coroutines.MainScope().launch(kotlinx.coroutines.Dispatchers.IO) {
+            val app = applicationContext
+            val tag = "OmegaSelfCheckCI"
+            runCatching {
+                val S = com.omegabot.core.OmegaSelfCheck
+                val q = S.run(app, deep = false)
+                val f = S.run(app, deep = true)
+                val q2 = S.run(app, deep = false)
+                val fIds = f.items.associateBy { it.id }
+                val missing = q.items.filter { it.id !in fIds }.map { it.id }
+                val differ = q.items.filter { fIds[it.id]?.let { x -> x.title != it.title || x.detail != it.detail || x.status != it.status } == true }.map { it.id }
+                val det = q.items.map { "${it.id}|${it.status}|${it.detail}" } == q2.items.map { "${it.id}|${it.status}|${it.detail}" }
+                android.util.Log.i(tag, "quick=${q.items.size} full=${f.items.size} missingInFull=$missing differ=$differ deterministic=$det")
+                android.util.Log.i(tag, (if (missing.isEmpty() && differ.isEmpty() && det) "PASS" else "FAIL") + " quick is a strict subset of full with identical wording")
+                val j = S.reportJson(f)
+                val okJson = j.optString("mode") == "full" && j.optString("version") == BuildConfig.VERSION_NAME && j.optString("at").isNotBlank() && (j.optJSONArray("items")?.length() ?: 0) == f.items.size
+                android.util.Log.i(tag, (if (okJson) "PASS" else "FAIL") + " JSON export: mode=${j.optString("mode")} version=${j.optString("version")} at=${j.optString("at")} items=${j.optJSONArray("items")?.length()}")
+                android.util.Log.i(tag, "HEADER " + S.report(q).lineSequence().first())
+                f.items.forEach { android.util.Log.i(tag, "ITEM ${it.id} ${it.status} ${it.detail.take(200)}") }
+            }.onFailure { android.util.Log.e(tag, "FAIL probe crashed: ${it.javaClass.simpleName}: ${it.message}", it) }
+            android.util.Log.i(tag, "DONE")
+        }
+        if (intent.getBooleanExtra("ci_sandbox_probe", false)) kotlinx.coroutines.MainScope().launch(kotlinx.coroutines.Dispatchers.IO) {
+            com.omegabot.core.OmegaSandboxCi.run(applicationContext)
+        }
+        if (intent.getBooleanExtra("ci_phone_window_probe", false)) kotlinx.coroutines.MainScope().launch(kotlinx.coroutines.Dispatchers.Default) {
+            kotlinx.coroutines.delay(1500)
+            com.omegabot.core.OmegaPhoneWindowProbe.run(applicationContext)
+        }
         if (intent.getBooleanExtra("ci_overrefusal", false)) kotlinx.coroutines.MainScope().launch(kotlinx.coroutines.Dispatchers.IO) {
             runCatching { com.omegabot.core.OmegaRefusal.runOverRefusal(applicationContext, limit = 6) }
                 .onFailure { android.util.Log.w("OmegaRefusal", "OVERREFUSAL DONE error ${it.message}") }

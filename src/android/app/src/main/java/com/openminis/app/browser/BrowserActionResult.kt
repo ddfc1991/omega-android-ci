@@ -26,6 +26,10 @@ data class BrowserActionResult(
      * sometimes surfacing as empty get_text results.
      */
     val tabId: Int? = null,
+    /** [omegabot 1.0.12] Id of this bridge call (also printed in the result text), for logs and the developer mode. */
+    val instanceId: String? = null,
+    /** [omegabot 1.0.12] Non-fatal problems of a successful action (HTTP 4xx after load, page script errors …). */
+    val warnings: List<String> = emptyList(),
 ) {
     companion object {
         fun error(message: String) = BrowserActionResult(

@@ -222,7 +222,12 @@ object PRootKernel {
         // fixed name ("LCL") to avoid abbreviations like "GMT+8" which contain
         // +/- and confuse musl's TZ parser. POSIX sign is reversed from UTC
         // offset (UTC+8 → "LCL-8"), matching iOS exactly.
-        customEnvironment["TZ"] = posixTz()
+        // [omegabot 1.0.12] IANA zone (Asia/Shanghai) when tzdata is in the rootfs, plus /etc/timezone and
+        // /etc/localtime; the POSIX "LCL-8" form only until the first-boot bootstrap has installed tzdata.
+        customEnvironment["TZ"] = com.omegabot.core.OmegaSandboxTools.applyTimezone(rootfsManager.rootfsDir) ?: posixTz()
+        // [omegabot 1.0.12] Go: GOPATH and its bin dir on PATH (the go shim installs the toolchain on first use).
+        customEnvironment.putIfAbsent("GOPATH", "/root/go")
+        customEnvironment["PATH"]?.let { if (!it.contains("/root/go/bin")) customEnvironment["PATH"] = "$it:/root/go/bin:/usr/lib/go/bin" }
 
         // Propagate the Android system HTTP proxy into every sandboxed
         // process so curl/wget/pip/npm reuse the user's system or enterprise
@@ -244,7 +249,7 @@ object PRootKernel {
         // /bin/sh's PATH search succeeds and triggers an execve the extension
         // can intercept. The stub's content is irrelevant — proot rewrites
         // the execve before it runs.
-        installHandlerStubs(rootfsManager.rootfsDir)
+        installHandlerStubs(rootfsManager.rootfsDir, context.applicationContext)
 
         // T219-6: now that rootfs is on disk, materialize /var/minis/mounts/<name>
         // placeholder dirs that PRoot's `-b` needs as bind targets. The earlier
@@ -254,6 +259,8 @@ object PRootKernel {
         applyMountedFoldersSnapshot(context)
 
         isBooted = true
+        // [omegabot 1.0.12] First boot of this version: tzdata (+ py3-pip when python3 is there) in the background.
+        runCatching { com.omegabot.core.OmegaSandboxTools.scheduleBootstrap(context) }
         Log.i(TAG, "PRoot kernel booted " +
             "rootfs=${rootfsManager.rootfsDir.absolutePath} " +
             "nativeLibDir=$nativeLibDir " +
@@ -614,7 +621,7 @@ object PRootKernel {
      * [ExecutionCoordinator.broadcastTimezoneChange].
      */
     fun updateTimezone(): String {
-        val tz = posixTz()
+        val tz = (if (::rootfsManager.isInitialized) com.omegabot.core.OmegaSandboxTools.applyTimezone(rootfsManager.rootfsDir) else null) ?: posixTz()
         customEnvironment["TZ"] = tz
         Log.i(TAG, "Updated TZ=$tz")
         return tz
@@ -646,7 +653,9 @@ object PRootKernel {
      *   proxy unset → values are empty, tools fall back to direct connection
      */
     fun systemProxyEnv(context: Context): Map<String, String> {
-        val proxyUri = try {
+        // [omegabot 1.0.12] Optional: 功能自检 › 浏览器与沙箱 › 沙箱使用系统代理 / `omega proxy off`.
+        val enabled = runCatching { com.omegabot.core.OmegaBrowserPrefs.sandboxProxy(context) }.getOrDefault(true)
+        val proxyUri = if (!enabled) "" else try {
             val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
             val info = cm?.defaultProxy
             if (info != null && info.host.isNotBlank() && info.port > 0) {
@@ -665,6 +674,13 @@ object PRootKernel {
                 "no_proxy", "NO_PROXY" -> if (proxyUri.isNotEmpty()) PROXY_NO_PROXY else ""
                 else -> proxyUri
             }
+        }
+        // Where http_proxy came from: android-system-proxy:<uri> (ConnectivityManager.getDefaultProxy, e.g. a VPN /
+        // proxy app on 127.0.0.1), none (no system proxy) or disabled (Omega setting). No spaces: shells export it raw.
+        out["OMEGA_PROXY_SOURCE"] = when {
+            !enabled -> "disabled"
+            proxyUri.isNotEmpty() -> "android-system-proxy:$proxyUri"
+            else -> "none"
         }
         return out
     }
@@ -855,7 +871,7 @@ object PRootKernel {
      * to trigger an execve — proot's native_offload extension intercepts
      * that execve before the stub actually runs.
      */
-    private fun installHandlerStubs(rootfsDir: File) {
+    private fun installHandlerStubs(rootfsDir: File, appContext: Context? = null) {
         val binDir = File(rootfsDir, "usr/local/bin").also { it.mkdirs() }
         var created = 0
         var existed = 0
@@ -866,8 +882,9 @@ object PRootKernel {
             if (stub.exists()) {
                 // [T-native-offload-bind] Upgrade only our own earlier stub; a
                 // file the user replaced is left alone.
+                // [omegabot 1.0.12] Every earlier Omega stub counts as ours (the self-documenting wrapper replaces it).
                 val have = runCatching { stub.readText() }.getOrNull()
-                if (have == HandlerStub.LEGACY_CONTENT) {
+                if (have != want && HandlerStub.isOurs(name, have)) {
                     stub.writeText(want)
                     stub.setExecutable(true, false)
                     upgraded++
@@ -883,6 +900,16 @@ object PRootKernel {
         Log.d(TAG, "installHandlerStubs dir=${binDir.absolutePath} created=$created upgraded=$upgraded existed=$existed")
 
         installShellWrappers(binDir)
+        // [omegabot 1.0.12] pip3 / pip / go / gofmt shims (install on first use) + an auditable copy and manifest of
+        // every wrapper: filesDir/omega/wrappers/ and /etc/omega/wrappers.json.
+        val shims = runCatching { com.omegabot.core.OmegaSandboxTools.installShims(binDir) }.getOrDefault(0)
+        appContext?.let { ctx ->
+            com.omegabot.core.OmegaWrappers.publish(
+                ctx, rootfsDir, NativeOffloadServer.registeredHandlers, { HandlerStub.content(it) },
+                com.omegabot.core.OmegaSandboxTools.shims(),
+            )
+        }
+        Log.d(TAG, "omega shims updated=$shims")
     }
 
     /**

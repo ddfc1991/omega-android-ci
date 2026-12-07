@@ -59,6 +59,67 @@ object OmegaPhoneApp {
     private data class Hit(val index: Int, val bounds: Rect, val node: AccessibilityNodeInfo, val editable: Boolean)
     @Volatile private var lastHits: List<Hit> = emptyList()
 
+    /**
+     * [omegabot 1.0.12] Window pinning (P1-11/12/13). A read covers exactly ONE window: the active (or, on a virtual
+     * display, top-most) TYPE_APPLICATION window that is not Omega's own. Every tap / type / swipe carries the
+     * snapshot's package + windowId and re-checks the live foreground window before acting; a mismatch aborts
+     * with `wrong_window` and performs nothing. Element numbers only exist inside their snapshot.
+     */
+    private data class Target(val windowId: Int, val pkg: String, val root: AccessibilityNodeInfo, val bounds: Rect)
+    private data class Snap(val id: String, val displayId: Int, val windowId: Int, val pkg: String, val bounds: Rect)
+    @Volatile private var lastSnap: Snap? = null
+    private val snapSeq = java.util.concurrent.atomic.AtomicInteger(0)
+    /** Why [target] returned null (for the error text). */
+    @Volatile private var lastTargetWhy: String = ""
+
+    /** The single window phone_app reads and acts on, or null ([lastTargetWhy] says why). */
+    private fun target(ctx: Context): Target? {
+        val own = ctx.packageName
+        val wins: List<AccessibilityWindowInfo> = runCatching {
+            if (displayId == Display.DEFAULT_DISPLAY) MinisAccessibilityService.getInstance()?.windows.orEmpty()
+            else if (Build.VERSION.SDK_INT >= 30) com.mibot.cap.phone.a11y.ScreenAccessibility.instance.value?.windowsOn(displayId).orEmpty()
+            else emptyList()
+        }.getOrDefault(emptyList())
+        data class W(val w: AccessibilityWindowInfo, val root: AccessibilityNodeInfo, val pkg: String)
+        val apps = wins.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.mapNotNull { w ->
+            val r = runCatching { w.root }.getOrNull() ?: return@mapNotNull null
+            val p = r.packageName?.toString() ?: return@mapNotNull null
+            W(w, r, p)
+        }
+        val active = apps.firstOrNull { it.w.isActive || it.w.isFocused }
+        if (active != null && active.pkg == own) { lastTargetWhy = "前台是 Omega 自己（$own）"; return null }
+        val pick = active ?: apps.filter { it.pkg != own }.maxByOrNull { it.w.layer }
+        if (pick == null) {
+            lastTargetWhy = if (wins.isEmpty()) "读不到任何窗口" else "没有应用窗口（只有 ${wins.joinToString { typeName(it.type) }}）"
+            return null
+        }
+        val b = Rect(); pick.w.getBoundsInScreen(b)
+        return Target(pick.w.id, pick.pkg, pick.root, b)
+    }
+
+    private fun typeName(t: Int) = when (t) {
+        AccessibilityWindowInfo.TYPE_APPLICATION -> "application"; AccessibilityWindowInfo.TYPE_INPUT_METHOD -> "ime"
+        AccessibilityWindowInfo.TYPE_SYSTEM -> "system"; AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY -> "a11y_overlay"
+        else -> "type$t"
+    }
+
+    /** Foreground check against the snapshot the action came from; a mismatch result (nothing was done) or null. */
+    private fun wrongWindow(ctx: Context, snap: Snap?, title: String, what: String): ToolExecutionResult? {
+        if (snap == null) return ToolExecutionResult("no_snapshot: 先 read（或 open）当前屏幕，再 $what；元素编号只在它所属的那一次读屏里有效。没有执行任何操作。", false, toolTitle = title)
+        val now = target(ctx)
+        if (now != null && now.windowId == snap.windowId && now.pkg == snap.pkg && displayId == snap.displayId) return null
+        lastSnap = null
+        lastHits = emptyList()
+        val fg = now?.let { "${it.pkg}（window ${it.windowId}）" } ?: lastTargetWhy.ifBlank { "未知" }
+        android.util.Log.w("OmegaPhoneApp", "wrong_window: $what expected ${snap.pkg}/${snap.windowId} snapshot ${snap.id}, foreground $fg")
+        return ToolExecutionResult(
+            "wrong_window: 读屏 ${snap.id} 来自 ${snap.pkg}（window ${snap.windowId}），但现在前台是 $fg。为安全起见没有执行 $what（没有点击、没有输入）。" +
+                "先 read 看清当前屏幕再继续；如果走错了应用，用 open 重新打开目标应用。\n" +
+                "{\"error\":\"wrong_window\",\"expected_package\":\"${snap.pkg}\",\"expected_window\":${snap.windowId},\"foreground_package\":\"${now?.pkg ?: ""}\",\"foreground_window\":${now?.windowId ?: -1}}",
+            false, toolTitle = title,
+        )
+    }
+
     /** Common Chinese app names → package (the label index covers the rest). */
     val CN_APPS: Map<String, String> = linkedMapOf(
         "微信" to "com.tencent.mm", "wechat" to "com.tencent.mm",
@@ -115,8 +176,9 @@ object OmegaPhoneApp {
     fun promptStatus(ctx: Context): String {
         val a11y = MinisAccessibilityService.getInstance() != null
         val shizuku = runCatching { ShizukuManager.isReady() }.getOrDefault(false)
-        val vd = runCatching { (ctx.applicationContext as? MinisApp)?.vdManager?.shellAvailable() == true }.getOrDefault(false)
-        return "accessibility=${if (a11y) "on" else "OFF"}, shizuku=${if (shizuku) "ready" else "no"}, virtual display for third-party apps=${if (vd) "yes" else "no (open falls back to the main screen)"}"
+        val st = OmegaVdState.state(ctx)
+        return "accessibility=${if (a11y) "on" else "OFF"}, shizuku=${if (shizuku) "ready" else "no"}, virtual display for third-party apps=" +
+            when { st.helper -> "yes"; st.shizuku -> "not yet (Shizuku ready; open starts the helper first)"; else -> "no (open falls back to the main screen)" }
     }
 
     suspend fun execute(ctx: Context, sessionId: String?, argsJson: String): ToolExecutionResult = withContext(Dispatchers.Default) {
@@ -201,6 +263,9 @@ object OmegaPhoneApp {
         var note = ""
         if (wantVirtual && mapp != null) {
             val mgr = mapp.vdManager
+            // [omegabot 1.0.12] Shizuku ready but the shell helper not running: start it now (a trusted virtual
+            // display needs the helper's uid-2000 process, Shizuku alone cannot host one).
+            val helperWhy = OmegaVdState.ensureHelper(ctx)
             if (runCatching { mgr.shellAvailable() }.getOrDefault(false)) {
                 val screen = mgr.screens.value.firstOrNull { it.backend == com.openminis.app.mikova.vd.VdBackend.SHELL }
                     ?: if (mgr.canCreate()) runCatching { mgr.create("Agent") }.getOrNull() else null
@@ -213,7 +278,7 @@ object OmegaPhoneApp {
                     }
                     note = "虚拟屏启动返回码 $code，已改在主屏打开。"
                 } else note = "没有可用的虚拟屏，已改在主屏打开。"
-            } else note = "虚拟屏需要 Shizuku 或内置助手（未就绪），已改在主屏打开。"
+            } else note = "虚拟屏不可用（${helperWhy ?: "需要 Shizuku 或内置助手"}），已改在主屏打开。"
         }
         displayId = Display.DEFAULT_DISPLAY
         val launch = ctx.packageManager.getLaunchIntentForPackage(pkg)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
@@ -229,7 +294,10 @@ object OmegaPhoneApp {
 
     // ---------------------------------------------------------------- read
 
-    private fun roots(ctx: Context): List<AccessibilityNodeInfo> {
+    private fun roots(ctx: Context): List<AccessibilityNodeInfo> = listOfNotNull(target(ctx)?.root)
+
+    @Suppress("unused")
+    private fun rootsAllWindows(ctx: Context): List<AccessibilityNodeInfo> {
         val id = displayId
         if (id == Display.DEFAULT_DISPLAY) {
             val svc = MinisAccessibilityService.getInstance() ?: return emptyList()
@@ -254,8 +322,13 @@ object OmegaPhoneApp {
 
     fun readScreen(ctx: Context): String {
         if (a11yOff()) return A11Y_OFF
-        val rs = roots(ctx)
-        if (rs.isEmpty()) return "SCREEN(display=$displayId): 读不到窗口（应用可能还在加载，或这是一块没有内容的虚拟屏）。可以稍后 read 或用 screenshot。"
+        val t = target(ctx)
+        if (t == null) {
+            lastSnap = null; lastHits = emptyList()
+            return "SCREEN(display=$displayId): 没有可操作的应用窗口（$lastTargetWhy）。Omega 自己的界面和悬浮窗不会被读取或点击；用 open 打开目标应用，或稍后 read。"
+        }
+        val own = ctx.packageName
+        val rs = listOf(t.root)
         val hits = ArrayList<Hit>()
         val lines = ArrayList<String>()
         var sensitive: String? = null
@@ -263,6 +336,8 @@ object OmegaPhoneApp {
         fun walk(n: AccessibilityNodeInfo?, depth: Int) {
             if (n == null || depth > 45 || hits.size >= MAX_NODES) return
             if (!n.isVisibleToUser) return
+            // [omegabot 1.0.12] never read (or offer as a tap target) Omega's own text
+            if (n.packageName?.toString() == own) return
             n.packageName?.toString()?.let(pkgs::add)
             val text = n.text?.toString()?.replace('\n', ' ')?.trim().orEmpty()
             val desc = n.contentDescription?.toString()?.replace('\n', ' ')?.trim().orEmpty()
@@ -299,7 +374,9 @@ object OmegaPhoneApp {
         }
         rs.forEach { walk(it, 0) }
         lastHits = hits
-        val head = "SCREEN(display=$displayId, app=${pkgs.filter { it != "com.android.systemui" }.take(2).joinToString().ifEmpty { "?" }}, ${hits.size} elements; flags c=clickable e=input s=scrollable):"
+        val snap = Snap("s${snapSeq.incrementAndGet()}", displayId, t.windowId, t.pkg, t.bounds)
+        lastSnap = snap
+        val head = "SCREEN(display=$displayId, app=${t.pkg}, window=${t.windowId}, snapshot=${snap.id}, ${hits.size} elements; flags c=clickable e=input s=scrollable):"
         val warn = sensitive?.let { "\n⚠ SENSITIVE screen detected (「$it」): before tapping or typing here, stop and ask the user (PAUSED_SENSITIVE)." } ?: ""
         return head + "\n" + lines.joinToString("\n").ifEmpty { "(no readable elements — try screenshot)" } + warn
     }
@@ -353,28 +430,45 @@ object OmegaPhoneApp {
     private suspend fun tap(ctx: Context, args: JSONObject, title: String): ToolExecutionResult {
         if (a11yOff() && displayId == Display.DEFAULT_DISPLAY && !args.has("x")) return ToolExecutionResult(A11Y_OFF, false, toolTitle = title)
         pausedIfSensitive(args, title)?.let { return it }
+        args.optString("snapshot").takeIf { it.isNotBlank() }?.let { want ->
+            if (lastSnap?.id != want) return ToolExecutionResult("stale_snapshot: 编号来自读屏 $want，当前读屏是 ${lastSnap?.id ?: "无"}。先 read 再点。没有执行任何操作。", false, toolTitle = title)
+        }
         val hit: Hit? = when {
             args.has("index") -> lastHits.firstOrNull { it.index == args.optInt("index") }
             args.optString("text").isNotBlank() -> findByText(ctx, args.optString("text"))
             else -> null
         }
-        val pkg = runCatching { hit?.node?.packageName?.toString() }.getOrNull()
+        val snap = lastSnap
+        // [omegabot 1.0.12] the element must belong to the snapshot's window, and that window must still be in front
+        wrongWindow(ctx, snap, title, "点击")?.let { return it }
+        snap!!
+        val pkg = runCatching { hit?.node?.packageName?.toString() }.getOrNull() ?: snap.pkg
         accessDenied(ctx, pkg)?.let { return ToolExecutionResult(it, false, toolTitle = title) }
         var how: String
         if (hit != null) {
+            if (runCatching { hit.node.windowId }.getOrDefault(-1) != snap.windowId || !runCatching { hit.node.refresh() }.getOrDefault(false)) {
+                lastSnap = null
+                return ToolExecutionResult("stale_element: [${hit.index}] 已不在读屏 ${snap.id} 的窗口里（界面变了）。没有执行任何操作。先 read。", false, toolTitle = title)
+            }
             var n: AccessibilityNodeInfo? = hit.node
             var depth = 0
             while (n != null && !n.isClickable && depth < 6) { n = n.parent; depth++ }
-            val clicked = n != null && runCatching { n.performAction(AccessibilityNodeInfo.ACTION_CLICK) }.getOrDefault(false)
-            how = if (clicked) "clicked [${hit.index}]" else {
+            // Preferred: ACTION_CLICK on the node by reference (cannot land in another window).
+            val clicked = n != null && runCatching { n.windowId == snap.windowId && n.performAction(AccessibilityNodeInfo.ACTION_CLICK) }.getOrDefault(false)
+            how = if (clicked) "clicked [${hit.index}] in ${snap.pkg}" else {
+                // Coordinate fallback only after a fresh foreground check, and only inside that window.
+                wrongWindow(ctx, snap, title, "点击")?.let { return it }
+                if (!snap.bounds.contains(hit.bounds.centerX(), hit.bounds.centerY())) return ToolExecutionResult("点击 [${hit.index}] 取消：坐标不在 ${snap.pkg} 的窗口里。", false, toolTitle = title)
                 val ok = gestureTap(ctx, hit.bounds.exactCenterX(), hit.bounds.exactCenterY())
                 if (!ok) return ToolExecutionResult("点击 [${hit.index}] 失败（手势没有送达）。", false, toolTitle = title)
-                "tapped [${hit.index}] at ${hit.bounds.centerX()},${hit.bounds.centerY()}"
+                "tapped [${hit.index}] at ${hit.bounds.centerX()},${hit.bounds.centerY()} in ${snap.pkg}"
             }
         } else if (args.has("x") && args.has("y")) {
-            val ok = gestureTap(ctx, args.optInt("x").toFloat(), args.optInt("y").toFloat())
+            val x = args.optInt("x"); val y = args.optInt("y")
+            if (!snap.bounds.contains(x, y)) return ToolExecutionResult("坐标点击取消：($x,$y) 不在 ${snap.pkg} 的窗口里。没有执行任何操作。", false, toolTitle = title)
+            val ok = gestureTap(ctx, x.toFloat(), y.toFloat())
             if (!ok) return ToolExecutionResult("坐标点击失败（无障碍未开启且没有 Shizuku）。", false, toolTitle = title)
-            how = "tapped at ${args.optInt("x")},${args.optInt("y")}"
+            how = "tapped at $x,$y in ${snap.pkg}"
         } else {
             return ToolExecutionResult("没找到要点的元素（index/text 都不匹配）。先 read 看当前屏幕。\n" + readScreen(ctx), false, toolTitle = title)
         }
@@ -387,6 +481,9 @@ object OmegaPhoneApp {
         pausedIfSensitive(args, title)?.let { return it }
         val text = args.optString("text")
         if (lastHits.isEmpty()) readScreen(ctx)
+        val snap = lastSnap
+        wrongWindow(ctx, snap, title, "输入")?.let { return it }
+        snap!!
         val target: Hit? = when {
             args.has("index") -> lastHits.firstOrNull { it.index == args.optInt("index") }
             args.optString("target").isNotBlank() -> findByText(ctx, args.optString("target"))
@@ -396,6 +493,9 @@ object OmegaPhoneApp {
         if (field == null) field = roots(ctx).firstNotNullOfOrNull { r -> runCatching { r.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }.getOrNull()?.takeIf { it.isEditable } }
         if (field == null) field = lastHits.firstOrNull { it.editable }?.node
         if (field == null) return ToolExecutionResult("屏幕上没有可输入的框。先点一下输入框（tap），再 type。\n" + readScreen(ctx), false, toolTitle = title)
+        if ((field?.windowId ?: -1) != snap.windowId) {
+            return ToolExecutionResult("wrong_window: 输入框不在读屏 ${snap.id} 的窗口（${snap.pkg}）里。没有执行任何操作。先 read。", false, toolTitle = title)
+        }
         if (field.isPassword && !args.optBoolean("confirmed", false)) return pausedIfSensitive(JSONObject(), title)
             ?: ToolExecutionResult("PAUSED_SENSITIVE: 这是密码输入框。请用户自己输入，或在用户明确同意后带 confirmed=true。", false, toolTitle = title)
         runCatching { field.performAction(AccessibilityNodeInfo.ACTION_FOCUS) }
@@ -416,6 +516,8 @@ object OmegaPhoneApp {
     }
 
     private suspend fun swipe(ctx: Context, args: JSONObject, title: String): ToolExecutionResult {
+        // [omegabot 1.0.12] a swipe after a read must still land in that app
+        lastSnap?.let { snap -> wrongWindow(ctx, snap, title, "滑动")?.let { return it } }
         val (w, h) = screenSize(ctx)
         val cx = w / 2f; val cy = h / 2f
         val (x1, y1, x2, y2) = when (args.optString("direction", "up")) {

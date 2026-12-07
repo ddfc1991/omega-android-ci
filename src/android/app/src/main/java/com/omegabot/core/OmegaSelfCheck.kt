@@ -61,7 +61,12 @@ object OmegaSelfCheck {
         val ms: Long = 0,
     )
 
-    data class Report(val items: List<Item>, val at: Long) {
+    /**
+     * [omegabot 1.0.12] [mode] is "full" or "quick". Quick is a strict subset of full: the same item ids with the
+     * same title, status and wording; full only ADDS the probing items (network reach, sandbox commands, virtual
+     * display creation, browser bridge test, cookie export test). Item order is fixed.
+     */
+    data class Report(val items: List<Item>, val at: Long, val mode: String = "full") {
         val pass get() = items.count { it.status == Status.PASS }
         val fail get() = items.count { it.status == Status.FAIL }
         val unset get() = items.count { it.status == Status.UNSET }
@@ -73,6 +78,11 @@ object OmegaSelfCheck {
     const val ACT_PLUGINS_START = "plugins_start"
     const val ACT_IMAGE_TEST = "image_test"
     const val ACT_BATTERY = "battery"
+    const val ACT_INSTALL_PIP = "install_pip"
+    const val ACT_INSTALL_GO = "install_go"
+    const val ACT_INSTALL_TZDATA = "install_tzdata"
+    const val ACT_BROWSER_TEST = "browser_test"
+    const val ACT_START_HELPER = "start_helper"
 
     private val _last = MutableStateFlow<Report?>(null)
     val last: StateFlow<Report?> = _last.asStateFlow()
@@ -90,9 +100,11 @@ object OmegaSelfCheck {
                     async { timed { models(app, deep) } },
                     async { timed { listOf(imageModel(app)) } },
                     async { timed { permissions(app) } },
-                    async { timed { listOf(virtualDisplay(app, deep)) } },
+                    async { timed { virtualDisplay(app, deep) } },
                     async { timed { sandbox(app, deep) } },
-                    async { timed { listOf(mcp(app, deep)) } },
+                    async { timed { sandboxTools(app, deep) } },
+                    async { timed { browser(app, deep) } },
+                    async { timed { mcp(app, deep) } },
                     async { timed { plugins(app, deep) } },
                     async { timed { listOf(vault(app)) } },
                     async { timed { scheduling(app) } },
@@ -101,7 +113,7 @@ object OmegaSelfCheck {
                     async { timed { listOf(refusals(app)) } },
                 ).awaitAll().flatten()
             }
-            Report(items, System.currentTimeMillis()).also { _last.value = it; runCatching { save(app, it) } }
+            Report(items, System.currentTimeMillis(), if (deep) "full" else "quick").also { _last.value = it; runCatching { save(app, it) } }
         } finally {
             _running.value = false
         }
@@ -143,8 +155,10 @@ object OmegaSelfCheck {
             ?: return listOf(Item("models", "模型", "模型服务商", Status.FAIL, "应用仍在初始化（安全模式？）", Fix("去设置", route = ROUTE_PROVIDERS)))
         val list = runCatching { repo.instances.filter { it.isEnabled } }.getOrDefault(emptyList())
         if (list.isEmpty()) return listOf(Item("models", "模型", "模型服务商", Status.UNSET, "还没有添加任何服务商", Fix("去添加", route = ROUTE_PROVIDERS)))
-        if (!deep) return listOf(Item("models", "模型", "模型服务商", Status.PASS, "已启用 ${list.size} 个：${list.joinToString { it.label }.take(80)}", Fix("管理", route = ROUTE_PROVIDERS)))
-        return list.take(6).map { inst ->
+        // [omegabot 1.0.12] The summary row is identical in both modes; full adds one reachability row per provider.
+        val summary = Item("models", "模型", "模型服务商", Status.PASS, "已启用 ${list.size} 个：${list.joinToString { it.label }.take(80)}", Fix("管理", route = ROUTE_PROVIDERS))
+        if (!deep) return listOf(summary)
+        return listOf(summary) + list.take(6).map { inst ->
             val base = inst.customBaseURL?.takeIf { it.isNotBlank() } ?: defaultBase(inst.providerType)
             if (base == null) Item("model:${inst.id}", "模型", inst.label, Status.INFO, "${inst.providerType.displayName}：无法确定地址，跳过连通性测试", Fix("查看", route = ROUTE_PROVIDERS))
             else {
@@ -200,34 +214,45 @@ object OmegaSelfCheck {
         val shizuku = runCatching { ShizukuManager.snapshot.value.state.name }.getOrDefault("?")
         val ready = runCatching { ShizukuManager.isReady() }.getOrDefault(false)
         out += Item("shizuku", "权限", "Shizuku", if (ready) Status.PASS else Status.UNSET,
-            if (ready) "已就绪：可一键开启无障碍、在虚拟屏运行其他应用" else "状态 $shizuku：不是必需，但有它才能一键授权和用虚拟屏",
+            if (ready) "已就绪：可一键开启无障碍" + (if (OmegaVdState.state(ctx).helper) "；内置助手已连接，可在虚拟屏运行其他应用" else "；内置助手未启动（见「虚拟屏」一项）") else "状态 $shizuku：不是必需，但有它才能一键授权和用虚拟屏",
             if (ready) Fix("一键授权全部", action = ACT_SHIZUKU_GRANT) else Fix("去设置", route = com.omegabot.ui.OmegaRoutes.ONBOARDING))
         return out
     }
 
     // ------------------------------------------------------------------ virtual display
 
-    private fun virtualDisplay(ctx: Context, deep: Boolean): Item {
-        val mgr = mapp(ctx)?.vdManager ?: return Item("vd", "手机", "虚拟屏", Status.FAIL, "应用未初始化")
-        val trusted = runCatching { mgr.shellAvailable() }.getOrDefault(false)
-        if (!deep) return Item("vd", "手机", "虚拟屏", if (trusted) Status.PASS else Status.UNSET, if (trusted) "可用（受信任屏，能跑其他应用）" else "只有本进程屏")
+    /**
+     * [omegabot 1.0.12] "vd" = what kind of virtual display Omega can use (same wording in both modes); full adds
+     * "vd_create", a real create + close. Without Shizuku / the helper only an app-private display
+     * (OWN_CONTENT_ONLY) is possible: it can show Omega's own content (the browser's GPU capture) but not other apps.
+     */
+    private fun virtualDisplay(ctx: Context, deep: Boolean): List<Item> {
+        val mgr = mapp(ctx)?.vdManager ?: return listOf(Item("vd", "手机", "虚拟屏", Status.FAIL, "应用未初始化"))
+        // [omegabot 1.0.12] One state for 虚拟屏 / Shizuku / phone_app (OmegaVdState): Shizuku ready + helper not
+        // running is reported as such, with a one-tap start, instead of "ready" here and "only in-process" there.
+        val st = OmegaVdState.state(ctx)
+        val kind = when {
+            st.helper -> Item("vd", "手机", "虚拟屏", Status.PASS, st.line, Fix("查看", route = ROUTE_DEVICES))
+            st.shizuku -> Item("vd", "手机", "虚拟屏", Status.FAIL, st.line, Fix("启动助手", action = ACT_START_HELPER))
+            else -> Item("vd", "手机", "虚拟屏", Status.UNSET, st.line, Fix("去设置", route = com.omegabot.ui.OmegaRoutes.ONBOARDING))
+        }
+        if (!deep) return listOf(kind)
         val existing = mgr.screens.value.size
-        if (!mgr.canCreate()) return Item("vd", "手机", "虚拟屏", Status.PASS, "已有 $existing 块（已达上限）", Fix("查看", route = ROUTE_DEVICES))
-        val r = runCatching { val s = mgr.create("自检"); val d = "${s.width}×${s.height} · ${s.backend}"; mgr.close(s.displayId); d }
-        return r.fold(
-            { d ->
-                if (trusted) Item("vd", "手机", "虚拟屏", Status.PASS, "启动成功（$d），可在虚拟屏运行其他应用", Fix("查看", route = ROUTE_DEVICES))
-                else Item("vd", "手机", "虚拟屏", Status.UNSET, "能创建（$d），但没有 Shizuku/内置助手，第三方应用只能在主屏运行", Fix("去设置", route = com.omegabot.ui.OmegaRoutes.ONBOARDING))
-            },
-            { Item("vd", "手机", "虚拟屏", Status.FAIL, "启动失败：${it.message}".take(160), Fix("查看", route = ROUTE_DEVICES)) },
-        )
+        if (!mgr.canCreate()) return listOf(kind, Item("vd_create", "手机", "虚拟屏 · 创建测试", Status.INFO, "已有 $existing 块（已达上限），跳过创建测试", Fix("查看", route = ROUTE_DEVICES)))
+        val r = runCatching { val sc = mgr.create("自检"); val d = "${sc.width}×${sc.height} · ${sc.backend}"; mgr.close(sc.displayId); d }
+        return listOf(kind, r.fold(
+            { d -> Item("vd_create", "手机", "虚拟屏 · 创建测试", Status.PASS, "创建并关闭成功（$d）", Fix("查看", route = ROUTE_DEVICES)) },
+            { Item("vd_create", "手机", "虚拟屏 · 创建测试", Status.FAIL, "创建失败：${it.javaClass.simpleName}: ${it.message}".take(160), Fix("查看", route = ROUTE_DEVICES)) },
+        ))
     }
 
     // ------------------------------------------------------------------ sandbox / terminal
 
     private suspend fun sandbox(ctx: Context, deep: Boolean): List<Item> {
         val lib = File(ctx.applicationInfo.nativeLibraryDir, "libproot.so")
-        if (!deep) return listOf(Item("sandbox", "运行环境", "沙箱（PRoot）", if (lib.exists()) Status.PASS else Status.FAIL, if (lib.exists()) "已安装" else "缺少 libproot.so"))
+        // [omegabot 1.0.12] Payload row in both modes (own id); full adds the doctor run ("sandbox", "terminal").
+        val payload = Item("sandbox_payload", "运行环境", "沙箱组件", if (lib.exists()) Status.PASS else Status.FAIL, if (lib.exists()) "libproot.so 已安装" else "缺少 libproot.so")
+        if (!deep) return listOf(payload)
         val rep = withTimeoutOrNull(45_000) { SandboxDoctor.check(ctx) }
         val sb = if (rep == null) Item("sandbox", "运行环境", "沙箱（PRoot）", Status.FAIL, "45 秒没有完成检查", Fix("修复沙箱", action = ACT_SANDBOX_REPAIR))
         else Item("sandbox", "运行环境", "沙箱（PRoot）", if (rep.healthy) Status.PASS else Status.FAIL,
@@ -235,20 +260,86 @@ object OmegaSelfCheck {
             if (rep.healthy) Fix("打开", route = com.openminis.app.mibot.sandbox.SandboxRoutes.SANDBOX) else Fix("修复沙箱", action = ACT_SANDBOX_REPAIR))
         val term = Item("terminal", "运行环境", "终端", if (rep?.healthy == true) Status.PASS else Status.FAIL,
             if (rep?.healthy == true) "沙箱可用，终端可以打开" else "依赖沙箱：先修复沙箱", Fix("打开终端", route = com.openminis.app.ui.navigation.Routes.terminal()))
-        return listOf(sb, term)
+        return listOf(payload, sb, term)
+    }
+
+    // ------------------------------------------------------------------ [1.0.12] sandbox tools / browser bridge
+
+    private suspend fun sandboxTools(ctx: Context, deep: Boolean): List<Item> {
+        val out = mutableListOf<Item>()
+        val manifest = OmegaWrappers.manifest(ctx)
+        val n = manifest?.let { runCatching { JSONObject(it).optJSONArray("wrappers")?.length() ?: 0 }.getOrDefault(0) } ?: 0
+        out += Item("wrappers", "运行环境", "命令行包装", if (n > 0) Status.PASS else Status.UNSET,
+            if (n > 0) "$n 个（清单 /etc/omega/wrappers.json；非 0 退出码表示失败）" else "还没生成（沙箱启动后生成）")
+        val proxyOn = OmegaBrowserPrefs.sandboxProxy(ctx)
+        out += Item("sandbox_proxy", "运行环境", "沙箱代理", Status.INFO,
+            if (proxyOn) "开：沙箱继承 Android 系统代理（http_proxy 来自 ConnectivityManager）" else "关：沙箱直连，不用系统代理")
+        if (!deep) return out
+        val p = withTimeoutOrNull(60_000) { OmegaSandboxTools.probe(ctx) }
+        if (p == null) {
+            out += Item("sandbox_env", "运行环境", "沙箱环境", Status.FAIL, "沙箱没有启动，无法检查时区 / pip / Go", Fix("修复沙箱", action = ACT_SANDBOX_REPAIR))
+            return out
+        }
+        val zone = OmegaSandboxTools.zone()
+        val tzOk = p["TZ"] == zone && p["ETC_TZ"] == zone && p["LOCALTIME"] == "yes"
+        out += Item("sandbox_tz", "运行环境", "沙箱时区", if (tzOk) Status.PASS else Status.FAIL,
+            "TZ=${p["TZ"]} · /etc/timezone=${p["ETC_TZ"]?.ifBlank { "无" }} · /etc/localtime ${if (p["LOCALTIME"] == "yes") "有" else "无"} · ${p["DATE"]}",
+            if (tzOk) null else Fix("安装 tzdata", action = ACT_INSTALL_TZDATA))
+        val pipOk = p["PIP"]?.startsWith("pip") == true
+        out += Item("sandbox_pip", "运行环境", "pip3", if (pipOk) Status.PASS else Status.UNSET,
+            if (pipOk) "${p["PIP"]}（${p["PY"]}）" else "未安装（${p["PY"]?.ifBlank { "无 python3" }}）；第一次运行 pip3 时自动安装，或点「安装」",
+            if (pipOk) null else Fix("安装", action = ACT_INSTALL_PIP))
+        val goOk = p["GO"]?.startsWith("go version") == true
+        out += Item("sandbox_go", "运行环境", "Go", if (goOk) Status.PASS else Status.INFO,
+            (if (goOk) p["GO"].orEmpty() else "未安装：第一次运行 go 时自动安装，或点「安装」") + " · GOPATH=${p["GOPATH"]} · PATH 含 /root/go/bin：${if (p["PATHGO"] == "yes") "是" else "否"}",
+            if (goOk) null else Fix("安装", action = ACT_INSTALL_GO))
+        return out
+    }
+
+    private suspend fun browser(ctx: Context, deep: Boolean): List<Item> {
+        val engine = OmegaBrowserPrefs.engine(ctx)
+        val out = mutableListOf(
+            Item("browser_engine", "能力", "浏览器引擎", Status.PASS,
+                (if (engine == OmegaBrowserPrefs.ENGINE_MIKA) "Mika CDP（实验）" else "内置 WebView（全部 22 个动作）") +
+                    " · 开发者模式 ${if (OmegaBrowserPrefs.devMode(ctx)) "开" else "关"} · 导出 Cookie ${if (OmegaBrowserPrefs.cookieExport(ctx)) "开" else "关"}"),
+        )
+        if (!deep) return out
+        val r = withTimeoutOrNull(240_000) { OmegaBrowserSelfTest.run(ctx, engine) }
+        if (r == null) {
+            out += Item("browser_bridge", "能力", "浏览器桥 · 动作自检", Status.FAIL, "240 秒内没有完成", Fix("重新测试", action = ACT_BROWSER_TEST))
+            return out
+        }
+        val cookieSteps = r.steps.filter { it.name.startsWith("cookie_export") || it.name == "get_cookies" }
+        val bridgeSteps = r.steps - cookieSteps.toSet()
+        val bad = bridgeSteps.filter { !it.ok && it.required }
+        val optionalBad = bridgeSteps.filter { !it.ok && !it.required }
+        out += Item("browser_bridge", "能力", "浏览器桥 · 动作自检", if (bad.isEmpty()) Status.PASS else Status.FAIL,
+            "本地测试页 ${bridgeSteps.count { it.ok }}/${bridgeSteps.size} 项通过" +
+                (if (bad.isNotEmpty()) "；失败：" + bad.joinToString("、") { it.name } else "") +
+                (if (optionalBad.isNotEmpty()) "；可选未通过：" + optionalBad.joinToString("、") { it.name } else ""),
+            Fix("重新测试", action = ACT_BROWSER_TEST))
+        val cBad = cookieSteps.filter { !it.ok && it.required }
+        out += Item("cookie_offload", "能力", "Cookie 导出到沙箱", if (cBad.isEmpty()) Status.PASS else Status.FAIL,
+            if (cBad.isEmpty()) "读取与导出实测通过（cookies.txt + COOKIE_HEADER）；导出开关：${if (OmegaBrowserPrefs.cookieExport(ctx)) "开" else "关（可选，默认关）"}"
+            else "失败：" + cBad.joinToString("；") { "${it.name}: ${it.detail}" }.take(160))
+        return out
     }
 
     // ------------------------------------------------------------------ MCP / plugins
 
-    private fun mcp(ctx: Context, deep: Boolean): Item {
-        val repo = runCatching { mapp(ctx)?.mcpRepository }.getOrNull() ?: return Item("mcp", "能力", "MCP 服务器", Status.FAIL, "应用未初始化")
+    private fun mcp(ctx: Context, deep: Boolean): List<Item> {
+        val repo = runCatching { mapp(ctx)?.mcpRepository }.getOrNull() ?: return listOf(Item("mcp", "能力", "MCP 服务器", Status.FAIL, "应用未初始化"))
         val servers = runCatching { repo.servers.value.filter { it.enabled } }.getOrDefault(emptyList())
-        if (servers.isEmpty()) return Item("mcp", "能力", "MCP 服务器", Status.UNSET, "没有配置（可选）", Fix("去添加", route = com.openminis.app.ui.navigation.Routes.MCP))
+        if (servers.isEmpty()) return listOf(Item("mcp", "能力", "MCP 服务器", Status.UNSET, "没有配置（可选）", Fix("去添加", route = com.openminis.app.ui.navigation.Routes.MCP)))
         val http = servers.filter { !it.url.isNullOrBlank() }
-        val bad = if (deep) http.take(5).mapNotNull { s -> reach(s.url!!).let { (ok, why) -> if (ok) null else "${s.id}：$why" } } else emptyList()
-        return Item("mcp", "能力", "MCP 服务器", if (bad.isEmpty()) Status.PASS else Status.FAIL,
-            if (bad.isEmpty()) "${servers.size} 个已启用（HTTP ${http.size} 个可连接，stdio ${servers.size - http.size} 个在沙箱里启动）" else "连不上：" + bad.joinToString("；").take(160),
+        // [omegabot 1.0.12] Summary identical in both modes; full adds the reachability row.
+        val summary = Item("mcp", "能力", "MCP 服务器", Status.PASS, "${servers.size} 个已启用（HTTP ${http.size} 个，stdio ${servers.size - http.size} 个在沙箱里启动）",
             Fix("管理", route = com.openminis.app.ui.navigation.Routes.MCP))
+        if (!deep || http.isEmpty()) return listOf(summary)
+        val bad = http.take(5).mapNotNull { s -> reach(s.url!!).let { (ok, why) -> if (ok) null else "${s.id}：$why" } }
+        return listOf(summary, Item("mcp_reach", "能力", "MCP 服务器 · 连通性", if (bad.isEmpty()) Status.PASS else Status.FAIL,
+            if (bad.isEmpty()) "HTTP ${http.size.coerceAtMost(5)} 个都可连接" else "连不上：" + bad.joinToString("；").take(160),
+            Fix("管理", route = com.openminis.app.ui.navigation.Routes.MCP)))
     }
 
     private fun plugins(ctx: Context, deep: Boolean): List<Item> {
@@ -325,6 +416,11 @@ object OmegaSelfCheck {
             ACT_SANDBOX_REPAIR -> { SandboxDoctor.repair(app, reinstall = false); "正在修复沙箱（在后台进行）" }
             ACT_PLUGINS_START -> "已启动 ${OmegaPlugins.restore(app, force = true)} 个插件宿主"
             ACT_IMAGE_TEST -> imageTest(app).let { (ok, why) -> (if (ok) "生图成功：" else "生图失败：") + why }
+            ACT_INSTALL_PIP -> OmegaSandboxTools.install(app, "pip")
+            ACT_INSTALL_GO -> OmegaSandboxTools.install(app, "go")
+            ACT_INSTALL_TZDATA -> OmegaSandboxTools.install(app, "tzdata")
+            ACT_START_HELPER -> OmegaVdState.ensureHelper(app)?.let { "没有启动：$it" } ?: "内置助手已连接，虚拟屏可以运行其他应用"
+            ACT_BROWSER_TEST -> OmegaBrowserSelfTest.run(app, OmegaBrowserPrefs.engine(app)).summary()
             else -> "未知操作"
         }
     }
@@ -343,7 +439,7 @@ object OmegaSelfCheck {
     fun report(r: Report): String {
         val sb = StringBuilder()
         val df = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.CHINA)
-        sb.append("OmegaBot 功能自检 · ").append(df.format(Date(r.at))).append('\n')
+        sb.append("OmegaBot 功能自检 · ").append(df.format(Date(r.at))).append(" · 模式 ").append(if (r.mode == "quick") "快速" else "完整").append('\n')
         sb.append("版本 ").append(com.openminis.app.BuildConfig.VERSION_NAME).append(" (").append(com.openminis.app.BuildConfig.VERSION_CODE).append(") · Android ")
             .append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(") · ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append('\n')
         sb.append("通过 ").append(r.pass).append(" · 失败 ").append(r.fail).append(" · 未配置 ").append(r.unset).append("\n\n")
@@ -354,11 +450,37 @@ object OmegaSelfCheck {
         return sb.toString()
     }
 
+    /** [omegabot 1.0.12] Machine-readable report (same items, same order; no timings, so two runs compare equal). */
+    fun reportJson(r: Report): JSONObject {
+        val df = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US)
+        val items = org.json.JSONArray()
+        r.items.forEach { i ->
+            items.put(JSONObject().put("id", i.id).put("group", i.group).put("title", i.title).put("status", i.status.name.lowercase())
+                .put("status_zh", i.status.zh).put("detail", i.detail).put("fix", i.fix?.label ?: JSONObject.NULL))
+        }
+        return JSONObject()
+            .put("app", "OmegaBot").put("version", com.openminis.app.BuildConfig.VERSION_NAME).put("version_code", com.openminis.app.BuildConfig.VERSION_CODE)
+            .put("android", "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})").put("device", "${Build.MANUFACTURER} ${Build.MODEL}")
+            .put("mode", r.mode).put("at", df.format(Date(r.at)))
+            .put("summary", JSONObject().put("pass", r.pass).put("fail", r.fail).put("unset", r.unset).put("info", r.items.count { it.status == Status.INFO }).put("total", r.items.size))
+            .put("items", items)
+    }
+
     private fun save(ctx: Context, r: Report): File {
-        val f = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "omega-selfcheck.txt")
+        val dir = ctx.getExternalFilesDir(null) ?: ctx.filesDir
+        val f = File(dir, "omega-selfcheck.txt")
         f.writeText(report(r))
+        File(dir, "omega-selfcheck.json").writeText(reportJson(r).toString(2))
         return f
     }
+
+    fun shareJsonIntent(ctx: Context, r: Report): Intent =
+        Intent.createChooser(
+            Intent(Intent.ACTION_SEND).setType("application/json")
+                .putExtra(Intent.EXTRA_SUBJECT, "OmegaBot 功能自检 (JSON)")
+                .putExtra(Intent.EXTRA_TEXT, reportJson(r).toString(2)),
+            "导出自检报告（JSON）",
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     fun shareIntent(ctx: Context, r: Report): Intent =
         Intent.createChooser(
@@ -378,16 +500,18 @@ object OmegaSelfCheck {
             "Point the user at [功能自检](minis://settings/selfcheck) for one-tap fixes.",
         parameters = mapOf(
             "tool_title" to AgentToolParam("string", "A concise 5-10 word summary shown to the user (e.g. '检查 Omega 各项功能')."),
-            "quick" to AgentToolParam("boolean", "true = skip network and sandbox probes (a few ms instead of up to ~45 s)."),
+            "quick" to AgentToolParam("boolean", "true = skip network, sandbox and browser probes (a few ms instead of up to a few minutes). Quick output is a strict subset of the full one: same item ids and wording."),
+            "format" to AgentToolParam("string", "text (default) or json (machine-readable: version, mode, timestamp, items with id/status/detail).", enumValues = listOf("text", "json")),
         ),
         required = listOf("tool_title"),
-        propertyOrdering = listOf("tool_title", "quick"),
+        propertyOrdering = listOf("tool_title", "quick", "format"),
     )
 
     suspend fun execute(ctx: Context, argsJson: String): ToolExecutionResult {
         val args = runCatching { JSONObject(argsJson) }.getOrElse { JSONObject() }
         val title = args.optString("tool_title", "功能自检").ifBlank { "功能自检" }
         val r = run(ctx, deep = !args.optBoolean("quick", false))
+        if (args.optString("format") == "json") return ToolExecutionResult(reportJson(r).toString(2), true, toolTitle = title)
         return ToolExecutionResult(report(r) + "\nOne-tap fixes: [功能自检](minis://settings/selfcheck)", true, toolTitle = title)
     }
 

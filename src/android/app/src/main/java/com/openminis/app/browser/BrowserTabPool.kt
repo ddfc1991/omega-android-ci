@@ -36,6 +36,11 @@ import java.util.concurrent.ConcurrentHashMap
 class BrowserTabPool(
     private val context: Context,
     private val mika: MikaBrowserAdapter? = null,
+    /**
+     * [omegabot 1.0.12] "builtin" / "mika" pins the engine (self-test); null follows the user's setting
+     * [com.omegabot.core.OmegaBrowserPrefs.engine] (default builtin).
+     */
+    private val engineOverride: String? = null,
 ) : BrowserTabPoolRegistry.RegistryPool {
 
     /**
@@ -46,8 +51,16 @@ class BrowserTabPool(
      * keep the built-in WebView+JS engine (rare; the shared pool already
      * injects the adapter).
      */
-    private val mikaEngine: MikaBrowserAdapter? = mika
-        ?: (context.applicationContext as? WebOwner)?.let { MikaBrowserAdapter(context) }
+    // [omegabot 1.0.12] The built-in WebView engine (all 22 actions, page main world, real input) is the default
+    // again: the half-ported Mika CDP engine had no page script asset, 7 unwired actions and a read-only sandbox for
+    // execute_js. Mika stays available as an experimental engine (功能自检 › 浏览器与沙箱 › 浏览器引擎) and is
+    // only built when selected.
+    private val mikaEngine: MikaBrowserAdapter by lazy { mika ?: MikaBrowserAdapter(context) }
+
+    /** The engine the next call runs on. */
+    fun engine(): String = engineOverride ?: com.omegabot.core.OmegaBrowserPrefs.engine(context).let {
+        if (it == com.omegabot.core.OmegaBrowserPrefs.ENGINE_MIKA && context.applicationContext !is WebOwner) com.omegabot.core.OmegaBrowserPrefs.ENGINE_BUILTIN else it
+    }
 
     companion object {
         /**
@@ -690,8 +703,29 @@ class BrowserTabPool(
         singleTab: Boolean = false,
         owner: String? = null,
     ): BrowserActionResult {
-        // [fork/mibot-merge] Mika CDP engine takes over when injected.
-        mikaEngine?.let { return it.execute(input, singleTab, owner) }
+        // [omegabot 1.0.12] Every bridge call gets an instance id, timing, a context line on failure (action,
+        // selector, url, exception + stack) and, in developer mode, a verbose log line. Exceptions no longer escape
+        // as bare messages.
+        val instanceId = com.omegabot.core.OmegaBridge.newInstanceId()
+        val engine = engine()
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        com.omegabot.core.OmegaBridge.logStart(context, instanceId, engine, input)
+        val r = try {
+            if (engine == com.omegabot.core.OmegaBrowserPrefs.ENGINE_MIKA) mikaEngine.execute(input, singleTab, owner)
+            else executeBuiltin(input, singleTab, owner)
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            com.omegabot.core.OmegaBridge.failure(input, e)
+        }
+        return com.omegabot.core.OmegaBridge.decorate(context, r, input, instanceId, engine, android.os.SystemClock.elapsedRealtime() - t0)
+    }
+
+    private suspend fun executeBuiltin(
+        input: BrowserActionInput,
+        singleTab: Boolean,
+        owner: String?,
+    ): BrowserActionResult {
         // [T-android-browser-tab-ownership-newtab] The ownership check is
         // PER ACTION, not a blanket pre-check, matching iOS
         // (BrowserTabPool.swift:823-836 handles newTab / listTabs before any

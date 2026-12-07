@@ -45,6 +45,14 @@ data class BrowserActionInput(
      * (Unix seconds). Values are loosely typed (String / Boolean / Number).
      */
     val cookies: List<Map<String, Any?>>? = null,
+    /** [omegabot 1.0.12] click / type: native WebView input (MotionEvent / KeyEvent) instead of DOM event dispatch. */
+    val realInput: Boolean = false,
+    /** [omegabot 1.0.12] execute_js: real page globals, but form submission / window.open / navigation are blocked. */
+    val readOnly: Boolean = false,
+    /** [omegabot 1.0.12] click / type / navigate: false skips the SPA settle wait (null = default on). */
+    val settle: Boolean? = null,
+    /** [omegabot 1.0.12] get_cookies: write them to /var/minis/offloads/cookies/ for the sandbox (opt-in setting). */
+    val export: Boolean = false,
 ) {
     companion object {
         fun parse(json: String): BrowserActionInput? {
@@ -80,6 +88,10 @@ data class BrowserActionInput(
                     timeoutMs = if (obj.has("timeout")) obj.optInt("timeout") else null,
                     fullPage = obj.optBoolean("full_page", false),
                     cookies = parseCookies(obj),
+                    realInput = obj.optBoolean("real_input", false),
+                    readOnly = obj.optBoolean("read_only", false),
+                    settle = if (obj.has("settle")) obj.optBoolean("settle", true) else null,
+                    export = obj.optBoolean("export", false),
                 )
             } catch (_: Exception) {
                 null

@@ -32,6 +32,7 @@ class STDIOTransport:
         self.command = server.get("command", "")
         self.args = server.get("args", []) or []
         self.env = _expand_env_map(server.get("env"))
+        self._own_path = "PATH" in (server.get("env") or {})
         self.server_name = server_name
         self._id = 0
 
@@ -40,7 +41,9 @@ class STDIOTransport:
         return self._id
 
     def _spawn(self):
-        deps.ensure_command(self.command)
+        dep_err = deps.ensure_command(self.command)
+        if not self._own_path and os.environ.get("PATH"):
+            self.env["PATH"] = os.environ["PATH"]  # an auto-install may have added ~/.local/bin
         try:
             return subprocess.Popen(
                 [self.command] + list(self.args),
@@ -52,7 +55,9 @@ class STDIOTransport:
                 bufsize=1,
             )
         except FileNotFoundError:
-            raise MCPError("CONNECTION_ERROR", "command not found: %s" % self.command)
+            # [omegabot 1.0.12] say why: the auto-install reason + where the log is
+            raise MCPError("CONNECTION_ERROR", "command not found: %s%s (log: %s)" % (
+                self.command, ("; auto-install failed: %s" % dep_err) if dep_err else "", deps.LOG_PATH))
         except OSError as exc:
             raise MCPError("CONNECTION_ERROR", str(exc))
 

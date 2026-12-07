@@ -28,6 +28,7 @@ object BrowserUseJS {
     fun guardedRead(iife: String, requiresBody: Boolean = true): String = """
 (function() {
 ${if (requiresBody) BODY_CHECK_JS else ""}
+$DEEP_QUERY_JS
     try {
         return $iife;
     } catch (e) {
@@ -91,24 +92,162 @@ ${if (requiresBody) BODY_CHECK_JS else ""}
         }
     }
 
+
+    /**
+     * [omegabot 1.0.12] Element lookup used by every selector action (click, type, hover, get_text, scroll,
+     * find_elements). `__oq(sel)` = first match, `__oqa(sel, limit)` = all matches. Order: the plain
+     * document.querySelector first; when nothing matches it also searches open shadow roots and same-origin
+     * iframes (uni-app / web-component / embedded pages). Besides CSS it accepts `text=<visible text>` (deepest
+     * element containing the text) and `xpath=<expr>` / `//expr`. An invalid CSS selector still throws its
+     * SyntaxError, which the read guard reports with the selector.
+     */
+    const val DEEP_QUERY_JS = """
+    var __oroots = function() {
+        var out = [document], i = 0;
+        while (i < out.length && out.length < 60) {
+            var r = out[i++], all;
+            try { all = r.querySelectorAll('*'); } catch (e) { continue; }
+            for (var k = 0; k < all.length && k < 20000; k++) {
+                var e2 = all[k];
+                if (e2.shadowRoot) out.push(e2.shadowRoot);
+                if (e2.tagName === 'IFRAME' || e2.tagName === 'FRAME') {
+                    try { var cd = e2.contentDocument; if (cd && cd.documentElement) out.push(cd); } catch (x) {}
+                }
+            }
+        }
+        return out;
+    };
+    var __oqa = function(sel, limit) {
+        limit = limit || 500;
+        var out = [], m, rs, j, i;
+        var push = function(list) { for (var q = 0; q < list.length && out.length < limit; q++) if (out.indexOf(list[q]) < 0) out.push(list[q]); };
+        if ((m = /^text=([\s\S]*)$/.exec(sel))) {
+            var needle = m[1].replace(/^["']|["']$/g, '').trim();
+            rs = __oroots();
+            for (j = 0; j < rs.length; j++) {
+                var all = rs[j].querySelectorAll('*'), hits = [];
+                for (i = 0; i < all.length; i++) {
+                    var tn = all[i].tagName;
+                    if (tn === 'SCRIPT' || tn === 'STYLE' || tn === 'HTML' || tn === 'BODY' || tn === 'HEAD') continue;
+                    var t = ((all[i].innerText || all[i].textContent || '') + '').trim();
+                    if (t && t.indexOf(needle) >= 0) hits.push(all[i]);
+                }
+                hits = hits.filter(function(h) { return !hits.some(function(o) { return o !== h && h.contains(o); }); });
+                push(hits);
+            }
+            return out;
+        }
+        if (/^xpath=/.test(sel) || /^\/\//.test(sel)) {
+            var xp = sel.replace(/^xpath=/, '');
+            rs = __oroots();
+            for (j = 0; j < rs.length; j++) {
+                var d = rs[j];
+                if (!d.evaluate) continue;
+                var res = d.evaluate(xp, d, null, 7, null);
+                var arr = [];
+                for (i = 0; i < res.snapshotLength; i++) arr.push(res.snapshotItem(i));
+                push(arr);
+            }
+            return out;
+        }
+        try { push(document.querySelectorAll(sel)); } catch (e) { throw e; }
+        if (out.length === 0 || limit > 1) {
+            rs = __oroots();
+            for (j = 1; j < rs.length && out.length < limit; j++) { try { push(rs[j].querySelectorAll(sel)); } catch (e) {} }
+        }
+        return out;
+    };
+    var __oq = function(sel) {
+        if (!/^(text=|xpath=|\/\/)/.test(sel)) { var f = document.querySelector(sel); if (f) return f; }
+        var a = __oqa(sel, 1); return a[0] || null;
+    };
+    var __oclick = function(el) {
+        var W = (el.ownerDocument && el.ownerDocument.defaultView) || window;
+        try { var r0 = el.getBoundingClientRect(); if (r0.bottom < 0 || r0.top > W.innerHeight || r0.right < 0 || r0.left > W.innerWidth) el.scrollIntoView({block: 'center', inline: 'center'}); } catch (e) {}
+        var r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        var o = {bubbles: true, cancelable: true, composed: true, view: W, clientX: cx, clientY: cy, button: 0};
+        var P = function(t) { try { el.dispatchEvent(new W.PointerEvent(t, Object.assign({pointerId: 1, pointerType: 'touch', isPrimary: true}, o))); } catch (e) {} };
+        var M = function(t) { try { el.dispatchEvent(new W.MouseEvent(t, o)); } catch (e) {} };
+        var T = function(t) {
+            try {
+                var tc = new W.Touch({identifier: 1, target: el, clientX: cx, clientY: cy});
+                var ev = new W.TouchEvent(t, {bubbles: true, cancelable: true, composed: true, touches: t === 'touchend' ? [] : [tc], targetTouches: t === 'touchend' ? [] : [tc], changedTouches: [tc]});
+                el.dispatchEvent(ev); return ev;
+            } catch (e) { return null; }
+        };
+        P('pointerover'); M('mouseover'); P('pointerdown'); T('touchstart'); M('mousedown');
+        try { if (el.focus) el.focus({preventScroll: true}); } catch (e) {}
+        P('pointerup'); var te = T('touchend'); M('mouseup');
+        // A framework that cancels touchend (FastClick, some uni-app builds) synthesises its own click: do not fire a second one.
+        var synthesised = !!(te && te.defaultPrevented);
+        if (!synthesised) el.click();
+        M('mouseout');
+        return {x: Math.round(cx), y: Math.round(cy), synthesised: synthesised};
+    };"""
+
+    /** [omegabot 1.0.12] CSS-pixel centre of the element (scrolled into view) + innerWidth, for native touch input. */
+    fun centerOf(selector: String): String = guardedRead("""
+        (function() {
+            var el = __oq('${jsQuote(selector)}');
+            if (!el) return JSON.stringify({error: 'Element not found: ${jsQuote(selector)}'});
+            try { el.scrollIntoView({block: 'center', inline: 'center'}); } catch (e) {}
+            var r = el.getBoundingClientRect(), ox = 0, oy = 0, d = el.ownerDocument, g = 0;
+            while (d && d !== document && g++ < 10) { var fe = d.defaultView && d.defaultView.frameElement; if (!fe) break; var fr = fe.getBoundingClientRect(); ox += fr.left; oy += fr.top; d = fe.ownerDocument; }
+            return JSON.stringify({x: r.left + r.width / 2 + ox, y: r.top + r.height / 2 + oy, iw: window.innerWidth, tag: el.tagName});
+        })()
+    """.trimIndent(), requiresBody = false)
+
+
+    /** [omegabot 1.0.12] One settle sample: url | element count | text length | readyState. */
+    const val SETTLE_SAMPLE_JS =
+        "(function(){try{return location.href+'|'+document.getElementsByTagName('*').length+'|'+" +
+            "((document.body&&document.body.innerText)||'').length+'|'+document.readyState;}catch(e){return 'x';}})()"
+
+    /** [omegabot 1.0.12] Value of the focused field (through shadow roots and same-origin iframes). */
+    const val ACTIVE_VALUE_JS =
+        "(function(){try{var a=document.activeElement,g=0;while(a&&g++<10){if(a.shadowRoot&&a.shadowRoot.activeElement){a=a.shadowRoot.activeElement;continue;}" +
+            "if(a.tagName==='IFRAME'){try{a=a.contentDocument.activeElement;continue;}catch(e){break;}}break;}" +
+            "if(!a)return '';return String(a.value!==undefined?a.value:(a.innerText||''));}catch(e){return '';}})()"
+
+    /**
+     * [omegabot 1.0.12] read_only execute_js: the page keeps its real globals and the script may construct and
+     * dispatch events (document.createEvent, new MouseEvent, el.click() on non-links); only side effects that leave
+     * the page are blocked - form.submit / requestSubmit, submit events, window.open, link-following clicks (and,
+     * natively, every main-frame navigation). What was blocked is reported back.
+     */
+    fun readOnlyWrap(script: String): String = READ_ONLY_PRELUDE +
+        "\ntry { return await (async function(){\n" + script + "\n})(); } finally { __roRestore(); }"
+
+    const val READ_ONLY_PRELUDE = """
+var __roB = window.__omegaRoBlocked = [];
+var __roFP = HTMLFormElement.prototype, __roSub = __roFP.submit, __roReq = __roFP.requestSubmit, __roOpen = window.open;
+__roFP.submit = function() { __roB.push('form.submit(' + (this.action || '') + ')'); };
+if (__roReq) __roFP.requestSubmit = function() { __roB.push('form.requestSubmit(' + (this.action || '') + ')'); };
+window.open = function(u) { __roB.push('window.open(' + u + ')'); return null; };
+var __roOnSubmit = function(e) { e.preventDefault(); __roB.push('submit event'); };
+var __roOnClick = function(e) {
+    var a = e.target && e.target.closest && e.target.closest('a[href]');
+    if (a) { var h = a.getAttribute('href') || ''; if (h && h.charAt(0) !== '#' && h.indexOf('javascript:') !== 0) { e.preventDefault(); __roB.push('link ' + a.href); } }
+};
+document.addEventListener('submit', __roOnSubmit, true);
+document.addEventListener('click', __roOnClick, true);
+var __roRestore = function() {
+    __roFP.submit = __roSub; if (__roReq) __roFP.requestSubmit = __roReq; window.open = __roOpen;
+    document.removeEventListener('submit', __roOnSubmit, true); document.removeEventListener('click', __roOnClick, true);
+};"""
+
+    const val READ_ONLY_TAKE_JS =
+        "(function(){var b=window.__omegaRoBlocked||[];try{delete window.__omegaRoBlocked;}catch(e){}return JSON.stringify(b);})()"
+
     // -- Click --
 
     fun click(selector: String): String = guardedRead("""
         (function() {
-            var el = document.querySelector('${jsQuote(selector)}');
+            var el = __oq('${jsQuote(selector)}');
             if (!el) return JSON.stringify({error: 'Element not found: ${jsQuote(selector)}'});
             if (el.disabled) return JSON.stringify({error: 'Element is disabled', tag: el.tagName});
-            var bOpts = {bubbles: true, cancelable: true, view: window};
-            var nbOpts = {bubbles: false, cancelable: true, view: window};
-            el.dispatchEvent(new MouseEvent('mouseover', bOpts));
-            el.dispatchEvent(new MouseEvent('mouseenter', nbOpts));
-            el.dispatchEvent(new MouseEvent('mousemove', bOpts));
-            el.dispatchEvent(new MouseEvent('mousedown', bOpts));
-            el.dispatchEvent(new MouseEvent('mouseup', bOpts));
-            el.click();
-            el.dispatchEvent(new MouseEvent('mouseleave', nbOpts));
-            el.dispatchEvent(new MouseEvent('mouseout', bOpts));
-            return JSON.stringify({clicked: true, tag: el.tagName, text: (el.innerText || '').substring(0, 100)});
+            var p = __oclick(el);
+            return JSON.stringify({clicked: true, tag: el.tagName, x: p.x, y: p.y, method: p.synthesised ? 'touch(framework click)' : 'dispatch', text: (el.innerText || '').substring(0, 100)});
         })()
     """.trimIndent(), requiresBody = false)
 
@@ -117,16 +256,7 @@ ${if (requiresBody) BODY_CHECK_JS else ""}
             var el = document.elementFromPoint($x, $y);
             if (!el) return JSON.stringify({error: 'No element at ($x, $y)'});
             if (el.disabled) return JSON.stringify({error: 'Element is disabled', tag: el.tagName, x: $x, y: $y});
-            var bOpts = {bubbles: true, cancelable: true, view: window};
-            var nbOpts = {bubbles: false, cancelable: true, view: window};
-            el.dispatchEvent(new MouseEvent('mouseover', bOpts));
-            el.dispatchEvent(new MouseEvent('mouseenter', nbOpts));
-            el.dispatchEvent(new MouseEvent('mousemove', bOpts));
-            el.dispatchEvent(new MouseEvent('mousedown', bOpts));
-            el.dispatchEvent(new MouseEvent('mouseup', bOpts));
-            el.click();
-            el.dispatchEvent(new MouseEvent('mouseleave', nbOpts));
-            el.dispatchEvent(new MouseEvent('mouseout', bOpts));
+            __oclick(el);
             return JSON.stringify({clicked: true, tag: el.tagName, x: $x, y: $y, text: (el.innerText || '').substring(0, 100)});
         })()
     """.trimIndent(), requiresBody = false)
@@ -135,9 +265,28 @@ ${if (requiresBody) BODY_CHECK_JS else ""}
 
     fun type(selector: String, text: String): String = guardedRead("""
         (function() {
-            var el = document.querySelector('${jsQuote(selector)}');
+            var el = __oq('${jsQuote(selector)}');
             if (!el) return JSON.stringify({error: 'Element not found: ${jsQuote(selector)}'});
+            if (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA' && !el.isContentEditable && el.querySelector) {
+                // uni-input / custom wrappers: type into the real field inside
+                var inner = el.querySelector('input,textarea,[contenteditable=""],[contenteditable="true"]');
+                if (inner) el = inner;
+            }
+            var D = el.ownerDocument || document;
             el.focus();
+            // [omegabot 1.0.12] Prefer the editing command: it produces the same beforeinput/input events as a
+            // keyboard (React / Vue / uni-app see a real edit). Fall back to the value setter + events.
+            var viaExec = false;
+            try {
+                if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') { if (el.select) el.select(); }
+                else if (el.isContentEditable) { var rg = D.createRange(); rg.selectNodeContents(el); var sl = D.getSelection(); sl.removeAllRanges(); sl.addRange(rg); }
+                viaExec = D.execCommand('insertText', false, '${jsQuote(text)}') &&
+                    (((el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') ? el.value : (el.innerText || '')) === '${jsQuote(text)}');
+            } catch (e) { viaExec = false; }
+            if (viaExec) {
+                el.dispatchEvent(new Event('change', {bubbles: true}));
+                return JSON.stringify({typed: true, selector: '${jsQuote(selector)}', length: '${jsQuote(text)}'.length, method: 'insertText'});
+            }
             if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
                 var nativeSetter = Object.getOwnPropertyDescriptor(
                     el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value'
@@ -174,7 +323,7 @@ ${if (requiresBody) BODY_CHECK_JS else ""}
                 el.dispatchEvent(new FocusEvent('blur', {bubbles: true, relatedTarget: null}));
                 el.dispatchEvent(new FocusEvent('focusout', {bubbles: true, relatedTarget: null}));
             }
-            return JSON.stringify({typed: true, selector: '${jsQuote(selector)}', length: chars.length});
+            return JSON.stringify({typed: true, selector: '${jsQuote(selector)}', length: chars.length, method: 'setter'});
         })()
     """.trimIndent(), requiresBody = false)
 
@@ -185,7 +334,7 @@ ${if (requiresBody) BODY_CHECK_JS else ""}
             val sel = jsQuote(selector)
             return guardedRead("""
                 (function() {
-                    var el = document.querySelector('$sel');
+                    var el = __oq('$sel');
                     if (!el) return JSON.stringify({error: 'Element not found: $sel'});
                     var innerTextVal = el.innerText || '';
                     var textContentVal = el.textContent || '';
@@ -239,7 +388,7 @@ ${if (requiresBody) BODY_CHECK_JS else ""}
                 var target = null;
                 var scrolledElement = 'window';
                 if (targetSelector) {
-                    target = document.querySelector(targetSelector);
+                    target = __oq(targetSelector);
                     if (!target) return JSON.stringify({error: 'Element not found: ' + targetSelector});
                 } else {
                     var beforeY = window.scrollY;
@@ -284,8 +433,9 @@ ${if (requiresBody) BODY_CHECK_JS else ""}
 
     fun hover(selector: String): String = guardedRead("""
         (function() {
-            var el = document.querySelector('${jsQuote(selector)}');
+            var el = __oq('${jsQuote(selector)}');
             if (!el) return JSON.stringify({error: 'Element not found: ${jsQuote(selector)}'});
+            try { el.dispatchEvent(new PointerEvent('pointerover', {bubbles: true, pointerType: 'mouse'})); } catch (e) {}
             el.dispatchEvent(new MouseEvent('mouseenter', {bubbles: true}));
             el.dispatchEvent(new MouseEvent('mouseover', {bubbles: true}));
             return JSON.stringify({hovered: true, tag: el.tagName, text: (el.innerText || '').substring(0, 100)});
@@ -296,7 +446,7 @@ ${if (requiresBody) BODY_CHECK_JS else ""}
 
     fun findElements(selector: String): String = guardedRead("""
         (function() {
-            var els = document.querySelectorAll('${jsQuote(selector)}');
+            var els = __oqa('${jsQuote(selector)}', 500);
             var results = [];
             var limit = Math.min(els.length, 20);
             var scrollX = window.scrollX || window.pageXOffset || 0;

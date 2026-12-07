@@ -87,6 +87,6 @@ class NativeOffloadBindTest {
         assertTrue(stub.endsWith("exit 69\n"))
         assertNotEquals(HandlerStub.LEGACY_CONTENT, stub)
         val kernel = ProductionSources.read("sandbox/PRootKernel.kt")
-        assertTrue("only our own legacy stub is upgraded", kernel.contains("if (have == HandlerStub.LEGACY_CONTENT) {"))
+        assertTrue("only our own legacy stub is upgraded", kernel.contains("HandlerStub.isOurs(name, have)"))
     }
 }

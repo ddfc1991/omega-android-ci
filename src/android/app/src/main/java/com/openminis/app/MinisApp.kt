@@ -844,6 +844,8 @@ class MinisApp : Application(), ImageLoaderFactory, WebOwner, MikaHost, com.mibo
             com.openminis.app.sandbox.offload.ConfigOffloadHandler(),
         )
         NativeOffloadServer.register("minis-browser-use", BrowserUseOffloadHandler(this))
+        // [omegabot 1.0.12] `omega` umbrella CLI: browser actions, self-check, wrappers manifest, APK, settings.
+        NativeOffloadServer.register("omega", com.omegabot.core.OmegaCli(this))
         // T188: minis-sessions-cli — agent-side query of chat history.
         // Registers next to the other minis-* tools so PRootKernel.
         // installHandlerStubs() picks it up on the next rootfs boot

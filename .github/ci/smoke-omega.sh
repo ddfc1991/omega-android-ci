@@ -316,6 +316,7 @@ PY
 [ -f "$HERE/smoke-108.sh" ] && . "$HERE/smoke-108.sh"
 [ -f "$HERE/smoke-110.sh" ] && . "$HERE/smoke-110.sh"
 [ -f "$HERE/smoke-111.sh" ] && . "$HERE/smoke-111.sh"
+[ -f "$HERE/smoke-112.sh" ] && . "$HERE/smoke-112.sh"
 note "INFO gallery: $(ls "$OUT"/g-*.png 2>/dev/null | wc -l) screenshots"
 
 alive || bad "app died during the smoke test"

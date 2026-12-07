@@ -89,6 +89,7 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
 import java.util.WeakHashMap
+import kotlin.coroutines.resume
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -827,6 +828,40 @@ class WebScreen(
                 withContext(NonCancellable + Dispatchers.Main) { pool.close(tab.id) }
             }
         }
+    }
+
+    /**
+     * [omegabot 1.0.12] browser_use execute_js on the Mika engine: runs [script] (an async function body) in the
+     * page's MAIN world with its real globals - no isolated world, no read-only wrappers, no DevTools needed.
+     * The value comes back through a one-shot window slot that is polled and deleted.
+     */
+    suspend fun evaluateMain(script: String, timeoutMs: Long): EvalJs {
+        val tab = currentTab() ?: return EvalJs.Failed(NO_TAB, "No web page is open.")
+        if (tab.crashed) throw WebTabCrashed(tab.id)
+        val slot = "__omegaEval_" + java.util.UUID.randomUUID().toString().replace("-", "").take(12)
+        val start = "(function(){window['$slot']=null;(async function(){\n" + script + "\n})().then(function(v){" +
+            "var j;try{j=JSON.stringify(v===undefined?null:v);}catch(e){j=JSON.stringify(String(v));}window['$slot']={ok:1,v:j};}," +
+            "function(e){window['$slot']={ok:0,e:String((e&&e.stack)||e)};});return 1;})()"
+        val started = withContext(Dispatchers.Main) {
+            kotlinx.coroutines.suspendCancellableCoroutine<String?> { c -> tab.view.evaluateJavascript(start) { c.resume(it) } }
+        }
+        if (started == null || started == "null") return EvalJs.Failed("script_error", "the script does not parse (SyntaxError) or the page blocked it")
+        val end = System.currentTimeMillis() + timeoutMs
+        val take = "(function(){var r=window['$slot'];if(!r)return null;try{delete window['$slot'];}catch(e){}return JSON.stringify(r);})()"
+        while (System.currentTimeMillis() < end) {
+            val raw = withContext(Dispatchers.Main) {
+                kotlinx.coroutines.suspendCancellableCoroutine<String?> { c -> tab.view.evaluateJavascript(take) { c.resume(it) } }
+            }
+            if (raw != null && raw != "null") {
+                val o = runCatching { Json.parseToJsonElement((Json.parseToJsonElement(raw) as JsonPrimitive).content) as? JsonObject }.getOrNull()
+                    ?: return EvalJs.Failed("script_error", "unreadable result")
+                return if ((o["ok"] as? JsonPrimitive)?.content == "1") EvalJs.Ok((o["v"] as? JsonPrimitive)?.content ?: "null", truncated = false)
+                else EvalJs.Failed("script_error", (o["e"] as? JsonPrimitive)?.content.orEmpty().take(2000))
+            }
+            if (tab.crashed) throw WebTabCrashed(tab.id)
+            delay(80)
+        }
+        return EvalJs.Failed("timeout", "the script did not finish within ${timeoutMs}ms")
     }
 
     /** 读脚本:在当前标签真实页面的读取世界里只读地跑(见 [ReadScriptRunner]);每个标签留一个,state 跨调用保留。没有 DevTools 会话时报 devtools_unavailable。 */

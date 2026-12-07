@@ -818,7 +818,18 @@ object LinuxDistros {
             append("export PS1='\\u@").append(id).append(":\\w\\$ '\n")
         }
         rm(File(dir, "etc/profile.d/hark.sh"))
-        write(File(dir, "etc/profile.d/omega.sh"), profile)
+        write(File(dir, "etc/profile.d/omega.sh"), profile + omegaEnv112(dir))
+        // [omegabot 1.0.12] pip / pip3 / go shims (install on first use) in every distro, like the Alpine sandbox.
+        runCatching { com.omegabot.core.OmegaSandboxTools.installShims(File(dir, "usr/local/bin").apply { mkdirs() }) }
+    }
+
+    /** [omegabot 1.0.12] IANA TZ (+ /etc/timezone, /etc/localtime when tzdata is there) and Go paths for a distro shell. */
+    private fun omegaEnv112(dir: File): String = buildString {
+        val z = com.omegabot.core.OmegaSandboxTools.applyTimezone(dir)
+        if (z != null) append("export TZ='").append(z).append("'\n")
+        append("export GOPATH=/root/go\n")
+        append("case \":${'$'}PATH:\" in *:/root/go/bin:*) ;; *) export PATH=\"${'$'}PATH:/root/go/bin:/usr/local/go/bin:/usr/lib/go/bin\" ;; esac\n")
+        append("export PIP_BREAK_SYSTEM_PACKAGES=1\n")
     }
 
     /** apt under PRoot: no _apt sandbox user, retries, no recommends, no interactive dpkg prompts. */
@@ -839,8 +850,12 @@ object LinuxDistros {
      * [omegabot 1.0.10] Run [cmd] (`/bin/sh -lc`) in distro [id]; returns exit code + merged output
      * (≤ 256 KB kept). Blocking; call off the main thread. Exit 124 = timeout.
      */
+    private val refreshed112 = java.util.Collections.synchronizedSet(HashSet<String>())
+
     fun exec(ctx: Context, id: String, cmd: String, timeoutMs: Long = 60_000): Pair<Int, String> {
         if (!installed(ctx, id)) return 127 to "${find(id)?.name ?: id} 还没安装"
+        // [omegabot 1.0.12] distros installed by an earlier build get the pip / go shims too (idempotent)
+        if (refreshed112.add(id)) runCatching { com.omegabot.core.OmegaSandboxTools.installShims(File(rootfs(ctx, id), "usr/local/bin").apply { mkdirs() }) }
         val p = builder(ctx.applicationContext, id, 0, 0, cmd).start()
         runCatching { p.outputStream.close() }
         val out = StringBuilder()

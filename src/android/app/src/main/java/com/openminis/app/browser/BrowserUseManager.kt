@@ -210,6 +210,16 @@ class BrowserUseManager(
     /** Deferred for awaiting navigation completion. */
     private var navigationDeferred: CompletableDeferred<Unit>? = null
 
+    // [omegabot 1.0.12] Main-frame outcome of the last navigation: navigate reports a 4xx/5xx answer or a page
+    // script error as a WARNING on a successful load (it used to turn post-load trouble into a total failure),
+    // and only a main-frame network error as a failure.
+    @Volatile private var lastMainFrameError: String? = null
+    @Volatile private var lastHttpStatus: Int? = null
+    private val pageErrors = java.util.concurrent.CopyOnWriteArrayList<String>()
+    /** read_only execute_js: renderer-initiated main-frame navigations are refused while it runs. */
+    @Volatile private var blockNavigation = false
+    private val blockedNavigations = java.util.concurrent.CopyOnWriteArrayList<String>()
+
     /** Screenshots directory. */
     private val screenshotsDir: File by lazy {
         File(webView.context.cacheDir, "browser_screenshots").also { it.mkdirs() }
@@ -451,6 +461,11 @@ class BrowserUseManager(
                 request: WebResourceRequest,
             ): Boolean {
                 val urlStr = request.url?.toString()
+                // [omegabot 1.0.12] read_only execute_js: block navigation side effects only.
+                if (blockNavigation && request.isForMainFrame) {
+                    blockedNavigations.add(urlStr ?: "?")
+                    return true
+                }
                 // T234: Google permanently disallows WebView for sign-in /
                 // OAuth. Hand any auth-domain navigation to Chrome Custom
                 // Tab so the user can complete login in their real Chrome
@@ -512,10 +527,17 @@ class BrowserUseManager(
             ) {
                 if (request.isForMainFrame) {
                     _isLoading.value = false
+                    lastMainFrameError = "net error ${error.errorCode}: ${error.description}"
                     Log.e(TAG, "Navigation error: ${error.description}")
                     navigationDeferred?.complete(Unit)
                     navigationDeferred = null
                 }
+            }
+
+            override fun onReceivedHttpError(
+                view: WebView, request: WebResourceRequest, errorResponse: android.webkit.WebResourceResponse,
+            ) {
+                if (request.isForMainFrame) lastHttpStatus = errorResponse.statusCode
             }
 
             override fun shouldInterceptRequest(
@@ -642,6 +664,15 @@ class BrowserUseManager(
 
     private fun setupWebChromeClient() {
         webView.webChromeClient = object : WebChromeClient() {
+            // [omegabot 1.0.12] Page script errors become warnings on the next result (navigate / click).
+            override fun onConsoleMessage(message: android.webkit.ConsoleMessage?): Boolean {
+                if (message != null && message.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR) {
+                    if (pageErrors.size < 20) pageErrors.add("${message.message()} (${message.sourceId()?.substringAfterLast('/')?.take(60)}:${message.lineNumber()})".take(300))
+                }
+                if (com.omegabot.core.OmegaBrowserPrefs.devModeCached) Log.d("OmegaBridge", "console ${message?.messageLevel()}: ${message?.message()?.take(300)}")
+                return false
+            }
+
             override fun onReceivedTitle(view: WebView, title: String?) {
                 _pageTitle.value = title ?: ""
             }
@@ -768,12 +799,13 @@ class BrowserUseManager(
         var result: BrowserActionResult = when (input.action) {
             BrowserAction.NAVIGATE -> navigate(input.url)
             BrowserAction.SCREENSHOT -> return screenshot(fullPage = input.fullPage)
-            BrowserAction.CLICK -> click(input.selector, input.coordinateX, input.coordinateY)
-            BrowserAction.TYPE -> type(input.selector, input.text)
+            BrowserAction.CLICK -> if (input.realInput) nativeClick(input.selector, input.coordinateX, input.coordinateY)
+                else click(input.selector, input.coordinateX, input.coordinateY)
+            BrowserAction.TYPE -> if (input.realInput) nativeType(input.selector, input.text) else type(input.selector, input.text)
             BrowserAction.GET_TEXT -> return getText(input.selector)
             BrowserAction.SCROLL -> scroll(input.selector, input.direction, input.amount)
             BrowserAction.GET_PAGE_INFO -> return getPageInfo()
-            BrowserAction.EXECUTE_JS -> return executeJS(input.script)
+            BrowserAction.EXECUTE_JS -> return executeJS(input.script, input.readOnly)
             BrowserAction.FIND_ELEMENTS -> return findElements(input.selector)
             BrowserAction.HOVER -> hover(input.selector)
             BrowserAction.GET_READABLE -> return getReadable()
@@ -782,7 +814,7 @@ class BrowserUseManager(
                 return BrowserActionResult.error("set_viewport must be routed through BrowserTabPool")
             BrowserAction.GET_BACKBONE -> return getBackbone(input.maxDepth)
             BrowserAction.FETCH -> return fetch(input.url)
-            BrowserAction.GET_COOKIES -> return getCookies(input.keywords, input.fuzzy)
+            BrowserAction.GET_COOKIES -> return getCookies(input.keywords, input.fuzzy, input.export)
             BrowserAction.SET_COOKIES -> return setCookies(input.cookies)
             BrowserAction.SCROLL_AND_COLLECT -> return scrollAndCollect(
                 input.scrollCount, input.itemSelector, input.keywords,
@@ -790,6 +822,22 @@ class BrowserUseManager(
             BrowserAction.WAIT_FOR_DOM_STABLE -> return waitForDomStable(input.timeoutMs)
             BrowserAction.NEW_TAB, BrowserAction.CLOSE_TAB, BrowserAction.LIST_TABS ->
                 return BrowserActionResult.error("Tab management actions must be routed through BrowserTabPool")
+        }
+
+        // [omegabot 1.0.12] SPA / uni-app: let a route change or an async render finish before answering.
+        if (result.success && input.settle != false &&
+            (input.action == BrowserAction.CLICK || input.action == BrowserAction.TYPE || input.action == BrowserAction.NAVIGATE)
+        ) {
+            settle(if (input.action == BrowserAction.NAVIGATE) 2_500L else 1_500L)?.let { result = result.copy(text = result.text + "\n" + it) }
+        }
+        if (result.success && pageErrors.isNotEmpty() &&
+            (input.action == BrowserAction.CLICK || input.action == BrowserAction.TYPE || input.action == BrowserAction.NAVIGATE)
+        ) {
+            val errs = pageErrors.toList(); pageErrors.clear()
+            result = result.copy(
+                text = result.text + "\n[warning] page script error(s) (the action itself succeeded): " + errs.joinToString(" | ").take(800),
+                warnings = result.warnings + errs.map { "page script error: $it" },
+            )
         }
 
         // Auto-capture screenshot after visual-change actions
@@ -838,6 +886,10 @@ class BrowserUseManager(
         val deferred = CompletableDeferred<Unit>()
         navigationDeferred = deferred
         _isLoading.value = true
+        lastMainFrameError = null
+        lastHttpStatus = null
+        pageErrors.clear()
+        var timedOut = false
 
         withContext(Dispatchers.Main) {
             // Re-assert the last applied viewport before loadUrl. Intercepted
@@ -853,6 +905,7 @@ class BrowserUseManager(
         val handler = Handler(Looper.getMainLooper())
         val timeoutRunnable = Runnable {
             if (navigationDeferred === deferred) {
+                timedOut = true
                 Log.w(TAG, "Navigation timed out for $normalized")
                 _isLoading.value = false
                 deferred.complete(Unit)
@@ -870,8 +923,148 @@ class BrowserUseManager(
         _currentURL.value = _currentURL.value.ifEmpty { normalized }
         _isLoading.value = false
 
-        val meta = navigationMetadata()
-        return BrowserActionResult(text = meta)
+        // [omegabot 1.0.12] The load is the result; anything after it only adds warnings.
+        val meta = try {
+            navigationMetadata()
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            "Navigated to ${_currentURL.value}\n  (page metrics unavailable: ${e.javaClass.simpleName}: ${e.message})"
+        }
+        val finalUrl = withContext(Dispatchers.Main) { webView.url } ?: _currentURL.value
+        val err = lastMainFrameError
+        if (err != null) {
+            return BrowserActionResult(
+                text = "Navigation to $normalized failed: $err (final url: $finalUrl)\n$meta",
+                success = false, pageURL = finalUrl,
+            )
+        }
+        val warnings = mutableListOf<String>()
+        lastHttpStatus?.let { warnings += "the server answered HTTP $it (page loaded; it may be an error page)" }
+        if (timedOut) warnings += "the load did not finish within ${NAVIGATION_TIMEOUT_MS / 1000}s; the page may still be loading"
+        val text = buildString {
+            append(meta)
+            append("\n  Final URL: ").append(finalUrl)
+            for (w in warnings) append("\n[warning] ").append(w)
+        }
+        return BrowserActionResult(text = text, pageURL = finalUrl, warnings = warnings)
+    }
+
+    /**
+     * [omegabot 1.0.12] Waits until the page stops changing (url, element count, text length, readyState) for
+     * three samples 150 ms apart, at most [capMs]. Catches hash/history route changes of SPA frameworks
+     * (uni-app, Vue/React routers) and their delayed renders. Returns a note when something changed, else null.
+     */
+    private suspend fun settle(capMs: Long): String? {
+        val t0 = System.currentTimeMillis()
+        var last: String? = null
+        var first: String? = null
+        var same = 0
+        var changed = false
+        while (System.currentTimeMillis() - t0 < capMs) {
+            val sample = try {
+                evaluateJavascriptValue(BrowserUseJS.SETTLE_SAMPLE_JS)
+            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                return "[warning] could not wait for the page to settle: ${e.message}"
+            }
+            if (first == null) first = sample
+            if (sample == last) {
+                same++
+                if (same >= 2) break
+            } else {
+                if (last != null) changed = true
+                same = 0
+            }
+            last = sample
+            delay(150)
+        }
+        val ms = System.currentTimeMillis() - t0
+        val routeChanged = first?.substringBefore('|') != last?.substringBefore('|')
+        return when {
+            same < 2 -> "[warning] the page was still changing after ${ms}ms (call wait_for_dom_stable before reading it)"
+            routeChanged -> "Settled after ${ms}ms (route changed to ${last?.substringBefore('|')})"
+            changed -> "Settled after ${ms}ms (page updated)"
+            else -> null
+        }
+    }
+
+    // -- Native (real) input --
+
+    /** [omegabot 1.0.12] click with real_input=true: a native touch (ACTION_DOWN/UP) on the WebView at the element centre. */
+    private suspend fun nativeClick(selector: String?, x: Int?, y: Int?): BrowserActionResult {
+        val cssX: Double
+        val cssY: Double
+        val innerW: Double
+        if (selector != null) {
+            val decoded = try { evaluateJavascriptValue(BrowserUseJS.centerOf(selector)) } catch (e: Exception) {
+                return BrowserActionResult.error("click(real_input) could not locate '$selector': ${e.message}")
+            }
+            val o = runCatching { JSONObject(decoded ?: "") }.getOrNull()
+                ?: return BrowserActionResult.error("click(real_input) could not locate '$selector' (no result from the page)")
+            if (o.has("error")) return BrowserActionResult.error(o.optString("error"))
+            cssX = o.optDouble("x"); cssY = o.optDouble("y"); innerW = o.optDouble("iw", 0.0)
+        } else if (x != null && y != null) {
+            cssX = x.toDouble(); cssY = y.toDouble()
+            innerW = evaluateJavascriptValue("String(window.innerWidth)")?.toDoubleOrNull() ?: 0.0
+        } else {
+            return BrowserActionResult.error("click requires 'selector' or 'coordinate_x'/'coordinate_y'")
+        }
+        val where = dispatchNativeTap(cssX, cssY, innerW)
+        if (where == null) {
+            val fb = click(selector, x, y)
+            return fb.copy(
+                text = fb.text + "\n[warning] real_input unavailable (the WebView has no size yet); used DOM event dispatch instead",
+                warnings = fb.warnings + "real_input unavailable: WebView not laid out",
+            )
+        }
+        return BrowserActionResult(text = "Clicked with a native touch at CSS (${cssX.toInt()}, ${cssY.toInt()}) → view $where" + (selector?.let { " on $it" } ?: ""))
+    }
+
+    private suspend fun dispatchNativeTap(cssX: Double, cssY: Double, innerW: Double): String? = withContext(Dispatchers.Main) {
+        val w = webView.width
+        if (w <= 0 || webView.height <= 0) return@withContext null
+        val scale = if (innerW > 0) w / innerW else webView.resources.displayMetrics.density.toDouble()
+        val px = (cssX * scale).toFloat()
+        val py = (cssY * scale).toFloat()
+        val t = android.os.SystemClock.uptimeMillis()
+        val down = android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, px, py, 0)
+        down.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
+        webView.dispatchTouchEvent(down)
+        down.recycle()
+        delay(60)
+        val up = android.view.MotionEvent.obtain(t, android.os.SystemClock.uptimeMillis(), android.view.MotionEvent.ACTION_UP, px, py, 0)
+        up.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
+        webView.dispatchTouchEvent(up)
+        up.recycle()
+        "(${px.toInt()}, ${py.toInt()}) scale ${"%.2f".format(scale)}"
+    }
+
+    /** [omegabot 1.0.12] type with real_input=true: native tap to focus, then native key events (ASCII) or the editing command. */
+    private suspend fun nativeType(selector: String?, text: String?): BrowserActionResult {
+        if (selector == null) return BrowserActionResult.error("type requires 'selector'")
+        if (text == null) return BrowserActionResult.error("type requires 'text'")
+        val tap = nativeClick(selector, null, null)
+        if (!tap.success) return tap
+        val keyed = withContext(Dispatchers.Main) {
+            val evs = runCatching {
+                android.view.KeyCharacterMap.load(android.view.KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents(text.toCharArray())
+            }.getOrNull()
+            if (evs == null) false else {
+                webView.requestFocus()
+                evs.forEach { webView.dispatchKeyEvent(it) }
+                true
+            }
+        }
+        delay(120)
+        val now = try { evaluateJavascriptValue(BrowserUseJS.ACTIVE_VALUE_JS) } catch (e: Exception) { null }
+        if (keyed && now != null && now.contains(text)) {
+            return BrowserActionResult(text = "Typed ${text.length} chars into $selector (native touch + key events)")
+        }
+        val r = type(selector, text)
+        return r.copy(text = r.text + if (keyed) "\n[warning] native key events did not reach the field; typed with the editing command"
+            else "\n[info] text has characters without a key mapping; typed with the editing command after a native tap")
     }
 
     private suspend fun navigationMetadata(): String {
@@ -1245,12 +1438,40 @@ class BrowserUseManager(
     // -- Get Page Info --
 
     private suspend fun getPageInfo(): BrowserActionResult {
-        return evaluateAndReturn(BrowserUseJS.getPageInfo())
+        val r = evaluateAndReturn(BrowserUseJS.getPageInfo())
+        if (!r.success) return r
+        val (vw, vh) = viewportOverride() ?: currentProfile.viewportSize
+        val mode = if (currentProfile == UserAgentProfile.DESKTOP_CHROME) "desktop" else "mobile"
+        return r.copy(text = r.text + "\n  renderMode: $mode (profile ${currentProfile.value}, layout ${vw}x$vh; switch with set_user_agent desktop|mobile)")
     }
 
     // -- Execute JS --
 
-    private suspend fun executeJS(script: String?): BrowserActionResult {
+    /**
+     * [omegabot 1.0.12] execute_js always runs in the page's main world with the real globals (window, navigator,
+     * globalThis, Event, document.createEvent …). read_only=true keeps that and only blocks side effects that leave
+     * the page: form submission, window.open, link-following clicks and main-frame navigations.
+     */
+    private suspend fun executeJS(script: String?, readOnly: Boolean): BrowserActionResult {
+        if (!readOnly || script.isNullOrEmpty()) return executeJSRaw(script)
+        blockedNavigations.clear()
+        blockNavigation = true
+        val r = try {
+            executeJSRaw(BrowserUseJS.readOnlyWrap(script))
+        } finally {
+            delay(250)
+            blockNavigation = false
+        }
+        val taken = try { evaluateJavascriptValue(BrowserUseJS.READ_ONLY_TAKE_JS) } catch (e: Exception) { null }
+        val arr = runCatching { org.json.JSONArray(taken ?: "[]") }.getOrNull()
+        val blocked = (if (arr == null) emptyList() else (0 until arr.length()).map { arr.optString(it) }) +
+            blockedNavigations.map { "navigation to $it" }
+        val note = if (blocked.isEmpty()) "[read_only] nothing tried to navigate or submit"
+            else "[read_only] blocked: " + blocked.distinct().joinToString("; ").take(600)
+        return r.copy(text = r.text + "\n" + note, warnings = r.warnings + blocked.distinct().map { "read_only blocked $it" })
+    }
+
+    private suspend fun executeJSRaw(script: String?): BrowserActionResult {
         if (script.isNullOrEmpty()) return BrowserActionResult.error("execute_js requires 'script'")
         // Wrap in an async IIFE so `await` works in user scripts.
         // Android WebView doesn't resolve Promises from evaluateJavascript,
@@ -1841,7 +2062,7 @@ class BrowserUseManager(
      * `fuzzy=false` (default): exact name match (case-insensitive).
      * `fuzzy=true`: substring match within the cookie name.
      */
-    private fun getCookies(keywords: List<String>?, fuzzy: Boolean): BrowserActionResult {
+    private fun getCookies(keywords: List<String>?, fuzzy: Boolean, export: Boolean = false): BrowserActionResult {
         val url = _currentURL.value.takeIf { it.isNotEmpty() }
             ?: return BrowserActionResult.error("get_cookies: no page is loaded (navigate first)")
         val cookieMgr = runCatching { CookieManager.getInstance() }.getOrNull()
@@ -1863,12 +2084,25 @@ class BrowserUseManager(
                 else name.equals(kw, ignoreCase = true)
             }
         }
+        // [omegabot 1.0.12] Cookie offload: on request (export=true) and only when the user turned it on, write
+        // /var/minis/offloads/cookies/<host>.cookies.txt (Netscape, for curl -b) + env_cookies_<host>.sh
+        // (COOKIE_HEADER for curl -H) so sandbox requests can reuse the in-app browser session. Values are then
+        // not echoed into the tool result.
+        if (export) {
+            val ctx = appContext ?: webView.context.applicationContext
+            if (!com.omegabot.core.OmegaBrowserPrefs.cookieExport(ctx)) {
+                return BrowserActionResult.error(com.omegabot.core.OmegaCookieExport.DISABLED_MESSAGE)
+            }
+            val ex = com.omegabot.core.OmegaCookieExport.export(ctx, sessionIdProvider(), url, filtered)
+            return if (ex.ok) BrowserActionResult(text = ex.text) else BrowserActionResult.error(ex.text)
+        }
         val text = buildString {
             appendLine("Cookies for $url (${filtered.size} of ${pairs.size}):")
             for ((name, value) in filtered) {
                 val preview = if (value.length > 80) value.take(77) + "…" else value
                 appendLine("  $name = $preview")
             }
+            append("  (to reuse them in the sandbox: get_cookies with export=true writes /var/minis/offloads/cookies/<host>.cookies.txt; needs 允许导出 Cookie on)")
         }.trimEnd()
         return BrowserActionResult(text = text)
     }
@@ -2066,9 +2300,10 @@ class BrowserUseManager(
         return if (stable) {
             BrowserActionResult(text = "DOM stable after ${elapsed}ms (body length=$lastSize)")
         } else {
+            // [omegabot 1.0.12] Not an error: the page is usable, it just keeps changing (tickers, carousels).
             BrowserActionResult(
-                text = "DOM did not stabilize within ${budget}ms (last body length=$lastSize)",
-                success = false,
+                text = "[warning] DOM did not stabilize within ${budget}ms (last body length=$lastSize); the page keeps changing",
+                warnings = listOf("DOM did not stabilize within ${budget}ms"),
             )
         }
     }

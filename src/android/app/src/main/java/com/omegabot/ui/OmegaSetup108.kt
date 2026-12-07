@@ -92,7 +92,8 @@ fun OmegaSelfCheckScreen(nav: NavController, onBack: () -> Unit) {
                     val msg = OmegaSelfCheck.runAction(ctx, f.action)
                     busyAction = null
                     ctx.toast(msg)
-                    OmegaSelfCheck.run(ctx, deep = false)
+                    // [omegabot 1.0.12] re-run the same (full) check, so the list does not shrink to the quick subset
+                    OmegaSelfCheck.run(ctx, deep = true)
                 }
             }
         }
@@ -121,7 +122,7 @@ fun OmegaSelfCheckScreen(nav: NavController, onBack: () -> Unit) {
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            r?.let { "通过 ${it.pass} · 失败 ${it.fail} · 未配置 ${it.unset}" + if (running) " · 重新检查中…" else "" } ?: "检查模型、权限、虚拟屏、沙箱、插件等每一项能力",
+                            r?.let { "通过 ${it.pass} · 失败 ${it.fail} · 未配置 ${it.unset} · ${if (it.mode == "quick") "快速" else "完整"}" + if (running) " · 重新检查中…" else "" } ?: "检查模型、权限、虚拟屏、沙箱、浏览器桥、插件等每一项能力",
                             style = OmegaType.Caption, color = s.ink2,
                         )
                     }
@@ -133,6 +134,9 @@ fun OmegaSelfCheckScreen(nav: NavController, onBack: () -> Unit) {
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OmegaPillButton("导出报告", Modifier.weight(1f), glyph = OmegaIcons.upload, enabled = report != null) {
                     report?.let { runCatching { ctx.startActivity(OmegaSelfCheck.shareIntent(ctx, it)) } }
+                }
+                OmegaPillButton("导出 JSON", Modifier.weight(1f), glyph = OmegaIcons.upload, enabled = report != null) {
+                    report?.let { runCatching { ctx.startActivity(OmegaSelfCheck.shareJsonIntent(ctx, it)) } }
                 }
                 OmegaPillButton("无障碍引导", Modifier.weight(1f), glyph = OmegaIcons.shield) { runCatching { nav.navigate(OmegaRoutes.A11Y_GUIDE) } }
             }
@@ -150,8 +154,10 @@ fun OmegaSelfCheckScreen(nav: NavController, onBack: () -> Unit) {
                 Spacer(Modifier.height(24.dp))
                 Text("正在逐项检查（网络和沙箱最多约 45 秒）…", style = OmegaType.Body, color = s.ink2, modifier = Modifier.padding(horizontal = 6.dp))
             }
+            // [omegabot 1.0.12] browser bridge / sandbox switches + one-tap installs
+            OmegaBridgeSettingsCard()
             Spacer(Modifier.height(14.dp))
-            Text("自检只读取状态；「一键修复」会在你点按后才执行（Shizuku 授权、修复沙箱、启动插件、测试生图会生成一张图）。报告也保存在 Android/data/${ctx.packageName}/files/omega-selfcheck.txt。",
+            Text("自检只读取状态；「一键修复」会在你点按后才执行（Shizuku 授权、修复沙箱、启动插件、测试生图会生成一张图）。报告也保存在 Android/data/${ctx.packageName}/files/omega-selfcheck.txt 和 .json。",
                 style = OmegaType.Caption, color = s.ink2, modifier = Modifier.padding(horizontal = 6.dp))
         }
     }

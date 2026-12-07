@@ -93,7 +93,9 @@ class MCPServerProcess:
         env = dict(os.environ)
         for k, v in (self.cfg.get("env") or {}).items():
             env[k] = expand_env(v)
-        deps.ensure_command(command)
+        dep_err = deps.ensure_command(command)
+        if "PATH" not in (self.cfg.get("env") or {}):
+            env["PATH"] = os.environ.get("PATH", env.get("PATH", ""))  # an auto-install may have added ~/.local/bin
         try:
             self.proc = subprocess.Popen(
                 [command] + list(args),
@@ -106,7 +108,8 @@ class MCPServerProcess:
                 start_new_session=True,  # detach from the daemon's process group
             )
         except FileNotFoundError:
-            raise MCPError("CONNECTION_ERROR", "command not found: %s" % command)
+            raise MCPError("CONNECTION_ERROR", "command not found: %s%s (log: %s)" % (
+                command, ("; auto-install failed: %s" % dep_err) if dep_err else "", deps.LOG_PATH))
         except OSError as exc:
             raise MCPError("CONNECTION_ERROR", str(exc))
         log.info("[%s] spawned pid=%s", self.name, self.proc.pid)
